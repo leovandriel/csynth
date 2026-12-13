@@ -28,7 +28,7 @@ Next, emulate a basic keyboard using the keys `z s x d c v …`.
 ./examples/demo/keyboard.c
 ```
 
-Or, if you have a MIDI keyboard:
+Or, if you have a MIDI keyboard, try this demo (requires PortMidi and SDL2).
 
 ```shell
 ./examples/demo/midi.c
@@ -281,8 +281,8 @@ escape codes. To see how keys map to numbers, run:
 ## MIDI
 
 CSynth supports MIDI input through
-[PortMidi](https://github.com/PortMidi/portmidi). This requires linking with
-PortMidi binaries and using MIDI-variant of certain functions.
+[PortMidi](https://github.com/PortMidi/portmidi). Include
+[midi_run.h](./src/run/midi_run.h) and link with `-lm -lportaudio -lportmidi`.
 
 A basic example of this is a MIDI keyboard based on the sawtooth function:
 
@@ -294,11 +294,11 @@ A basic example of this is a MIDI keyboard based on the sawtooth function:
 
 Here, `play_midi` connects to the default MIDI device and
 [midi_keyboard](./src/func/control/midi_keyboard.h) listens for MIDI events on
-channel `1`. Be sure to include [midi_player.h](./src/run/midi_run.h) and link
-with `portmidi`.
+channel `1`. It transposes the tone up by the MIDI note number in semitones.
+With a C0 source, use `midi_keyboard_shift_(1, -12, tone)` for concert pitch.
 
 To make the sound more interesting, let's add a
-[unison](./src/func/effect/unison.h) effect, using 5 voices and 1% detune:
+[unison](./src/func/effect/unison.h) effect, using 5 voices and up to 1% detune:
 
 ```c
     func tone = unison_(5, .01, saw(C0));
@@ -316,7 +316,7 @@ add a controlled unison effect:
     return play_midi(synth);
 ```
 
-The [knob](./src/func/control/midi_value.h) function listens for controller
+The [knob_](./src/func/control/controls.h) function listens for controller
 events on channel 1 and number 70 and maps it to a range of 0.0 and 0.02. No
 more fiddling with numbers in code!
 
@@ -448,12 +448,14 @@ CSynth is designed to have minimal dependencies, relying primarily on the C
 standard library. The core audio synthesis engine, file I/O, and all synth
 functions work without any external dependencies.
 
-The only external dependencies are for real-time audio/MIDI device support:
+The optional dependencies are for audio playback, MIDI input and visualization.
 
 - [PortAudio](https://www.portaudio.com/) for audio playback
   ([player.h](src/io/player.h))
 - [PortMidi](https://github.com/PortMidi/portmidi) for MIDI input
-  ([midi_player.h](src/run/midi_run.h))
+  ([midi_run.h](src/run/midi_run.h))
+- [SDL2](https://www.libsdl.org/) for visualization windows
+  ([screen_run.h](src/run/screen_run.h))
 
 These dependencies are only included in the relevant device I/O headers and
 examples. The rest of the codebase remains dependency-free and can be used

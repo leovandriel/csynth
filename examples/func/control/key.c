@@ -4,7 +4,7 @@
 
 int main(void)
 {
-    // press space to key note
-    func note = key(50, 0, decay_(.5, sine(C4)));
+    // Play MIDI note 50 on channel 1.
+    func note = key(1, 50, decay_(.5, sine(C4)));
     return play_midi(note);
 }

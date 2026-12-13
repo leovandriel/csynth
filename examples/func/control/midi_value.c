@@ -4,6 +4,6 @@
 
 int main(void)
 {
-    func tone = sine(knob_ex(70, 0, C0, C9));
+    func tone = sine(knob_ex(1, 70, C0, C9));
     return play_midi(tone);
 }
