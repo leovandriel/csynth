@@ -4,6 +4,7 @@
 #include <SDL2/SDL.h>
 
 #include "../event/control_event.h"
+#include "../run/run.h"
 #include "../util/time.h"
 #include "./render_pipe.h"
 
@@ -55,7 +56,7 @@ csError screen_init(ScreenContext *context)
     return csErrorNone;
 }
 
-csError screen_tick(ScreenContext *context)
+csRun screen_tick(ScreenContext *context)
 {
     double time = time_sec();
 
@@ -76,13 +77,13 @@ csError screen_tick(ScreenContext *context)
         switch (event.type)
         {
         case SDL_QUIT:
-            return -1;
+            return csBreak;
         case SDL_KEYDOWN:
         {
             SDL_Keysym key = event.key.keysym;
             if (key.sym == EXIT_KEY || (key.mod & KMOD_CTRL && key.sym == SDLK_c))
             {
-                return -1;
+                return csBreak;
             }
             else
             {
@@ -98,7 +99,7 @@ csError screen_tick(ScreenContext *context)
     {
         time_sleep(1.0 / SCREEN_FPS - delta);
     }
-    return csErrorNone;
+    return csContinue;
 }
 
 void screen_free(ScreenContext *context)

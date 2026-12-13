@@ -9,7 +9,7 @@
 
 typedef enum
 {
-    csBreak = -1,  // Stop looping
+    csBreak = 1,   // Stop normally. Negative values are errors.
     csContinue = 0 // Continue looping
 } csRun;
 
@@ -32,63 +32,59 @@ typedef struct
     bool manage_context;
 } RunLoop;
 
+static void run_loop_free(size_t count, RunLoop *loops, size_t initialized)
+{
+    for (size_t i = 0; i < count; i++)
+    {
+        if (i < initialized && loops[i].free)
+        {
+            loops[i].free(loops[i].context);
+        }
+        // Managed contexts are allocated before initialization, even for loops without callbacks.
+        if (loops[i].manage_context)
+        {
+            free_(loops[i].context);
+        }
+    }
+}
+
 csError run_loop_run(size_t count, RunLoop *loops)
 {
     for (size_t i = 0; i < count; i++)
     {
-        if (loops[i].init)
+        csError error = csErrorNone;
+        if (loops[i].manage_context && loops[i].context == NULL)
         {
-            csError error = csErrorNone;
-            if (loops[i].manage_context && loops[i].context == NULL)
-            {
-                error = error_type_message(csErrorMemoryAlloc, "Null context for run loop");
-            }
-            else
-            {
-                error = loops[i].init(loops[i].context);
-            }
-            if (error != csErrorNone)
-            {
-                // cleanup already initialized loops
-                for (size_t j = 0; j < i; j++)
-                {
-                    if (loops[j].free)
-                    {
-                        loops[j].free(loops[j].context);
-                    }
-                }
-                return error_type_message(error, "Unable to initialize run loop");
-            }
+            error = csErrorMemoryAlloc;
+        }
+        else if (loops[i].init)
+        {
+            error = loops[i].init(loops[i].context);
+        }
+        if (error != csErrorNone)
+        {
+            run_loop_free(count, loops, i);
+            return error_type_message(error, "Unable to initialize run loop: %s", error_message(error));
         }
     }
     csRunOrError result = {.run = csContinue};
     for (__U size_t j = 0; result.run == csContinue; j++)
     {
+        for (size_t i = 0; i < count && result.run == csContinue; i++)
         {
-            for (size_t i = 0; i < count && result.run == csContinue; i++)
-                if (loops[i].tick)
-                {
-                    result = loops[i].tick(loops[i].context);
-                }
+            if (loops[i].tick)
+            {
+                result = loops[i].tick(loops[i].context);
+            }
         }
 #ifdef AUTO_EXIT
-        if (j >= AUTO_EXIT)
+        if (j >= AUTO_EXIT && result.run == csContinue)
         {
             result = (csRunOrError){.run = csBreak};
         }
 #endif
     }
-    for (size_t i = 0; i < count; i++)
-    {
-        if (loops[i].free)
-        {
-            loops[i].free(loops[i].context);
-            if (loops[i].manage_context)
-            {
-                free_(loops[i].context);
-            }
-        }
-    }
+    run_loop_free(count, loops, count);
     return result.error < csErrorNone ? result.error : csErrorNone;
 }
 
