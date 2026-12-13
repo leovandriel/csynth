@@ -134,6 +134,11 @@ void control_event_broadcast_keyboard(double time, int key)
 
 void control_event_broadcast_midi(double time, MidiType type, uint8_t channel, uint8_t data1, uint8_t data2)
 {
+    // MIDI also encodes note-off as note-on with zero velocity.
+    if (type == MidiTypeNoteOn && data2 == 0)
+    {
+        type = MidiTypeNoteOff;
+    }
     ControlEvent event = {
         .time = time,
         .key = {

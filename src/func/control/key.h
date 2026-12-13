@@ -39,8 +39,8 @@ static void key_handle_event(ControlEvent *event, void *context_)
     KeyContext *context = (KeyContext *)context_;
     if (control_event_key_equal(event->key, context->key))
     {
-        context->velocity = event->key.midi.data2;
-        context->reset = event->key.midi.data2 != 0;
+        context->velocity = event->key.midi.type == MidiTypeNoteOn ? event->key.midi.data2 : 0;
+        context->reset = context->velocity != 0;
     }
 }
 
