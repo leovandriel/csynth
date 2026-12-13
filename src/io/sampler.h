@@ -9,7 +9,7 @@
 #define SAMPLE_RATE 44100 // 44.1 kHz
 #define DISPLAY_RATE 10   // 10 FPS
 #define CONTROL_RATE 100  // 100 FPS
-#define COMPUTE_RATE 200  // 1000 FPS
+#define COMPUTE_RATE 200  // 200 Hz
 #define VOLUME_MULTIPLIER 0.5
 
 typedef int16_t sample_t;
@@ -103,9 +103,10 @@ void sampler_eval_next(Eval *eval)
     }
 }
 
-void sampler_sample(Sampler *sampler, size_t count, sample_t *buffer)
+/** Write frame_count interleaved frames to a buffer of frame_count * sampler->count samples. */
+void sampler_sample(Sampler *sampler, size_t frame_count, sample_t *buffer)
 {
-    for (size_t frame = 0; frame < count; frame++)
+    for (size_t frame = 0; frame < frame_count; frame++)
     {
         sampler_eval_next(&sampler->eval);
         for (size_t index = 0; index < sampler->count; index++)
