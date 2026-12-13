@@ -1,7 +1,5 @@
 //usr/bin/gcc "$0" -o bin/guitar -Wall -Wextra -O3 -lm -lportaudio && ./bin/guitar "$@"; exit $?
 #include "../../src/func/all.h"
-#include "../../src/io/run.h"
-#include "../../src/io/timer.h"
 #include "../../src/run/play.h"
 #include "../../src/util/random.h"
 
@@ -26,9 +24,9 @@ static func pluck(func frequency)
     return note;
 }
 
-#define slow(_chord) (strum(sizeof(_chord) / sizeof(func), _chord, .1, .3))
-#define down(_chord) (strum(sizeof(_chord) / sizeof(func), _chord, .01, .5))
-#define up(_chord) (strum(sizeof(_chord) / sizeof(func), _chord, -.01, .5))
+#define slow(_chord) (strum(ARRAY_SIZE(_chord), _chord, .1, .3))
+#define down(_chord) (strum(ARRAY_SIZE(_chord), _chord, .01, .5))
+#define up(_chord) (strum(ARRAY_SIZE(_chord), _chord, -.01, .5))
 
 static const double Dm_[] = {A2_, D3_, A3_, D3_, F4_};
 static const double F__[] = {C3_, F3_, A3_, C4_};
