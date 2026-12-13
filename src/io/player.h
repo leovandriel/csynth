@@ -80,7 +80,7 @@ csError player_open(Player *player, size_t sample_rate, size_t count, Func **cha
         Pa_Terminate();
         return error_type_message(csErrorInit, "Unable to create sampler");
     }
-    log_info("Sampler created: %d funcs, %d gens, %d handlers", func_list_size(), sampler_gen_count(player->sampler), event_list_size());
+    log_info("Sampler created: %zu funcs, %zu gens, %zu handlers", func_list_size(), sampler_gen_count(player->sampler), event_list_size());
     player->stream = NULL;
     pa_error = Pa_OpenStream(&player->stream, NULL, &params, (int)sample_rate, paFramesPerBufferUnspecified, paNoFlag, player_callback, player->sampler);
     if (pa_error != paNoError)
@@ -90,12 +90,12 @@ csError player_open(Player *player, size_t sample_rate, size_t count, Func **cha
         return error_type_message(csErrorPortAudio, "Unable to open stream: %s", Pa_GetErrorText(pa_error), pa_error);
     }
     const PaStreamInfo *stream_info = Pa_GetStreamInfo(player->stream);
-    if (pa_error != paNoError)
+    if (stream_info == NULL)
     {
         sampler_free(player->sampler);
         Pa_CloseStream(player->stream);
         Pa_Terminate();
-        return error_type_message(csErrorPortAudio, "Unable to get stream info: %s", Pa_GetErrorText(pa_error), pa_error);
+        return error_type_message(csErrorPortAudio, "Unable to get stream info");
     }
     log_info("Stream opened: %.1f ms, %.3f kHz", stream_info->outputLatency * 1e3, stream_info->sampleRate * 1e-3);
     pa_error = Pa_StartStream(player->stream);
