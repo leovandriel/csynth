@@ -102,6 +102,12 @@ bool fourier_interpolate_max(double *array, size_t index, double bin_size, doubl
 {
     double frequency = (double)index * bin_size;
     double db = fourier_value_to_db(array[index]);
+    if (index == 0)
+    {
+        *frequency_out = 0.0;
+        *db_out = db;
+        return false;
+    }
     double a = fourier_value_to_db(array[index - 1]);
     double b = fourier_value_to_db(array[index + 1]);
     if (db < a || db < b)
@@ -124,9 +130,15 @@ bool fourier_interpolate_max(double *array, size_t index, double bin_size, doubl
 
 void fourier_find_dominant(double *array, size_t window_size, size_t sample_rate, double *frequency_out, double *db_out)
 {
+    if (window_size < 2)
+    {
+        *frequency_out = 0.0;
+        *db_out = fourier_value_to_db(0.0);
+        return;
+    }
     fourier_transform(array, window_size, 0, array);
     size_t index = 0;
-    for (size_t j = 1; j < window_size / 2 - 1; j++)
+    for (size_t j = 1; j + 1 < window_size / 2; j++)
     {
         if (array[index] < array[j])
         {

@@ -41,4 +41,16 @@ void test_fourier(void)
     test_fourier_fft();
     test_fourier_fft_inverse();
     test_fourier_fft_both();
+
+    double samples[64] = {0};
+    double frequency, db;
+    fourier_find_dominant(samples, 64, 6400, &frequency, &db);
+    assert_double_equal(frequency, 0.0);
+    assert_double_equal(db, fourier_value_to_db(0.0));
+    for (size_t i = 0; i < 64; i++)
+    {
+        samples[i] = sin(2.0 * M_PI * (double)i / 8.0);
+    }
+    fourier_find_dominant(samples, 64, 6400, &frequency, &db);
+    assert_double_range(frequency, 799.99, 800.01);
 }

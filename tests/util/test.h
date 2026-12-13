@@ -10,7 +10,7 @@
 #define long_equal(_a, _b) ((_a) == (_b))
 #define double_equal(_a, _b) ((_a) - (_b) < 4 * DBL_EPSILON && (_b) - (_a) < 4 * DBL_EPSILON)
 #define double_range(_a, _b, _c) ((_a) >= (_b) && (_a) <= (_c))
-#define complex_equal(_a, _b) ((creal(_a) - creal(_b) < 4 * DBL_EPSILON && cimag(_a) - cimag(_b) < 4 * DBL_EPSILON))
+#define complex_equal(_a, _b) (double_equal(creal(_a), creal(_b)) && double_equal(cimag(_a), cimag(_b)))
 
 #define assert_long_equal(_a, _b)                              \
     do                                                         \
@@ -48,7 +48,7 @@
 #define assert_complex_equal(_a, _b)                                                                                                             \
     do                                                                                                                                           \
     {                                                                                                                                            \
-        double __a = (_a), __b = (_b);                                                                                                           \
+        double complex __a = (_a), __b = (_b);                                                                                                   \
         if (!complex_equal(__a, __b))                                                                                                            \
         {                                                                                                                                        \
             fprintf(stdout, "assert(abs((%.16f+%.16fi) - (%.16f+%.16fi)) < 4 * DBL_EPSILON)\n", creal(__a), cimag(__a), creal(__b), cimag(__b)); \
