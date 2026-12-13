@@ -46,6 +46,7 @@ static void *worker_thread(void *worker_)
         }
         if (worker->job == worker_stop)
         {
+            pthread_mutex_unlock(&worker->mutex);
             break;
         }
         worker_job job = worker->job;
@@ -62,6 +63,7 @@ static void *worker_thread(void *worker_)
  */
 csError worker_init(Worker *worker)
 {
+    worker->job = NULL;
     int result = pthread_mutex_init(&worker->mutex, NULL);
     if (result != 0)
     {
@@ -71,12 +73,15 @@ csError worker_init(Worker *worker)
     result = pthread_cond_init(&worker->cond, NULL);
     if (result != 0)
     {
+        pthread_mutex_destroy(&worker->mutex);
         log_error("pthread_cond_init failed: %s", strerror(result));
         return error_type(csErrorThread);
     }
     result = pthread_create(&worker->thread, NULL, worker_thread, worker);
     if (result != 0)
     {
+        pthread_cond_destroy(&worker->cond);
+        pthread_mutex_destroy(&worker->mutex);
         log_error("pthread_create failed: %s", strerror(result));
         return error_type(csErrorThread);
     }
@@ -89,9 +94,9 @@ void worker_free(Worker *worker)
     worker->job = worker_stop;
     pthread_cond_signal(&worker->cond);
     pthread_mutex_unlock(&worker->mutex);
-    pthread_mutex_destroy(&worker->mutex);
-    pthread_cond_destroy(&worker->cond);
     pthread_join(worker->thread, NULL);
+    pthread_cond_destroy(&worker->cond);
+    pthread_mutex_destroy(&worker->mutex);
 }
 
 #endif // CSYNTH_WORKER_H
