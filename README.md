@@ -243,6 +243,22 @@ of `_()`. This is because the examples use short-hand helpers, while the source
 avoids those. Other than that, there is no specific distinction and example code
 can easily make its way into the function library.
 
+## Composition
+
+Remember the loop from the tutorial? What if it played a different note
+each time around?
+
+```c
+    func notes = cycle(D4, A4, F4, choose(E4, C5, G4));
+    func pluck = decay_(.12, triangle(notes));
+    play(loop_(.3, pluck));
+```
+
+Every 0.3 seconds the loop starts the pluck again and
+[cycle](examples/func/comp/cycle.c) moves on to the next note.
+The first three notes are always D, A and F. For the fourth,
+[choose](examples/func/comp/choose.c) picks a note at random.
+
 ## UI
 
 To control function parameters with the keyboard, include

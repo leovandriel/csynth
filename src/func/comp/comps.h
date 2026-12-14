@@ -3,12 +3,17 @@
 
 #include "../gen/param.h"
 #include "../op/ops.h"
+#include "./choose.h"
 #include "./cycle.h"
 #include "./pattern.h"
 #include "./seq.h"
 
 /** @brief Advance through the inputs each time the sound restarts. */
 #define cycle(...) (cycle_create(ARGS_FUNC(__VA_ARGS__)))
+
+/** @brief Hold one random input until reset. Each generator has its own repeatable sequence. */
+#define choose_seed(__seed, ...) (choose_create(__seed, ARGS_FUNC(__VA_ARGS__)))
+#define choose(...) choose_seed(0, __VA_ARGS__)
 
 #define seq_abs(...) (seq_abs_create(ARGS_FUNC(param(EvalParamTempoTick), __VA_ARGS__)))
 #define seq_rel(...) (seq_rel_create(ARGS_FUNC(param(EvalParamTempoTick), __VA_ARGS__)))
