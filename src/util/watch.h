@@ -2,105 +2,73 @@
 #define CSYNTH_WATCH_H
 
 #include <errno.h>
-#include <fcntl.h>
-#include <unistd.h>
-
-#ifdef __linux__
-#include <sys/inotify.h>
-#elif __APPLE__
-#include <sys/event.h>
-#endif
-
-#define EVENT_BUF_LEN (1024 * (sizeof(struct inotify_event) + 16))
+#include <poll.h>
+#include <sys/stat.h>
+#include <time.h>
 
 typedef struct
 {
-#ifdef __linux__
-    int fd;
-    int wd;
-#elif __APPLE__
-    int fd;
-    int kq;
-    struct kevent change;
-#endif
+    const char *filename;
+    struct stat last;
+    int missing;
 } Watch;
 
+// The caller keeps the filename alive until watch_close.
 int watch_init(Watch *watch, const char *filename)
 {
-#ifdef __linux__
-    watch->fd = inotify_init();
-    if (watch->fd < 0)
-    {
-        return errno;
-    }
-    watch->wd = inotify_add_watch(watch->fd, filename, IN_MODIFY);
-    if (watch->wd < 0)
-    {
-        int error = errno ? errno : -1;
-        close(watch->fd);
-        return error;
-    }
-#elif __APPLE__
-    watch->fd = open(filename, O_RDONLY);
-    if (watch->fd < 0)
-    {
-        return errno;
-    }
-    watch->kq = kqueue();
-    if (watch->kq == -1)
-    {
-        int error = errno ? errno : -1;
-        close(watch->fd);
-        return error;
-    }
-    EV_SET(&watch->change, watch->fd, EVFILT_VNODE, EV_ADD | EV_ENABLE | EV_CLEAR, NOTE_WRITE, 0, NULL);
+    *watch = (Watch){.filename = filename};
+    return stat(filename, &watch->last) == 0 ? 0 : errno;
+}
+
+static struct timespec watch_modified(const struct stat *info)
+{
+#ifdef __APPLE__
+    return info->st_mtimespec;
+#else
+    return info->st_mtim;
 #endif
-    return 0;
+}
+
+// Check the path each time. Editors can replace the file or briefly remove it.
+// Return 1 for a save, 0 while unchanged or absent, and -1 on error.
+int watch_poll(Watch *watch)
+{
+    struct stat current;
+    if (stat(watch->filename, &current))
+    {
+        if (errno != ENOENT)
+        {
+            return -1;
+        }
+        watch->missing = 1;
+        return 0;
+    }
+    struct timespec before = watch_modified(&watch->last);
+    struct timespec after = watch_modified(&current);
+    int changed = watch->missing || current.st_dev != watch->last.st_dev ||
+                  current.st_ino != watch->last.st_ino || current.st_size != watch->last.st_size ||
+                  before.tv_sec != after.tv_sec || before.tv_nsec != after.tv_nsec;
+    watch->last = current;
+    watch->missing = 0;
+    return changed;
 }
 
 int watch_change(Watch *watch)
 {
-#ifdef __linux__
-    char buffer[EVENT_BUF_LEN];
-    while (1)
+    int changed;
+    while ((changed = watch_poll(watch)) == 0)
     {
-        int length = read(watch->fd, buffer, EVENT_BUF_LEN);
-        if (length < 0)
+        if (poll(NULL, 0, 50) < 0)
         {
-            return errno ? errno : -1;
-        }
-        struct inotify_event *event = (struct inotify_event *)buffer;
-        if (event->mask & IN_MODIFY)
-        {
-            return 0;
+            return errno;
         }
     }
-#elif __APPLE__
-    while (1)
-    {
-        struct kevent event;
-        int nev = kevent(watch->kq, &watch->change, 1, &event, 1, NULL);
-        if (nev == -1)
-        {
-            return errno ? errno : -1;
-        }
-        else if (nev > 0 && event.fflags & NOTE_WRITE)
-        {
-            return 0;
-        }
-    }
-#endif
+    return changed < 0 ? errno : 0;
 }
 
 void watch_close(Watch *watch)
 {
-#ifdef __linux__
-    inotify_rm_watch(watch->fd, watch->wd);
-    close(watch->fd);
-#elif __APPLE__
-    close(watch->kq);
-    close(watch->fd);
-#endif
+    *watch = (Watch){0};
 }
 
 #endif // CSYNTH_WATCH_H
