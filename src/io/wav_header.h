@@ -76,25 +76,33 @@ csError wav_header_parse(WavHeader *header, size_t *sample_count, size_t *channe
     }
     if (header->format_size != WAV_HEADER_FORMAT_SIZE)
     {
-        return error_type_message(csErrorWav, "Unsupported WAV format size: %d", header->format_size);
+        return error_type_message(csErrorWav, "Unsupported WAV format size: %u", header->format_size);
     }
-    if (header->file_size - header->data_size != WAV_HEADER_SIZE)
+    if (header->file_size < header->data_size || header->file_size - header->data_size != WAV_HEADER_SIZE)
     {
-        return error_type_message(csErrorWav, "Unsupported WAV header size: %d", header->file_size - header->data_size);
+        return error_type_message(csErrorWav, "Inconsistent WAV file and data sizes");
     }
-    if (header->byte_rate != sizeof(sample_t) * header->num_channels * header->sample_rate || header->block_align != sizeof(sample_t) * header->num_channels || header->bits_sample != sizeof(sample_t) * 8)
+    if (!header->num_channels || !header->sample_rate || !header->block_align ||
+        header->bits_sample != sizeof(sample_t) * 8 || header->block_align != sizeof(sample_t) * header->num_channels ||
+        header->byte_rate != (uint64_t)header->block_align * header->sample_rate || header->data_size % header->block_align)
     {
-        return error_type_message(csErrorWav, "Unsupported WAV sample bits: %d", header->bits_sample);
+        return error_type_message(csErrorWav, "Invalid PCM format or incomplete sample frame");
     }
-    *sample_count = header->data_size / (sizeof(sample_t) * header->num_channels);
+    *sample_count = header->data_size / header->block_align;
     *channel_count = header->num_channels;
     *sample_rate = header->sample_rate;
     return csErrorNone;
 }
 
-void wav_header_update(WavHeader *header, size_t sample_count, size_t channel_count, size_t sample_rate)
+csError wav_header_update(WavHeader *header, size_t sample_count, size_t channel_count, size_t sample_rate)
 {
-    uint32_t data_size = sizeof(sample_t) * channel_count * sample_count;
+    if (!channel_count || channel_count > UINT16_MAX / sizeof(sample_t) || !sample_rate ||
+        sample_rate > UINT32_MAX / sizeof(sample_t) / channel_count ||
+        sample_count > (UINT32_MAX - WAV_HEADER_SIZE) / sizeof(sample_t) / channel_count)
+    {
+        return error_type_message(csErrorWav, "PCM dimensions exceed WAV format limits");
+    }
+    uint32_t data_size = (uint32_t)(sizeof(sample_t) * channel_count * sample_count);
     memcpy(header->riff_type, "RIFF", 4);
     header->file_size = WAV_HEADER_SIZE + data_size;
     memcpy(header->file_type, "WAVE", 4);
@@ -108,6 +116,7 @@ void wav_header_update(WavHeader *header, size_t sample_count, size_t channel_co
     header->bits_sample = (uint16_t)(sizeof(sample_t) * 8);
     memcpy(header->data_chunk, "data", 4);
     header->data_size = data_size;
+    return csErrorNone;
 }
 
 csError wav_header_read_filename(WavHeader *header, const char *filename)

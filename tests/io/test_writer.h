@@ -1,7 +1,42 @@
 #include "../../src/func/gen/const.h"
 #include "../../src/func/gen/saw.h"
+#include "../../src/func/op/sum.h"
 #include "../../src/io/writer.h"
 #include "../util/test.h"
+
+static void test_writer_stereo(void)
+{
+    // One full writer buffer and a short tail. The ramp exposes skipped or repeated frames.
+    enum
+    {
+        frames = WRITER_BUFFER_SIZE / 2 + 3
+    };
+    char bytes[sizeof(WavHeader) + frames * 2 * sizeof(sample_t) + 1] = {0};
+    Func *channels[] = {sum_create(const_create(1.0 / 4096)), const_create(-.5)};
+    FILE *file = fmemopen_(bytes, sizeof(bytes), "w");
+    assert_not_null(file);
+    assert_long_equal(writer_write_channels_no_cleanup(1, file, frames, ARRAY_ARGS(channels)), csErrorNone);
+    assert_long_equal(ftell(file), sizeof(bytes) - 1);
+    assert_long_equal(fclose_(file), 0);
+    func_free();
+
+    file = fmemopen_(bytes, sizeof(bytes) - 1, "r");
+    assert_not_null(file);
+    PcmBuffer pcm = {0};
+    assert_long_equal(reader_read_file(&pcm, file), csErrorNone);
+    assert_long_equal(fclose_(file), 0);
+    assert_long_equal(pcm.channel_count, 2);
+    assert_long_equal(pcm.sample_rate, frames);
+    assert_long_equal(pcm.sample_count, frames);
+    for (int i = 0; i < frames; i++)
+    {
+        double time = (double)i / frames;
+        assert_long_equal(reader_sample(&pcm, time, 0), i * 4);
+        assert_long_equal(reader_sample(&pcm, time, 1), -8192);
+    }
+    assert_long_equal(reader_sample(&pcm, 1, 1), 0);
+    reader_free(&pcm);
+}
 
 void test_writer(void)
 {
@@ -9,6 +44,7 @@ void test_writer(void)
     char buffer[1024] = {0};
     FILE *file = fmemopen_(buffer, sizeof(buffer), "w");
     assert_long_equal(writer_write_channels_no_cleanup(1.0, file, 10, 1, channels), csErrorNone);
+    assert_long_equal(ftell(file), sizeof(WavHeader) + 10 * sizeof(sample_t));
     func_free();
     assert_long_equal(fclose_(file), 0);
     WavHeader header = *(WavHeader *)buffer;
@@ -30,5 +66,14 @@ void test_writer(void)
     assert_long_equal(data[7], -9830);
     assert_long_equal(data[8], -6553);
     assert_long_equal(data[9], -3276);
-    assert_long_equal(data[10], 0);
+    test_writer_stereo();
+
+    logger_set_level(LoggerLevelMute);
+    FILE *invalid = fmemopen_(buffer, sizeof(buffer), "w");
+    assert_long_equal(writer_write_channels_no_cleanup(1, invalid, 44100, 0, NULL), csErrorWav);
+    assert_long_equal(writer_write_channels_no_cleanup(1, invalid, 44100, WRITER_BUFFER_SIZE + 1, NULL), csErrorInvalidArgument);
+    assert_long_equal(writer_write_channels_no_cleanup(NAN, invalid, 44100, 1, NULL), csErrorInvalidArgument);
+    assert_long_equal(writer_write_channels_no_cleanup(-1, invalid, 44100, 1, NULL), csErrorInvalidArgument);
+    assert_long_equal(ftell(invalid), 0);
+    assert_long_equal(fclose_(invalid), 0);
 }

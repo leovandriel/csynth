@@ -25,7 +25,7 @@ typedef struct
 /**
  * @brief Read samples from a WAV file.
  *
- * @param samples Sample data buffer.
+ * @param buffer Sample data buffer.
  * @param file File handle to read from.
  * @return csError Error code, zero on success.
  */
@@ -42,17 +42,37 @@ csError reader_read_file(PcmBuffer *buffer, FILE *file)
     {
         return error;
     }
-    size_t count = buffer->sample_count * buffer->channel_count;
-    sample_t *samples = (sample_t *)malloc_(count * sizeof(sample_t));
-    if (samples == NULL)
+    // Grow only as data arrives. A short file (including a pipe) can
+    // advertise up to 4 GiB of samples in its header.
+    size_t count = header.data_size / sizeof(sample_t);
+    size_t read_count = 0;
+    sample_t *samples = NULL;
+    while (read_count < count)
     {
-        return error_type(csErrorMemoryAlloc);
-    }
-    size_t sample_count = fread(samples, sizeof(sample_t), count, file);
-    if (sample_count != count)
-    {
-        free_(samples);
-        return error_type(csErrorFileRead);
+        size_t chunk = read_count ? read_count : 32768;
+        if (chunk > count - read_count)
+        {
+            chunk = count - read_count;
+        }
+        size_t capacity = read_count + chunk;
+        if (capacity > SIZE_MAX / sizeof(sample_t))
+        {
+            free_(samples);
+            return error_type(csErrorMemoryAlloc);
+        }
+        sample_t *grown = realloc_(samples, capacity * sizeof(sample_t));
+        if (!grown)
+        {
+            free_(samples);
+            return error_type(csErrorMemoryAlloc);
+        }
+        samples = grown;
+        if (fread(samples + read_count, sizeof(sample_t), chunk, file) != chunk)
+        {
+            free_(samples);
+            return error_type(csErrorFileRead);
+        }
+        read_count = capacity;
     }
     buffer->samples = samples;
     return csErrorNone;
@@ -60,12 +80,12 @@ csError reader_read_file(PcmBuffer *buffer, FILE *file)
 
 sample_t reader_sample(PcmBuffer *buffer, double time, int channel)
 {
-    uint32_t index = (uint32_t)(time * (double)buffer->sample_rate + 0.5);
-    if (index >= buffer->sample_count)
+    double frame = time * (double)buffer->sample_rate + 0.5;
+    if (channel < 0 || (size_t)channel >= buffer->channel_count || !(time >= 0 && frame < (double)buffer->sample_count))
     {
         return 0;
     }
-    return buffer->samples[index * buffer->channel_count + channel];
+    return buffer->samples[(size_t)frame * buffer->channel_count + (size_t)channel];
 }
 
 void reader_free(PcmBuffer *buffer)
@@ -88,6 +108,8 @@ csError reader_read_filename(PcmBuffer *buffer, const char *filename)
     }
     if (fclose_(file) == EOF)
     {
+        reader_free(buffer);
+        buffer->samples = NULL;
         return error_type(csErrorFileClose);
     }
     return csErrorNone;

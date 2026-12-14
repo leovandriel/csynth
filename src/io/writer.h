@@ -13,15 +13,23 @@
 
 csError writer_write_file(PcmBuffer *buffer, FILE *file)
 {
+    if (buffer->sample_count && !buffer->samples)
+    {
+        return error_type(csErrorInvalidArgument);
+    }
     WavHeader header = {0};
-    wav_header_update(&header, buffer->sample_count, buffer->channel_count, buffer->sample_rate);
-    csError error = wav_header_write_file(&header, file);
+    csError error = wav_header_update(&header, buffer->sample_count, buffer->channel_count, buffer->sample_rate);
+    if (error)
+    {
+        return error;
+    }
+    error = wav_header_write_file(&header, file);
     if (error != csErrorNone)
     {
         return error;
     }
     size_t count = buffer->sample_count * buffer->channel_count;
-    size_t sample_count = fwrite(buffer->samples, sizeof(sample_t), count, file);
+    size_t sample_count = count ? fwrite(buffer->samples, sizeof(sample_t), count, file) : 0;
     if (sample_count != count)
     {
         return error_type(csErrorFileWrite);
@@ -61,15 +69,28 @@ csError writer_write_filename(PcmBuffer *buffer, const char *filename)
  */
 csError writer_write_channels_no_cleanup(double duration, FILE *file, size_t sample_rate, size_t channel_count, Func **channels)
 {
-    uint32_t sample_count = (uint32_t)(duration * (double)sample_rate + 0.5);
+    double frames = duration * (double)sample_rate + 0.5;
+    if (!(duration >= 0 && frames <= UINT32_MAX) || channel_count > WRITER_BUFFER_SIZE)
+    {
+        return error_type(csErrorInvalidArgument);
+    }
+    uint32_t sample_count = (uint32_t)frames;
     WavHeader header = {0};
-    wav_header_update(&header, sample_count, (uint32_t)channel_count, sample_rate);
-    csError error = wav_header_write_file(&header, file);
+    csError error = wav_header_update(&header, sample_count, channel_count, sample_rate);
+    if (error)
+    {
+        return error;
+    }
+    error = wav_header_write_file(&header, file);
     if (error != csErrorNone)
     {
         return error;
     }
     Sampler *sampler = sampler_create(sample_rate, channel_count, channels);
+    if (!sampler)
+    {
+        return error_type(csErrorInit);
+    }
     sample_t buffer[WRITER_BUFFER_SIZE];
     uint32_t buffer_samples = WRITER_BUFFER_SIZE / channel_count;
     while (sample_count)

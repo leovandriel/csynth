@@ -46,8 +46,8 @@ static csError record_init(size_t count, __U Gen **args, void *context_)
 {
     RecordContext *context = (RecordContext *)context_;
     WavHeader header = {0};
-    wav_header_update(&header, 1, (uint32_t)count, context->sample_rate);
-    return wav_header_write_file(&header, context->file);
+    csError error = wav_header_update(&header, 1, count, context->sample_rate);
+    return error ? error : wav_header_write_file(&header, context->file);
 }
 
 static void record_free(size_t count, void *context_)
@@ -63,8 +63,11 @@ static void record_free(size_t count, void *context_)
         error_catch(csErrorFileSeek);
     }
     WavHeader header = {0};
-    wav_header_update(&header, context->frames, (uint32_t)count, context->sample_rate);
-    csError error = wav_header_write_file(&header, context->file);
+    csError error = wav_header_update(&header, context->frames, count, context->sample_rate);
+    if (!error)
+    {
+        error = wav_header_write_file(&header, context->file);
+    }
     if (error != csErrorNone)
     {
         error_catch(error);

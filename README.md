@@ -344,30 +344,30 @@ cleans things up before exiting the program. It comes in a few variants:
     play(sine(A4));
     play_time(10, sine(A4)); // 10 seconds
     play_stereo(sine(A4), sine(B4));
-    play_stereo_time(10, sine(A4), sine(B4));
+    play_time_stereo(10, sine(A4), sine(B4));
     play_channels(4, (func[]){sine(A4), sine(B4), sine(C4), sine(D4)});
 ```
 
-Instead of playing the audio, we can also write things to a wav file using
-[write](src/io/writer.h):
+Instead of playing the audio, we can also write it to a WAV file using
+[writer.h](src/io/writer.h).
 
 ```c
     write_mono(10, "output/sine.wav", sine(A4));
     write_mono_(10, sine(A4)); // writes to output/default.wav
-    write_stereo(10, "output/sine.wav", sine(A4), sine(A4));
-    write_channels(10, stdout, 4, (func[]){sine(A4), sine(B4), sine(C4), sine(D4)});
+    write_stereo(10, "output/stereo.wav", sine(A4), sine(A4));
+    write_channels(10, "output/four.wav", 4, (func[]){sine(A4), sine(B4), sine(C4), sine(D4)});
 ```
 
-Under the hood, `play` and `write` use [sampler](src/io/sampler.h), which
-samples functions to an audio buffer. To implement a custom audio player:
+Under the hood, `play` and `write_mono` use [sampler](src/io/sampler.h), which
+samples functions to an audio buffer. Here's how to generate 512 stereo frames.
 
 ```c
-    Sampler *sampler = sampler_create(44100, channel_count, channels);
-    for (;;) {
-        sample_t buffer = ...;
-        sampler_sample(sampler, sample_count, buffer);
-    }
+    func channels[] = {sine(A4), sine(B4)};
+    Sampler *sampler = sampler_create(44100, 2, channels);
+    sample_t buffer[512 * 2];
+    sampler_sample(sampler, 512, buffer);
     sampler_free(sampler);
+    func_free();
 ```
 
 Lastly, functions that rely on sample data, like [wav](src/func/gen/wav.h), use
