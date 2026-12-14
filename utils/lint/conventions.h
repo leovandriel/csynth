@@ -1,0 +1,151 @@
+#ifndef CSYNTH_LINT_CONVENTIONS_H
+#define CSYNTH_LINT_CONVENTIONS_H
+
+#include <ctype.h>
+#include <strings.h>
+
+#include "../shared/directory.h"
+
+static regex_t allocation, file_io;
+
+static int conventions_init(void)
+{
+    int flags = REG_EXTENDED | REG_NOSUB;
+    if (regcomp(&allocation, "(^|[^[:alnum:]_.>])(malloc|calloc|realloc|free)[[:space:]]*[(]", flags))
+    {
+        return 1;
+    }
+    if (regcomp(&file_io, "(^|[^[:alnum:]_])(fopen|fclose)[[:space:]]*[(]", flags))
+    {
+        regfree(&allocation);
+        return 1;
+    }
+    return 0;
+}
+
+static void conventions_free(void)
+{
+    regfree(&allocation);
+    regfree(&file_io);
+}
+
+// Aggregate headers expose shorthand functions with many different names.
+static int requires_prefix(const char *path, const char *name)
+{
+    const char *exceptions[] = {"notes", "envelopes", "time", "biquad", "times", "func_tools"};
+    for (size_t i = 0; i < sizeof(exceptions) / sizeof(*exceptions); i++)
+    {
+        if (!strcmp(name, exceptions[i]))
+        {
+            return 0;
+        }
+    }
+    // For example, src/func/filter/filters.h.
+    char parent[PATH_MAX], plural[NAME_MAX + 2];
+    snprintf(parent, sizeof(parent), "%.*s", (int)(file_name(path) - path) - 1, path);
+    snprintf(plural, sizeof(plural), "%ss", file_name(parent));
+    return strcmp(name, plural) != 0;
+}
+
+static int valid_declaration(const char *line, const char *name)
+{
+    if (!line[0] || isspace((unsigned char)line[0]) || strchr("{}#/", line[0]) || strstr(line, "typedef") || strstr(line, "struct"))
+    {
+        return 1;
+    }
+    for (const char *p = line; *p; p++)
+    {
+        if (*p != ' ' && *p != '*')
+        {
+            continue;
+        }
+        const char *word = p + 1;
+        if (!strncasecmp(word, name, strlen(name)) ||
+            (!strcmp(name, "sort") && !strncmp(word, "g_sort_", 7)) ||
+            (!strcmp(name, "scale") && !strncmp(word, "pitch_shift", 11)) ||
+            (!strcmp(name, "ppm_header") && !strncmp(word, "ppm_", 4)) ||
+            (!strcmp(name, "control_queue") && !strncmp(word, "control_input_", 14)))
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// A utility's directory is part of its executable name. For instance,
+// utils/inspect/wav.c builds bin/inspect_wav and examples/func/gen/wav.c builds bin/wav.
+static int valid_binary(const char *path, const char *line)
+{
+    if (!has_suffix(path, ".c") || !strncmp(path, "./examples/demo/", strlen("./examples/demo/")))
+    {
+        return 1;
+    }
+    const char *name = file_name(path);
+    if (!strncmp(path, "./utils/", strlen("./utils/")))
+    {
+        name = path + strlen("./utils/");
+    }
+    char output[PATH_MAX + 8];
+    snprintf(output, sizeof(output), "bin/%.*s ", (int)strlen(name) - 2, name);
+    for (char *p = output + 4; *p; p++)
+    {
+        if (*p == '/')
+        {
+            *p = '_';
+        }
+    }
+    return strstr(line, output) != NULL;
+}
+
+typedef struct
+{
+    char name[NAME_MAX + 1];
+    char guard[NAME_MAX + 32];
+    int prefix;
+    int check_files;
+    int check_allocs;
+} Conventions;
+
+static Conventions conventions_for(const char *path)
+{
+    Conventions rules = {0};
+    rules.check_files = strcmp(path, "./src/io/file.h") != 0;
+    rules.check_allocs = rules.check_files && strcmp(path, "./src/mem/alloc.h") != 0;
+    if (!strncmp(path, "./src/", 6) && has_suffix(path, ".h"))
+    {
+        const char *base = file_name(path);
+        snprintf(rules.name, sizeof(rules.name), "%.*s", (int)strlen(base) - 2, base);
+        rules.prefix = requires_prefix(path, rules.name);
+        snprintf(rules.guard, sizeof(rules.guard), "CSYNTH_%s_H", rules.name);
+        for (char *p = rules.guard; *p; p++)
+        {
+            *p = (char)toupper((unsigned char)*p);
+        }
+    }
+    return rules;
+}
+
+static int matches_guard(const char *line, const char *guard)
+{
+    size_t len = strlen(guard);
+    return !strncmp(line, "#ifndef ", 8) && !strncmp(line + 8, guard, len) && isspace((unsigned char)line[8 + len]);
+}
+
+static const char *line_issue(const Conventions *rules, const char *line)
+{
+    if (rules->check_allocs && !regexec(&allocation, line, 0, NULL, 0))
+    {
+        return "Use malloc_, calloc_, realloc_ or free_";
+    }
+    if (rules->check_files && !regexec(&file_io, line, 0, NULL, 0))
+    {
+        return "Use fopen_ or fclose_";
+    }
+    if (rules->prefix && !valid_declaration(line, rules->name))
+    {
+        return "Invalid declaration";
+    }
+    return NULL;
+}
+
+#endif // CSYNTH_LINT_CONVENTIONS_H

@@ -8,9 +8,13 @@ static int compare_int_ascending(const void *a, const void *b, const void *conte
     int ib = *(const int *)b;
     (void)context;
     if (ia < ib)
+    {
         return -1;
+    }
     if (ia > ib)
+    {
         return 1;
+    }
     return 0;
 }
 
@@ -20,9 +24,13 @@ static int compare_int_descending(const void *a, const void *b, const void *cont
     int ib = *(const int *)b;
     (void)context;
     if (ia > ib)
+    {
         return -1;
+    }
     if (ia < ib)
+    {
         return 1;
+    }
     return 0;
 }
 
@@ -33,9 +41,13 @@ static int compare_int_with_context(const void *a, const void *b, const void *co
     int multiplier = *(const int *)context;
     int result = (ia - ib) * multiplier;
     if (result < 0)
+    {
         return -1;
+    }
     if (result > 0)
+    {
         return 1;
+    }
     return 0;
 }
 
