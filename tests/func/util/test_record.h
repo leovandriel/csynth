@@ -12,13 +12,17 @@ void test_record(void)
     assert_double_equal(gen_eval(gen, NULL), 0.1);
     assert_double_equal(gen_eval(gen, NULL), 0.2);
     assert_double_equal(gen_eval(gen, NULL), 0.3);
+    // The ramp restarts, but recording continues in the same file.
+    gen_reset(gen);
+    assert_double_equal(gen_eval(gen, NULL), 0.0);
+    assert_double_equal(gen_eval(gen, NULL), 0.1);
     gen_free(gen);
     WavHeader header = *(WavHeader *)buffer;
     size_t sample_count = 0;
     size_t channel_count = 0;
     size_t sample_rate = 0;
     assert_long_equal(wav_header_parse(&header, &sample_count, &channel_count, &sample_rate), csErrorNone);
-    assert_long_equal(sample_count, 4);
+    assert_long_equal(sample_count, 6);
     assert_long_equal(channel_count, 1);
     assert_long_equal(sample_rate, 10);
     sample_t *data = (sample_t *)(buffer + sizeof(header));
@@ -26,6 +30,8 @@ void test_record(void)
     assert_long_equal(data[1], 1638);
     assert_long_equal(data[2], 3276);
     assert_long_equal(data[3], 4915);
+    assert_long_equal(data[4], 0);
+    assert_long_equal(data[5], 1638);
     func_free();
 
     // Four stereo frames take 16 bytes of 16-bit PCM.

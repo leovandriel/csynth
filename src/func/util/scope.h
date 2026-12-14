@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "../../core/func.h"
+#include "../../core/gen.h"
 #include "../../io/file.h"
 #include "../../ui/render_pipe.h"
 #include "../../util/error.h"
@@ -160,11 +162,11 @@ Func *scope_create(Func *tick, size_t trail_count, Func *input, RenderPipe *pipe
     };
     if (tick == NULL)
     {
-        return func_create(scope_init, scope_eval, scope_free, NULL, sizeof(ScopeContext), &initial, FuncFlagNone, input);
+        return func_create(scope_init, scope_eval, scope_free, NULL, sizeof(ScopeContext), &initial, FuncFlagSkipReset, input);
     }
     else
     {
-        return func_create(scope_init, scope_eval, scope_free, NULL, sizeof(ScopeContext), &initial, FuncFlagNone, input, tick);
+        return func_create(scope_init, scope_eval, scope_free, NULL, sizeof(ScopeContext), &initial, FuncFlagSkipReset, input, tick);
     }
 }
 

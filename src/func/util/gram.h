@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "../../core/func.h"
+#include "../../core/gen.h"
 #include "../../io/file.h"
 #include "../../ui/render_pipe.h"
 #include "../../util/error.h"
@@ -106,7 +108,7 @@ Func *gram_create(Func *input, RenderPipe *pipe)
         .window_size = pipe->height * 2,
         .pipe = pipe,
     };
-    return func_create(gram_init, gram_eval, gram_free, NULL, sizeof(GramContext), &initial, FuncFlagNone, input);
+    return func_create(gram_init, gram_eval, gram_free, NULL, sizeof(GramContext), &initial, FuncFlagSkipReset, input);
 }
 
 #endif // CSYNTH_GRAM_H

@@ -98,7 +98,7 @@ Func *record_create(FILE *file, size_t sample_rate, size_t count, Func **args)
         .file = file,
         .sample_rate = sample_rate,
     };
-    return func_create_args(record_init, record_eval, record_free, record_cleanup, sizeof(RecordContext), &initial, FuncFlagNone, count, args, "input");
+    return func_create_args(record_init, record_eval, record_free, record_cleanup, sizeof(RecordContext), &initial, FuncFlagSkipReset, count, args, "input");
 }
 
 Func *record_filename(const char *filename, size_t sample_rate, size_t count, Func **args)
