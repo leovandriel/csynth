@@ -1,6 +1,14 @@
-#include "../util/test.h"
+#include "../../src/run/midi_run.h"
+#include "../ui/test_midi.h"
 
 void test_midi_run(void)
 {
-    // noop
+    RunLoop loop = midi_run();
+    control_queue_start();
+    assert_long_equal(loop.tick(loop.context).run, csContinue);
+    assert_double_equal(midi_state_get(MidiTypeNoteOn, 2, 64), 0);
+    control_queue_drain();
+    assert_double_equal(midi_state_get(MidiTypeNoteOn, 2, 64), 90.0 / 127);
+    control_queue_stop();
+    run_loop_free(1, &loop, 0);
 }
