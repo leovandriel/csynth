@@ -100,6 +100,8 @@ struct Gen
 {
     /** @brief Function to sample. */
     Func *func;
+    /** @brief Number of argument slots allocated for this instance. */
+    size_t count;
     /** @brief Function input arguments. */
     Gen **args;
     /** @brief Function context, to be passed in during evaluation. */

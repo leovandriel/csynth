@@ -80,7 +80,13 @@ static csError gram_init(__U size_t count, __U Gen **args, void *context_)
         free_(context->window_buffer);
         return error_type(csErrorMemoryAlloc);
     }
-    return worker_init(&context->worker);
+    csError error = worker_init(&context->worker);
+    if (error)
+    {
+        free_(context->window_buffer);
+        free_(context->magnitude_buffer);
+    }
+    return error;
 }
 
 static void gram_free(__U size_t count, void *context_)

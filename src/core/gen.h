@@ -8,124 +8,105 @@
 #include "../util/error.h"
 #include "./def.h"
 
-void gen_free(Gen *gen)
+static void gen_dispose(Gen *gen, bool initialized)
 {
     Func *func = gen->func;
-    if (func->free_cb != NULL)
+    if (initialized && func->free_cb)
     {
-        func->free_cb(func->count, gen->context);
+        func->free_cb(gen->count, gen->context);
     }
-    if (gen->args != NULL)
+    for (size_t i = 0; i < gen->count; i++)
     {
-        for (size_t i = 0; i < func->count; i++)
+        if (gen->args[i])
         {
-            if (gen->args[i] != NULL)
-            {
-                gen_free(gen->args[i]);
-            }
+            gen_dispose(gen->args[i], true);
         }
-        free_(gen->args);
     }
+    free_(gen->args);
     free_(gen->context);
-    if (func->init_cb != NULL)
+    if (func->init_cb)
     {
         free_(gen->reset);
     }
     free_(gen);
 }
 
+void gen_free(Gen *gen)
+{
+    gen_dispose(gen, true);
+}
+
 Gen *gen_create(Func *func)
 {
-    void *context = NULL;
-    if (func->size > 0)
+    size_t count = func->count;
+    Gen *gen = calloc_(1, sizeof(Gen));
+    if (!gen)
     {
-        context = malloc_(func->size);
-        if (context == NULL)
+        return error_null(csErrorMemoryAlloc);
+    }
+    gen->func = func;
+    if (count)
+    {
+        gen->args = calloc_(count, sizeof(Gen *));
+        if (!gen->args)
         {
+            free_(gen);
             return error_null(csErrorMemoryAlloc);
         }
-        if (func->initial != NULL)
+        gen->count = count;
+    }
+    if (func->size)
+    {
+        gen->context = calloc_(1, func->size);
+        if (!gen->context)
         {
-            memcpy(context, func->initial, func->size);
+            gen_dispose(gen, false);
+            return error_null(csErrorMemoryAlloc);
         }
-        else
+        if (func->initial)
         {
-            memset(context, 0, func->size);
+            memcpy(gen->context, func->initial, func->size);
         }
     }
     // Only the default reset needs a snapshot of the initialized context.
-    void *reset = NULL;
-    if (func->init_cb != NULL && func->size > 0 && func->reset_cb == NULL && !(func->flags & FuncFlagSkipReset))
+    if (!func->init_cb)
     {
-        reset = malloc_(func->size);
-        if (reset == NULL)
+        gen->reset = func->initial;
+    }
+    else if (func->size && !func->reset_cb && !(func->flags & FuncFlagSkipReset))
+    {
+        gen->reset = malloc_(func->size);
+        if (!gen->reset)
         {
-            free_(context);
+            gen_dispose(gen, false);
             return error_null(csErrorMemoryAlloc);
         }
     }
-    Gen **args = NULL;
-    if (func->count > 0)
-    {
-        args = (Gen **)malloc_(func->count * sizeof(Gen *));
-        if (args == NULL)
-        {
-            free_(context);
-            free_(reset);
-            return error_null(csErrorMemoryAlloc);
-        }
-    }
-    for (size_t i = 0; i < func->count; i++)
+    for (size_t i = 0; i < count; i++)
     {
         if (func->args[i])
         {
-
-            Gen *arg = gen_create(func->args[i]);
-            if (arg == NULL)
+            gen->args[i] = gen_create(func->args[i]);
+            if (!gen->args[i])
             {
-                for (size_t j = 0; j < i; j++)
-                {
-                    gen_free(args[j]);
-                }
-                free_(args);
-                free_(context);
-                free_(reset);
+                gen_dispose(gen, false);
                 return NULL;
             }
-            args[i] = arg;
-        }
-        else
-        {
-            args[i] = NULL;
         }
     }
-    if (func->init_cb != NULL)
+    if (func->init_cb)
     {
-        csError error = func->init_cb(func->count, args, context);
+        csError error = func->init_cb(count, gen->args, gen->context);
         if (error)
         {
-            error_catch(error);
-            return NULL;
+            gen_dispose(gen, false);
+            return error_null(error);
         }
-        if (context != NULL && reset != NULL)
+        if (gen->reset)
         {
-            memcpy(reset, context, func->size);
+            memcpy(gen->reset, gen->context, func->size);
         }
     }
-    Gen *gen = (Gen *)malloc_(sizeof(Gen));
-    if (gen == NULL)
-    {
-        free_(context);
-        free_(reset);
-        free_(args);
-        return error_null(csErrorMemoryAlloc);
-    }
-    *gen = (Gen){
-        .func = func,
-        .args = args,
-        .context = context,
-        .reset = func->init_cb != NULL ? reset : func->initial,
-    };
     return gen;
 }
 
@@ -136,7 +117,7 @@ double gen_eval(Gen *gen, Eval *eval)
         eval->gen_count++;
     }
     Func *func = gen->func;
-    double output = func->eval_cb(func->count, gen->args, eval, gen->context);
+    double output = func->eval_cb(gen->count, gen->args, eval, gen->context);
 #ifdef GEN_DEBUG
     if (!isfinite(output))
     {
@@ -151,7 +132,7 @@ void gen_reset(Gen *gen)
     Func *func = gen->func;
     if ((func->flags & FuncFlagStopReset) == 0)
     {
-        for (size_t i = 0; i < func->count; i++)
+        for (size_t i = 0; i < gen->count; i++)
         {
             if (gen->args[i] != NULL)
             {
@@ -182,7 +163,7 @@ void gen_reset(Gen *gen)
 size_t gen_count(Gen *gen)
 {
     size_t sum = 1;
-    for (size_t i = 0; i < gen->func->count; i++)
+    for (size_t i = 0; i < gen->count; i++)
     {
         if (gen->args[i] != NULL)
         {

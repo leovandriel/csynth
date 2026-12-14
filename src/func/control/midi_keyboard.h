@@ -109,7 +109,12 @@ static csError midi_keyboard_init(__U size_t count, __U Gen **args, void *contex
         return error_type(csErrorMemoryAlloc);
     }
     context->keys = keys;
-    return control_event_add(&context->parent);
+    csError error = control_event_add(&context->parent);
+    if (error)
+    {
+        free_(keys);
+    }
+    return error;
 }
 
 void midi_keyboard_free(__U size_t count, void *context_)

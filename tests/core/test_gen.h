@@ -19,9 +19,40 @@ void test_gen_count(void)
     gen_free(gen);
 }
 
+static int test_gen_released;
+
+static void test_gen_release(__U size_t count, __U void *context)
+{
+    test_gen_released++;
+}
+
+static int test_gen_fail(__U size_t count, __U Gen **args, __U void *context)
+{
+    return csErrorInit;
+}
+
+static void test_gen_failed_init(void)
+{
+    // Only successfully initialized children own resources to release.
+    Func child = {.free_cb = test_gen_release};
+    Func failed = {.init_cb = test_gen_fail, .free_cb = test_gen_release, .size = sizeof(double)};
+    Func *args[] = {&child, NULL, &failed};
+    Func parent = {.count = ARRAY_SIZE(args), .args = args, .free_cb = test_gen_release};
+    logger_set_level(LoggerLevelMute);
+    test_gen_released = 0;
+    assert_null(gen_create(&parent));
+    assert_long_equal(test_gen_released, 1);
+
+    parent.count = 2;
+    parent.init_cb = test_gen_fail;
+    assert_null(gen_create(&parent));
+    assert_long_equal(test_gen_released, 2);
+}
+
 void test_gen(void)
 {
     test_gen_count();
+    test_gen_failed_init();
 
     // Reusing a function in a patch must give each branch an independent clock.
     Func *ramp = sum_create(const_create(1));

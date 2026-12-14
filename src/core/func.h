@@ -31,7 +31,8 @@ static Func *func_list_global = NULL;
  * The function is defined by callbacks:
  * - init_cb: Called once before the first evaluation. This allows for things
  *   like memory allocation. Typical use cases are functions that keep an
- *   internal buffer like reverb or that open a file like wav.
+ *   internal buffer like reverb or that open a file like wav. On failure,
+ *   release any resources acquired by this callback before returning.
  * - eval_cb: Returns the value of the function, given inputs and time delta.
  *   This argument is required for all functions. There are no restrictions on
  *   the domain, though for audio functions it is typically in the range [-1,

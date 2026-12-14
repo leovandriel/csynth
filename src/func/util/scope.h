@@ -131,7 +131,15 @@ static csError scope_init(__U size_t count, __U Gen **args, void *context_)
         free_(context->input_buffer);
         return error_type(csErrorMemoryAlloc);
     }
-    return worker_init(&context->worker);
+    csError error = worker_init(&context->worker);
+    if (error)
+    {
+        free_(context->input_buffer);
+        free_(context->phase_buffer);
+        free_(context->render_input_buffer);
+        free_(context->render_phase_buffer);
+    }
+    return error;
 }
 
 static void scope_free(__U size_t count, void *context_)
