@@ -64,6 +64,15 @@ Taking a closer look, there are three pieces here: the `A4` constant represents
 440 Hz, `sine` generates a sine wave at that frequency, and `play` samples the
 sine function to your speakers.
 
+While experimenting, you can have CSynth recompile and play your song
+every time you save.
+
+```shell
+./utils/reload.c song.c -lm -lportaudio
+```
+
+Try changing `A4` to `C5` in `song.c` and save.
+
 To turn the continuous tone into a 0.3 second note, replace the body of
 `main` with the following code to add a rectangular envelope.
 
@@ -479,6 +488,7 @@ Available utilities for development:
 - `./utils/inspect/midi.c` to inspect MIDI devices
 - `./utils/inspect/terminal.c` to inspect terminal keys
 - `./utils/inspect/wav.c info output/beep.wav` to inspect a WAV file
+- `./utils/reload.c examples/demo/beep.c` to rebuild and run on save
 
 Before submitting a PR, please run `./utils/format.c` and `./utils/test.c`.
 
