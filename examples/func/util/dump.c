@@ -4,7 +4,6 @@
 
 int main(void)
 {
-    // TODO(leo): Implement
-    func note = hush(sine(C4));
-    return play(note);
+    // Print just the first 20 samples of the tone.
+    return play(log20(mul_(.3, sine(A4))));
 }

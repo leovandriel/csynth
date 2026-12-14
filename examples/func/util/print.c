@@ -4,7 +4,8 @@
 
 int main(void)
 {
-    // TODO(leo): Implement
-    func note = hush(sine(C4));
-    return play(note);
+    // Each note prints its name when it first sounds.
+    func low = print("D", decay_(.15, sine(D4)));
+    func high = print("A", decay_(.15, sine(A4)));
+    return play(mul_(.4, seq_loop_(.5, low, high)));
 }

@@ -388,19 +388,20 @@ Lastly, functions that rely on sample data, like [wav](src/func/gen/wav.h), use
 
 ## Tooling
 
-It analyze or troubleshoot, following tools are provided:
+The following tools can help you analyze or troubleshoot a sound.
 
-- Logger: To write logs, use `log_info/warn/error`, see
+- Logger: To write logs, use `log_info`, `log_warn` or `log_error`, see
   [logger](src/util/logger.h).
-- Func: To print function tree, use `func_stats_print`, see
+- Func: To print the function tree, use `func_print`, see
   [func_tools](src/util/func_tools.h).
-- Dump: To print sample stats, use `log20/1k/10sec`, see
+- Dump: To print sample stats, use `log20`, `log1k` or `log10sec`, see
   [dump](src/func/util/dump.h).
-- Print: To print text when function is sampled, use `print`, see
+- Print: To print text when the input first becomes nonzero, use `print`, see
   [print](src/func/util/print.h).
-- FPS: To get function calls per second, use `fps`, see
+- FPS: To get average generator evaluations per sample, use `fps`, see
   [fps](src/func/util/fps.h).
-- Memory: To get memory use, use `mem`, see [mem](src/func/util/mem.h).
+- Memory: To track memory use, compile with `-DALLOC_TRACE` and use
+  [mem](src/func/util/mem.h).
 - Oscilloscope: To view wave form, use `scope`, see
   [scope](src/func/util/scope.h).
 - Spectrogram: To do fourier analysis, use `gram`, see
