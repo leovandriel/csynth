@@ -4,7 +4,7 @@
 #include "../ui/terminal.h"
 #include "../util/error.h"
 #include "../util/time.h"
-#include "./run.h"
+#include "./interrupt_run.h"
 
 typedef struct
 {
@@ -15,15 +15,23 @@ typedef struct
 csError terminal_run_init(void *context)
 {
     TerminalRun *run = (TerminalRun *)context;
-    run->term = terminal_setup(1);
-    signal(SIGINT, terminal_handler);
+    csError error = interrupt_run_init(NULL);
+    if (error != csErrorNone)
+    {
+        return error;
+    }
+    if (!terminal_configure(1, &run->term))
+    {
+        interrupt_run_free(NULL);
+        return csErrorInit;
+    }
     return csErrorNone;
 }
 
 csRunOrError terminal_run_tick(void *context)
 {
     TerminalRun *run = (TerminalRun *)context;
-    if (terminal_signaled())
+    if (interrupt_run_requested)
     {
         return (csRunOrError){.run = csBreak};
     }
@@ -44,6 +52,8 @@ void terminal_run_free(void *context)
 {
     TerminalRun *run = (TerminalRun *)context;
     terminal_restore(run->term);
+    clearerr(stdin);
+    interrupt_run_free(NULL);
 }
 
 RunLoop terminal_run_with(int exit_key)

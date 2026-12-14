@@ -9,17 +9,25 @@
 
 #define EXIT_KEY '\e' // ESC key
 
-static volatile int terminal_signal_global = 0;
+static volatile sig_atomic_t terminal_signal_global = 0;
 
-struct termios terminal_setup(cc_t vtime)
+bool terminal_configure(cc_t vtime, struct termios *original)
 {
-    struct termios original;
-    tcgetattr(fileno(stdin), &original);
-    struct termios raw = original;
+    if (tcgetattr(fileno(stdin), original) != 0)
+    {
+        return false;
+    }
+    struct termios raw = *original;
     raw.c_lflag &= ~(ICANON | ECHO);
     raw.c_cc[VMIN] = 0;
     raw.c_cc[VTIME] = vtime;
-    tcsetattr(fileno(stdin), TCSANOW, &raw);
+    return tcsetattr(fileno(stdin), TCSANOW, &raw) == 0;
+}
+
+struct termios terminal_setup(cc_t vtime)
+{
+    struct termios original = {0};
+    terminal_configure(vtime, &original);
     return original;
 }
 

@@ -22,7 +22,7 @@ binaries to be installed. You can also use CSynth without PortAudio by replacing
 play output/beep.wav
 ```
 
-Next, emulate a basic keyboard using the bottom row (Z, X, C, ..):
+Next, emulate a basic keyboard using the keys `z s x d c v …`.
 
 ```shell
 ./examples/demo/keyboard.c
@@ -227,8 +227,9 @@ can easily make its way into the function library.
 
 ## UI
 
-While running `play`, function parameters can be controlled with the keyboard
-and displayed in the terminal. This is based on an [event](src/event/event.h)
+To control function parameters with the keyboard, include
+[play_keyboard.h](src/run/play_keyboard.h) and use `play_keyboard` instead
+of `play`. This is based on an [event](src/event/event.h)
 system that broadcasts keyboard input and state changes.
 
 Keyboard input is read by [terminal](src/ui/terminal.h) and broadcasted to
@@ -237,7 +238,7 @@ gating functions. The most basic example of this is
 at every space bar press.
 
 ```c
-    play(mute(' ', sine(A4)));
+    play_keyboard(mute(' ', sine(A4)));
 ```
 
 To emulate a key on a keyboard or drum pad, use the
@@ -245,35 +246,30 @@ To emulate a key on a keyboard or drum pad, use the
 every key press:
 
 ```c
-    play(trigger(' ', decay_(.5, sine(A4))));
+    play_keyboard(trigger(' ', decay_(.5, sine(A4))));
 ```
 
 There is also [stepper](src/func/control/stepper.h) to control with the up/down
 keys and [selector](src/func/control/selector.h) to switch between functions:
 
 ```c
-    play(selector(' ', sine(A3), sine(A4), sine(A5)));
+    play_keyboard(selector(' ', sine(A3), sine(A4), sine(A5)));
 ```
 
 These controls can be combined to create a
 [keyboard](src/func/control/keyboard.h):
 
 ```c
-    play(keyboard(trigger, decay_(.5, sine(C4))));
+    play_keyboard(keyboard(trigger, decay_(.5, sine(C4))));
 ```
 
 Key strokes can also be recorded and replayed with
 [track](src/func/control/track.h) and [replay](src/func/control/replay.h). Key
-events are managed by [keyboard_event](src/event/keyboard_event.h). To exit, the
-`Esc` key is directly handled by `play`.
+events are managed by [control_event](src/event/control_event.h). Press
+`Esc` or `Ctrl+C` to exit `play_keyboard`.
 
-To visualize the state of controls, basic [display](src/ui/display.h)
-functionality is included for switches and numerical values.
-
-```c
-    display_keyboard(' ', "select frequency");
-    return play(selector(' ', sine(A3), sine(A4), sine(A5)));
-```
+In a custom run loop, you can use [display](src/ui/display.h) to show
+switches and numerical values in the terminal.
 
 While most keys can be indicated by a char, some (e.g. arrow keys) require
 escape codes. To see how keys map to numbers, run:

@@ -1,7 +1,6 @@
 //usr/bin/gcc "$0" -o bin/demo_keyboard -Wall -Wextra -O3 -lm -lportaudio && ./bin/demo_keyboard "$@"; exit $?
 #include "../../src/func/all.h"
-#include "../../src/run/play.h"
-#include "../../src/run/terminal_run.h"
+#include "../../src/run/play_keyboard.h"
 
 int main(void)
 {
@@ -11,5 +10,5 @@ int main(void)
                              trigger('e', hihat())));
     func note = decay_(.5, unison_(5, .01, saw(C4)));
     func keys = mul_(.5, keyboard(trigger, note));
-    return play(add(drums, keys), terminal_run());
+    return play_keyboard(add(drums, keys));
 }
