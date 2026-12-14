@@ -2,6 +2,8 @@
 
 // To convert MP3 to WAV: ffmpeg -i in.mp3 -fflags bitexact out.wav
 
+#include <ctype.h>
+#include <errno.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -23,9 +25,9 @@
 char *fint(long long n, char *buffer)
 {
     char tmp[32];
-    sprintf(tmp, "%lld", n);
+    snprintf(tmp, sizeof(tmp), "%lld", n);
 
-    int len = strlen(tmp);
+    int len = (int)strlen(tmp);
     int outlen = len + (len - 1) / 3;
     buffer[outlen] = '\0';
 
@@ -52,23 +54,45 @@ csError info(const char *filename)
     {
         return error;
     }
+    size_t frames, channels, rate;
+    error = wav_header_parse(&header, &frames, &channels, &rate);
+    if (error)
+    {
+        return error;
+    }
     char buffer[64];
     printf("Filename   : %s\n", filename);
-    printf("Samples    : %s\n", fint(8 * header.data_size / header.num_channels / header.bits_sample, buffer));
-    printf("Seconds    : %.3f\n", 1.0 * header.data_size / header.byte_rate);
+    printf("Samples    : %s\n", fint((long long)frames, buffer));
+    // wav_header_parse rejects zero rates. Clang loses the check on conversion to double.
+    printf("Seconds    : %.3f\n", (double)frames / (double)rate); // NOLINT(clang-analyzer-optin.taint.TaintedDiv)
     printf("Riff type  : %.4s\n", header.riff_type);
     printf("File size  : %s\n", fint(header.file_size, buffer));
     printf("File type  : %.4s\n", header.file_type);
     printf("Format mark: %.4s\n", header.format_mark);
     printf("Format size: %s\n", fint(header.format_size, buffer));
     printf("Format type: %s\n", fint(header.format_type, buffer));
-    printf("Channels   : %s\n", fint(header.num_channels, buffer));
-    printf("Sample rate: %s\n", fint(header.sample_rate, buffer));
+    printf("Channels   : %s\n", fint((long long)channels, buffer));
+    printf("Sample rate: %s\n", fint((long long)rate, buffer));
     printf("Byte rate  : %s\n", fint(header.byte_rate, buffer));
     printf("Block align: %s\n", fint(header.block_align, buffer));
     printf("Sample bits: %s\n", fint(header.bits_sample, buffer));
     printf("Data chunk : %.4s\n", header.data_chunk);
     printf("Data size  : %s\n", fint(header.data_size, buffer));
+    return csErrorNone;
+}
+
+static csError read_audio(PcmBuffer *buffer, const char *filename, size_t channel)
+{
+    csError error = reader_read_filename(buffer, filename);
+    if (error)
+    {
+        return error;
+    }
+    if (!buffer->sample_count || channel >= buffer->channel_count)
+    {
+        reader_free(buffer);
+        return error_type_message(csErrorWav, "No samples for requested channel");
+    }
     return csErrorNone;
 }
 
@@ -109,7 +133,7 @@ static int play_callback(__U const void *input, void *output_, size_t count, __U
 csError play(const char *filename)
 {
     PlayData data = {0};
-    csError error = reader_read_filename(&data.buffer, filename);
+    csError error = read_audio(&data.buffer, filename, 0);
     if (error != csErrorNone)
     {
         return error;
@@ -167,7 +191,7 @@ csError play(const char *filename)
  * @brief Cut a WAV file.
  *
  * @param start Start sample index.
- * @param end End sample index (exclusive).
+ * @param length Maximum number of frames to copy.
  * @param in_filename Input filename.
  * @param out_filename Output filename.
  * @return csError Error code, zero on success.
@@ -176,78 +200,72 @@ csError cut(size_t start, size_t length, const char *in_filename, const char *ou
 {
     PcmBuffer buffer = {0};
     csError error = reader_read_filename(&buffer, in_filename);
-    if (error != csErrorNone)
+    if (error)
     {
         return error;
     }
-    size_t end = start + length;
-    if (end > buffer.sample_count)
-    {
-        end = buffer.sample_count;
-    }
-    if (start > end)
+    if (start > buffer.sample_count)
     {
         reader_free(&buffer);
-        return error_type_message(csErrorInvalidArgument, "Start is greater than end");
+        return error_type_message(csErrorInvalidArgument, "Start is past the end of the recording");
     }
-    size_t sample_count = end - start;
-    PcmBuffer out_buffer = {0};
-    out_buffer.sample_count = sample_count;
-    out_buffer.channel_count = buffer.channel_count;
-    out_buffer.sample_rate = buffer.sample_rate;
-    out_buffer.samples = (sample_t *)malloc_(sample_count * buffer.channel_count * sizeof(sample_t));
-    if (out_buffer.samples == NULL)
+    PcmBuffer slice = buffer;
+    slice.sample_count -= start;
+    if (length < slice.sample_count)
     {
-        reader_free(&buffer);
-        return error_type(csErrorMemoryAlloc);
+        slice.sample_count = length;
     }
-    for (size_t i = 0; i < sample_count; i++)
+    if (start)
     {
-        for (size_t j = 0; j < buffer.channel_count; j++)
-        {
-            out_buffer.samples[i * buffer.channel_count + j] = buffer.samples[(start + i) * buffer.channel_count + j];
-        }
+        slice.samples += start * buffer.channel_count;
     }
+    error = writer_write_filename(&slice, out_filename);
     reader_free(&buffer);
-    error = writer_write_filename(&out_buffer, out_filename);
-    if (error != csErrorNone)
-    {
-        reader_free(&out_buffer);
-        return error;
-    }
-    reader_free(&out_buffer);
-    return csErrorNone;
+    return error;
 }
+
+// Bound the entire bitmap, including the conversion from BGRA to RGB.
+static const size_t max_pixels = UINT32_MAX / sizeof(uint32_t);
 
 /**
  * @brief Create a spectrogram of a WAV file.
  *
- * @param window_exp Window exponent, e.g. 10 for 1024 samples
+ * @param window_size FFT window size in samples
  * @param step_seconds Step size in seconds
  * @param in_filename Input filename
  * @param out_filename Output filename
  * @param channel Channel index
  * @return csError Error code, zero on success
  */
-csError gram(size_t window_exp, double step_seconds, const char *in_filename, const char *out_filename, size_t channel)
+csError gram(size_t window_size, double step_seconds, const char *in_filename, const char *out_filename, size_t channel)
 {
     PcmBuffer buffer = {0};
-    csError error = reader_read_filename(&buffer, in_filename);
+    csError error = read_audio(&buffer, in_filename, channel);
     if (error != csErrorNone)
     {
         return error;
     }
-    size_t step_size = (size_t)(step_seconds * buffer.sample_rate);
+    double step = step_seconds * (double)buffer.sample_rate;
+    if (!(step >= 1 && step <= (double)buffer.sample_count))
+    {
+        reader_free(&buffer);
+        return error_type_message(csErrorInvalidArgument, "Step must span at least one sample and fit in the recording");
+    }
+    size_t step_size = (size_t)step;
     size_t width = buffer.sample_count / step_size;
-    size_t window_size = 1 << window_exp;
     size_t height = window_size / 2;
+    if (!width || width > max_pixels / height)
+    {
+        reader_free(&buffer);
+        return error_type_message(csErrorInvalidArgument, "Invalid spectrogram dimensions");
+    }
     uint32_t *image_buffer = (uint32_t *)calloc_(width * height, sizeof(uint32_t));
     if (image_buffer == NULL)
     {
         reader_free(&buffer);
         return error_type(csErrorMemoryAlloc);
     }
-    double *in_buffer = (double *)malloc_(window_size * sizeof(double));
+    double *in_buffer = calloc_(window_size, sizeof(double));
     if (in_buffer == NULL)
     {
         free_(image_buffer);
@@ -278,19 +296,19 @@ csError gram(size_t window_exp, double step_seconds, const char *in_filename, co
         }
     }
     ppm_bgra_to_rgb((unsigned char *)image_buffer, width, height);
-    ppm_write_filename(out_filename, width, height, (unsigned char *)image_buffer);
+    error = ppm_write_filename(out_filename, width, height, (unsigned char *)image_buffer);
     printf("Bin size: %.3f Hz\n", (double)buffer.sample_rate / (double)window_size);
     free_(out_buffer);
     free_(in_buffer);
     free_(image_buffer);
     reader_free(&buffer);
-    return csErrorNone;
+    return error;
 }
 
 /**
  * @brief Create a FFT plot of a given frequency.
  *
- * @param window_exp Window exponent, e.g. 10 for 1024 samples
+ * @param window_size FFT window size in samples
  * @param in_filename Input filename
  * @param out_filename Output filename
  * @param channel Channel index
@@ -298,16 +316,20 @@ csError gram(size_t window_exp, double step_seconds, const char *in_filename, co
  * @param db_range DB range
  * @return csError Error code, zero on success
  */
-csError fft(size_t window_exp, const char *in_filename, const char *out_filename, size_t channel, size_t height, double db_range)
+csError fft(size_t window_size, const char *in_filename, const char *out_filename, size_t channel, size_t height, double db_range)
 {
     PcmBuffer buffer = {0};
-    csError error = reader_read_filename(&buffer, in_filename);
+    csError error = read_audio(&buffer, in_filename, channel);
     if (error != csErrorNone)
     {
         return error;
     }
-    size_t window_size = 1 << window_exp;
     size_t width = window_size / 2;
+    if (!height || !width || width > max_pixels / height)
+    {
+        reader_free(&buffer);
+        return error_type_message(csErrorInvalidArgument, "Invalid FFT dimensions");
+    }
     uint32_t *image_buffer = (uint32_t *)calloc_(width * height, sizeof(uint32_t));
     if (image_buffer == NULL)
     {
@@ -321,32 +343,33 @@ csError fft(size_t window_exp, const char *in_filename, const char *out_filename
         reader_free(&buffer);
         return error_type(csErrorMemoryAlloc);
     }
-    for (size_t j = 1; j < db_range / 20; j += 1)
+    for (size_t j = 1; (double)j < db_range / 20; j += 1)
     {
-        size_t scaled = (size_t)math_clamp((-20.0 * j + db_range) / db_range * height, 0.0, height - 1);
+        size_t scaled = (size_t)math_clamp((-20.0 * (double)j + db_range) / db_range * (double)height, 0.0, (double)(height - 1));
+        uint32_t *row = image_buffer + (height - scaled - 1) * width;
         for (size_t i = 0; i < width; i++)
         {
-            image_buffer[(height - scaled - 1) * width + i] = ((const int[]){0xFF300000, 0xFF002000, 0xFF000050})[j % 3];
+            row[i] = ((const uint32_t[]){0xFF300000, 0xFF002000, 0xFF000050})[j % 3];
         }
     }
     for (size_t i = 0; i < window_size; i++)
     {
-        in_buffer[i] = (double)buffer.samples[(i * buffer.channel_count + channel) % (buffer.sample_count * buffer.channel_count)] / (double)0x8000;
+        in_buffer[i] = (double)buffer.samples[(i % buffer.sample_count) * buffer.channel_count + channel] / (double)0x8000;
     }
     fourier_transform(in_buffer, window_size, 0, in_buffer);
     for (size_t j = 0; j < width; j++)
     {
         double db = fourier_value_to_db(in_buffer[j]);
-        size_t scaled = (size_t)math_clamp((db + db_range) / db_range * height, 0.0, height - 1);
+        size_t scaled = (size_t)math_clamp((db + db_range) / db_range * (double)height, 0.0, (double)(height - 1));
         image_buffer[(height - scaled - 1) * width + j] = 0xFFFFFFFF;
     }
     ppm_bgra_to_rgb((unsigned char *)image_buffer, width, height);
-    ppm_write_filename(out_filename, width, height, (unsigned char *)image_buffer);
+    error = ppm_write_filename(out_filename, width, height, (unsigned char *)image_buffer);
     printf("Bin size: %.3f Hz\n", (double)buffer.sample_rate / (double)window_size);
     free_(in_buffer);
     free_(image_buffer);
     reader_free(&buffer);
-    return csErrorNone;
+    return error;
 }
 
 /**
@@ -363,7 +386,7 @@ csError fft(size_t window_exp, const char *in_filename, const char *out_filename
 csError scope(double frequency_or_periods, const char *in_filename, const char *out_filename, size_t channel, size_t height)
 {
     PcmBuffer buffer = {0};
-    csError error = reader_read_filename(&buffer, in_filename);
+    csError error = read_audio(&buffer, in_filename, channel);
     if (error != csErrorNone)
     {
         return error;
@@ -381,23 +404,33 @@ csError scope(double frequency_or_periods, const char *in_filename, const char *
         }
         for (size_t i = 0; i < window_size; i++)
         {
-            fft_array[i] = (double)buffer.samples[(i * buffer.channel_count + channel) % (buffer.sample_count * buffer.channel_count)] / (double)0x8000;
+            fft_array[i] = (double)buffer.samples[(i % buffer.sample_count) * buffer.channel_count + channel] / (double)0x8000;
         }
         double db = 0.0;
         fourier_find_dominant(fft_array, window_size, buffer.sample_rate, &frequency, &db);
+        free_(fft_array);
+        if (frequency <= 0.0)
+        {
+            reader_free(&buffer);
+            return error_type_message(csErrorNotFound, "No dominant frequency found");
+        }
         printf("Detected frequency: %.2f Hz\n", frequency);
         // Auto-detect period count
         double periods = -frequency_or_periods;
         if (frequency_or_periods == 0.0)
         {
-            periods = floor(height * frequency / (double)buffer.sample_rate);
+            periods = fmax(1.0, floor((double)height * frequency / (double)buffer.sample_rate));
             printf("Detected periods: %.0f\n", periods);
         }
         frequency /= periods;
-        free_(fft_array);
     }
     double period = (double)buffer.sample_rate / frequency;
-    size_t width = (size_t)floor(period);
+    if (!(period > 0 && period <= (double)(max_pixels / height)))
+    {
+        reader_free(&buffer);
+        return error_type_message(csErrorInvalidArgument, "Invalid scope dimensions");
+    }
+    size_t width = (size_t)ceil(period);
     uint32_t *image_buffer = (uint32_t *)calloc_(width * height, sizeof(uint32_t));
     if (image_buffer == NULL)
     {
@@ -410,18 +443,18 @@ csError scope(double frequency_or_periods, const char *in_filename, const char *
     }
     for (size_t i = 0; i < buffer.sample_count; i++)
     {
-        double amplitude = (double)buffer.samples[(i * buffer.channel_count + channel) % (buffer.sample_count * buffer.channel_count)] / (double)0x8000;
-        size_t y = (size_t)math_clamp(height * (amplitude + 1.0) / 2.0, 0.0, height - 1);
+        double amplitude = (double)buffer.samples[(i % buffer.sample_count) * buffer.channel_count + channel] / (double)0x8000;
+        size_t y = (size_t)math_clamp((double)height * (amplitude + 1.0) / 2.0, 0.0, (double)(height - 1));
         size_t color = (size_t)math_clamp((double)0x10 + (double)0xF0 * (double)i / (double)buffer.sample_count, 0.0, 0xFF);
         size_t x = (size_t)floor(fmod((double)i, period));
         image_buffer[y * width + x] = 0xFF000000 + (color << 16) + (color << 8) + color;
     }
     printf("Period: %.3f samples\n", period);
     ppm_bgra_to_rgb((unsigned char *)image_buffer, width, height); // assumes little endian
-    ppm_write_filename(out_filename, width, height, (unsigned char *)image_buffer);
+    error = ppm_write_filename(out_filename, width, height, (unsigned char *)image_buffer);
     free_(image_buffer);
     reader_free(&buffer);
-    return csErrorNone;
+    return error;
 }
 
 static int freq_compare(const void *a, const void *b, const void *context)
@@ -435,28 +468,33 @@ static int freq_compare(const void *a, const void *b, const void *context)
 /**
  * @brief Find the dominant frequencies in a WAV file.
  *
- * @param window_exp Window exponent, e.g. 10 for 1024 samples
+ * @param window_size FFT window size in samples
  * @param filename Input filename
  * @param channel Channel index
  * @param count Number of frequencies to find
  * @return csError Error code, zero on success
  */
-csError dominant(size_t window_exp, const char *filename, size_t channel, size_t count)
+csError dominant(size_t window_size, const char *filename, size_t channel, size_t count)
 {
     PcmBuffer buffer = {0};
-    csError error = reader_read_filename(&buffer, filename);
+    csError error = read_audio(&buffer, filename, channel);
     if (error != csErrorNone)
     {
         return error;
     }
-    size_t window_size = 1 << window_exp;
+    size_t bins = window_size / 2;
+    if (bins < 3 || bins > SIZE_MAX / sizeof(size_t))
+    {
+        reader_free(&buffer);
+        return error_type_message(csErrorInvalidArgument, "Need a peak bin with two neighbors");
+    }
     double *fft_array = (double *)malloc_(window_size * sizeof(double));
     if (fft_array == NULL)
     {
         reader_free(&buffer);
         return error_type(csErrorMemoryAlloc);
     }
-    size_t *sort_array = (size_t *)malloc_(window_size / 2 * sizeof(size_t));
+    size_t *sort_array = calloc_(bins, sizeof(size_t));
     if (sort_array == NULL)
     {
         free_(fft_array);
@@ -465,22 +503,22 @@ csError dominant(size_t window_exp, const char *filename, size_t channel, size_t
     }
     for (size_t i = 0; i < window_size; i++)
     {
-        fft_array[i] = (double)buffer.samples[(i * buffer.channel_count + channel) % (buffer.sample_count * buffer.channel_count)] / (double)0x8000;
+        fft_array[i] = (double)buffer.samples[(i % buffer.sample_count) * buffer.channel_count + channel] / (double)0x8000;
     }
     fourier_transform(fft_array, window_size, 0, fft_array);
-    for (size_t i = 0; i < window_size / 2; i++)
+    for (size_t i = 0; i < bins; i++)
     {
         sort_array[i] = i;
     }
-    sort(sort_array, window_size / 2, sizeof(size_t), freq_compare, fft_array);
+    sort(sort_array, bins, sizeof(size_t), freq_compare, fft_array);
     double bin_size = (double)buffer.sample_rate / (double)window_size;
     double dominant_freq = -1.0, dominant_db = -1.0;
     size_t found = 0;
-    for (size_t i = 0; i < window_size / 2; i++)
+    for (size_t i = 0; i < bins; i++)
     {
         size_t index = sort_array[i];
         // ignore DC and Nyquist frequencies
-        if (index == 0 || index == window_size / 2 - 1)
+        if (index == 0 || index == bins - 1)
         {
             continue;
         }
@@ -511,8 +549,8 @@ csError dominant(size_t window_exp, const char *filename, size_t channel, size_t
         }
         double note_index = note_frequency_to_index(frequency);
         double note_index_frac = note_index - round(note_index);
-        char note[4];
-        note_index_to_string(note_index, note, 4);
+        char note[16];
+        note_index_to_string(note_index, note, sizeof(note));
         printf("%.2f Hz (%s%.2f), %.2f dB (%s%.2f), %s%s%.0f%%\n",
                frequency,
                frequency >= dominant_freq ? "x" : "/",
@@ -531,27 +569,26 @@ csError dominant(size_t window_exp, const char *filename, size_t channel, size_t
     free_(fft_array);
     free_(sort_array);
     reader_free(&buffer);
-    return csErrorNone;
+    return error;
 }
 
 /**
  * @brief Find the melody in a WAV file.
  *
- * @param window_exp Window exponent, e.g. 10 for 1024 samples
+ * @param window_size FFT window size in samples
  * @param filename Input filename
  * @param channel Channel index
  * @param db_threshold DB threshold, below this value is ignored
  * @return csError Error code, zero on success
  */
-csError melody(size_t window_exp, const char *filename, size_t channel, double db_threshold)
+csError melody(size_t window_size, const char *filename, size_t channel, double db_threshold)
 {
     PcmBuffer buffer = {0};
-    csError error = reader_read_filename(&buffer, filename);
+    csError error = read_audio(&buffer, filename, channel);
     if (error != csErrorNone)
     {
         return error;
     }
-    size_t window_size = 1 << window_exp;
     double *fft_array = (double *)malloc_(window_size * sizeof(double));
     if (fft_array == NULL)
     {
@@ -562,7 +599,7 @@ csError melody(size_t window_exp, const char *filename, size_t channel, double d
     {
         for (size_t j = 0; j < window_size; j++)
         {
-            fft_array[j] = (double)buffer.samples[((i * window_size + j) * buffer.channel_count + channel) % (buffer.sample_count * buffer.channel_count)] / (double)0x8000;
+            fft_array[j] = (double)buffer.samples[(i * window_size + j) * buffer.channel_count + channel] / (double)0x8000;
         }
         double frequency = -1.0, db = -1.0;
         fourier_find_dominant(fft_array, window_size, buffer.sample_rate, &frequency, &db);
@@ -572,8 +609,8 @@ csError melody(size_t window_exp, const char *filename, size_t channel, double d
         }
         double note_index = note_frequency_to_index(frequency);
         double note_index_frac = note_index - round(note_index);
-        char note[4];
-        note_index_to_string(note_index, note, 4);
+        char note[16];
+        note_index_to_string(note_index, note, sizeof(note));
         printf("%.3fs: %s %s%.0f%% (%.2f dB)\n",
                (double)(i * window_size) / (double)buffer.sample_rate,
                note,
@@ -584,35 +621,60 @@ csError melody(size_t window_exp, const char *filename, size_t channel, double d
 
     free_(fft_array);
     reader_free(&buffer);
-    return csErrorNone;
+    return error;
+}
+
+static bool parse_size(const char *text, size_t *result)
+{
+    char *end;
+    errno = 0;
+    unsigned long long value = strtoull(text, &end, 10);
+    if (!isdigit((unsigned char)*text) || *end || errno || value > SIZE_MAX)
+    {
+        return false;
+    }
+    *result = (size_t)value;
+    return true;
+}
+
+static bool parse_double(const char *text, double *result)
+{
+    char *end;
+    errno = 0;
+    *result = strtod(text, &end);
+    return end != text && !*end && !errno && isfinite(*result);
+}
+
+static bool parse_window(const char *text, size_t *window)
+{
+    // fourier_transform and the recursive FFT use about 48 stack bytes per sample.
+    size_t exponent;
+    if (!parse_size(text, &exponent) || exponent < 1 || exponent > 16)
+    {
+        return false;
+    }
+    *window = 1;
+    for (size_t i = 0; i < exponent; i++)
+    {
+        *window *= 2;
+    }
+    return true;
 }
 
 int main(int argc, char **argv)
 {
     if (argc < 2)
     {
-        fprintf(stderr, "Usage: %s tool ..\n", argv[0]);
-        return -1;
+        fprintf(stderr, "Usage: %s info|play|cut|gram|fft|scope|dominant|melody ...\n", argv[0]);
+        return 1;
     }
     const char *tool = argv[1];
-    if (strcmp(tool, "info") == 0)
+    if (!strcmp(tool, "info") && argc == 3)
     {
-        if (argc != 3)
-        {
-            fprintf(stderr, "Usage: %s info filename\n", argv[0]);
-            return -1;
-        }
-        const char *filename = argv[2];
-        return info(filename);
+        return info(argv[2]);
     }
-
-    if (strcmp(tool, "play") == 0)
+    if (!strcmp(tool, "play") && argc == 3)
     {
-        if (argc != 3)
-        {
-            fprintf(stderr, "Usage: %s play filename\n", argv[0]);
-            return -1;
-        }
 #ifdef WAV_PLAYBACK
         return play(argv[2]);
 #else
@@ -620,93 +682,57 @@ int main(int argc, char **argv)
 #endif
     }
 
-    if (strcmp(tool, "cut") == 0)
+    size_t window;
+    if (!strcmp(tool, "cut"))
     {
-        if (argc != 6)
+        size_t start, length;
+        if (argc == 6 && parse_size(argv[2], &start) && parse_size(argv[3], &length))
         {
-            fprintf(stderr, "Usage: %s cut start length in-filename out-filename\n", argv[0]);
-            return -1;
+            return cut(start, length, argv[4], argv[5]);
         }
-        size_t start = (size_t)atoll(argv[2]);  // 0 for start of file
-        size_t length = (size_t)atoll(argv[3]); // 1000 for 1000 samples (see sample rate)
-        const char *in_filename = argv[4];
-        const char *out_filename = argv[5];
-        return cut(start, length, in_filename, out_filename);
+        fprintf(stderr, "Usage: %s cut start length in-filename out-filename\n", argv[0]);
     }
-
-    if (strcmp(tool, "gram") == 0)
+    else if (!strcmp(tool, "scope"))
     {
-        if (argc != 6)
+        double frequency;
+        if (argc == 5 && parse_double(argv[2], &frequency))
         {
-            fprintf(stderr, "Usage: %s gram window-exp step-seconds in-filename out-filename\n", argv[0]);
-            return -1;
+            return scope(frequency, argv[3], argv[4], 0, 512);
         }
-        size_t window_exp = (size_t)atoll(argv[2]);  // 10 for 1024 samples
-        double step_seconds = (double)atof(argv[3]); // 0.1 for 10 per second
-        const char *in_filename = argv[4];
-        const char *out_filename = argv[5];
-        size_t channel = 0;
-        return gram(window_exp, step_seconds, in_filename, out_filename, channel);
+        fprintf(stderr, "Usage: %s scope frequency-or-neg-periods in-filename out-filename\n", argv[0]);
     }
-
-    if (strcmp(tool, "fft") == 0)
+    else if (!strcmp(tool, "gram"))
     {
-        if (argc != 6)
+        double step;
+        if (argc == 6 && parse_window(argv[2], &window) && parse_double(argv[3], &step) && step > 0)
         {
-            fprintf(stderr, "Usage: %s fft window-exp in-filename out-filename\n", argv[0]);
-            return -1;
+            return gram(window, step, argv[4], argv[5], 0);
         }
-        size_t window_exp = (size_t)atoll(argv[2]); // 10 for 1024 samples
-        const char *in_filename = argv[3];
-        const char *out_filename = argv[4];
-        size_t channel = 0;
-        size_t height = 512;
-        double db_range = 160.0;
-        return fft(window_exp, in_filename, out_filename, channel, height, db_range);
+        fprintf(stderr, "Usage: %s gram window-exp(1-16) step-seconds in-filename out-filename\n", argv[0]);
     }
-
-    if (strcmp(tool, "scope") == 0)
+    else if (!strcmp(tool, "fft"))
     {
-        if (argc != 5)
+        if (argc == 5 && parse_window(argv[2], &window))
         {
-            fprintf(stderr, "Usage: %s scope frequency-or-neg-periods in-filename out-filename\n", argv[0]);
-            return -1;
+            return fft(window, argv[3], argv[4], 0, 512, 160.0);
         }
-        double frequency = (double)atof(argv[2]); // 440.0 for A4, -N for N auto-detectedperiods
-        const char *in_filename = argv[3];
-        const char *out_filename = argv[4];
-        size_t channel = 0;
-        size_t height = 512;
-        return scope(frequency, in_filename, out_filename, channel, height);
+        fprintf(stderr, "Usage: %s fft window-exp(1-16) in-filename out-filename\n", argv[0]);
     }
-
-    if (strcmp(tool, "dominant") == 0)
+    else if (!strcmp(tool, "dominant") || !strcmp(tool, "melody"))
     {
-        if (argc != 4)
+        if (argc == 4 && parse_window(argv[2], &window))
         {
-            fprintf(stderr, "Usage: %s dominant window-exp filename\n", argv[0]);
-            return -1;
+            return !strcmp(tool, "dominant") ? dominant(window, argv[3], 0, 10) : melody(window, argv[3], 0, -80.0);
         }
-        size_t window_exp = (size_t)atoll(argv[2]); // 10 gives decent results
-        const char *filename = argv[3];
-        size_t channel = 0;
-        size_t count = 10;
-        return dominant(window_exp, filename, channel, count);
+        fprintf(stderr, "Usage: %s %s window-exp(1-16) filename\n", argv[0], tool);
     }
-
-    if (strcmp(tool, "melody") == 0)
+    else if (!strcmp(tool, "info") || !strcmp(tool, "play"))
     {
-        if (argc != 4)
-        {
-            fprintf(stderr, "Usage: %s melody window-exp filename\n", argv[0]);
-            return -1;
-        }
-        size_t window_exp = (size_t)atoll(argv[2]); // 10 gives decent results
-        const char *filename = argv[3];
-        size_t channel = 0;
-        double db_threshold = -80.0;
-        return melody(window_exp, filename, channel, db_threshold);
+        fprintf(stderr, "Usage: %s %s filename\n", argv[0], tool);
     }
-
-    return error_type_message(csErrorInvalidArgument, "Unknown tool: %s", tool);
+    else
+    {
+        return error_type_message(csErrorInvalidArgument, "Unknown tool: %s", tool);
+    }
+    return 1;
 }
