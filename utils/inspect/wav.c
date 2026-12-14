@@ -7,13 +7,13 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../src/io/ppm_header.h"
-#include "../src/io/reader.h"
-#include "../src/io/wav_header.h"
-#include "../src/io/writer.h"
-#include "../src/util/fourier.h"
-#include "../src/util/note.h"
-#include "../src/util/sort.h"
+#include "../../src/io/ppm_header.h"
+#include "../../src/io/reader.h"
+#include "../../src/io/wav_header.h"
+#include "../../src/io/writer.h"
+#include "../../src/util/fourier.h"
+#include "../../src/util/note.h"
+#include "../../src/util/sort.h"
 
 /**
  * @brief Format an integer with commas.

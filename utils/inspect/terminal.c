@@ -1,5 +1,5 @@
 //usr/bin/gcc "$0" -o bin/inspect_terminal -Wall -Wextra -O3 && ./bin/inspect_terminal "$@"; exit $?
-#include "../src/ui/terminal.h"
+#include "../../src/ui/terminal.h"
 
 void print_key(int key)
 {

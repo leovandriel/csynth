@@ -3,7 +3,7 @@
 #include <portaudio.h>
 #include <stdio.h>
 
-#include "../src/util/error.h"
+#include "../../src/util/error.h"
 
 const char *host_type_string(PaHostApiTypeId type)
 {

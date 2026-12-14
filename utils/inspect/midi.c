@@ -4,7 +4,7 @@
 #include <porttime.h>
 #include <stdio.h>
 
-#include "../src/util/error.h"
+#include "../../src/util/error.h"
 
 #define MIDI_EVENT_BUFFER_SIZE 1024
 

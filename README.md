@@ -113,7 +113,7 @@ If you run into audio issues, run the following to get an overview of all audio
 devices:
 
 ```shell
-./utils/inspect_audio.c
+./utils/inspect/audio.c
 ```
 
 ## Functions
@@ -275,7 +275,7 @@ While most keys can be indicated by a char, some (e.g. arrow keys) require
 escape codes. To see how keys map to numbers, run:
 
 ```shell
-./utils/inspect_terminal.c
+./utils/inspect/terminal.c
 ```
 
 ## MIDI
@@ -325,7 +325,7 @@ number. To get an overview of available MIDI devices and mapping of every key,
 knob, or pad, run:
 
 ```shell
-./utils/inspect_midi.c
+./utils/inspect/midi.c
 ```
 
 To learn more about how to use MIDI, take a look at the
@@ -470,9 +470,10 @@ Available utilities for development:
 - `./utils/format.c` to format all code
 - `./lint` to lint all code
 - `./leak` to check for memory leaks
-- `./utils/inspect_audio.c` to inspect audio devices
-- `./utils/inspect_midi.c` to inspect MIDI devices
-- `./utils/inspect_terminal.c` to inspect terminal keys
+- `./utils/inspect/audio.c` to inspect audio devices
+- `./utils/inspect/midi.c` to inspect MIDI devices
+- `./utils/inspect/terminal.c` to inspect terminal keys
+- `./utils/inspect/wav.c info output/beep.wav` to inspect a WAV file
 
 Before submit PR, please run `./utils/format.c`, `./test`.
 
