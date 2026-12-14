@@ -1,7 +1,12 @@
 #ifndef CSYNTH_KEY_LIST_H
 #define CSYNTH_KEY_LIST_H
 
+#include <ctype.h>
+#include <errno.h>
+#include <limits.h>
+#include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/time.h>
 
@@ -67,19 +72,62 @@ void key_list_clear(KeyList *list)
 
 csError key_list_read_file(KeyList *list, FILE *file)
 {
-    int key = 0;
-    int stamp = 0;
-    while (fscanf(file, "%d %d\n", &key, &stamp) == 2)
+    KeyList pending = {0};
+    char line[128];
+    csError error = csErrorNone;
+    while (fgets(line, sizeof(line), file))
     {
-        KeyboardEvent event = {
-            .key = key,
-            .time = stamp * 1e-3,
-        };
-        csError error = key_list_add(list, event);
-        if (error != csErrorNone)
+        if (!strchr(line, '\n') && !feof(file) && strlen(line) == sizeof(line) - 1)
         {
-            return error;
+            error = csErrorFileRead;
+            break;
         }
+        char *start = line;
+        while (isspace((unsigned char)*start))
+        {
+            start++;
+        }
+        if (!*start)
+        {
+            continue;
+        }
+        errno = 0;
+        char *end;
+        long key = strtol(start, &end, 10);
+        if (errno || end == start || key < INT_MIN || key > INT_MAX || !isspace((unsigned char)*end))
+        {
+            error = csErrorFileRead;
+            break;
+        }
+        start = end;
+        long long stamp = strtoll(start, &end, 10);
+        if (errno || end == start || strspn(end, " \t\r\n") != strlen(end))
+        {
+            error = csErrorFileRead;
+            break;
+        }
+        error = key_list_add(&pending, (KeyboardEvent){.key = (int)key, .time = (double)stamp * 1e-3});
+        if (error)
+        {
+            break;
+        }
+    }
+    if (error || ferror(file))
+    {
+        key_list_clear(&pending);
+        return error_type(error ? error : csErrorFileRead);
+    }
+    if (pending.head)
+    {
+        if (list->tail)
+        {
+            list->tail->next = pending.head;
+        }
+        else
+        {
+            list->head = pending.head;
+        }
+        list->tail = pending.tail;
     }
     return csErrorNone;
 }
@@ -108,7 +156,12 @@ csError key_list_write_file(KeyList *list, FILE *file)
 {
     for (KeyboardEvent *event = list->head; event; event = event->next)
     {
-        int count = fprintf(file, "%d %d\n", event->key, (int)(event->time * 1e3));
+        double stamp = event->time * 1e3;
+        if (!isfinite(stamp) || stamp < (double)LLONG_MIN || stamp >= (double)LLONG_MAX)
+        {
+            return error_type(csErrorFileWrite);
+        }
+        int count = fprintf(file, "%d %lld\n", event->key, (long long)stamp);
         if (count < 0)
         {
             return error_type(csErrorFileWrite);
