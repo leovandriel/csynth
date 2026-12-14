@@ -4,7 +4,7 @@
 
 int main(void)
 {
-    // play frequency that increases exponentially
-    func note = sine(prod(const_(1.00005)));
-    return play(note);
+    // Repeated multiplication gives a smooth exponential fade.
+    func gain = prod(_(.9999));
+    return play(mul_(.4, loop_(1.5, mul(gain, sine(E4)))));
 }

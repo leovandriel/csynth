@@ -4,7 +4,8 @@
 
 int main(void)
 {
-    // Exponential increase in frequency
-    func note = sine(pow_op(C4, timer(EvalParamPitchTick)));
-    return play(note);
+    // Every second doubles the frequency. Restart after two octaves.
+    func octaves = timer(EvalParamPitchTick);
+    func frequency = mul(A3, pow_op(_(2), octaves));
+    return play(mul_(.3, loop_(2, sine(frequency))));
 }

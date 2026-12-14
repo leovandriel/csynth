@@ -4,7 +4,8 @@
 
 int main(void)
 {
-    // Negated note
-    func note = neg(sine(C4));
-    return play(note);
+    // Invert the low voice to cancel it, leaving just the high one.
+    func low = sine(C4);
+    func pair = add(low, sine(G4));
+    return play(mul_(.25, seq_loop_(1, pair, add(pair, neg(low)))));
 }

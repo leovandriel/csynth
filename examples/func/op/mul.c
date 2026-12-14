@@ -4,7 +4,7 @@
 
 int main(void)
 {
-    // Multiply two notes
-    func note = add(sine(C4), sine(E4));
-    return play(note);
+    // Ring modulation produces the sum and difference frequencies.
+    func bell = mul(sine(C4), sine(E4));
+    return play(mul_(.45, loop_(1, decay_(.3, bell))));
 }

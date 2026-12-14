@@ -4,7 +4,7 @@
 
 int main(void)
 {
-    // Fade asympotically to zero
-    func note = mul(sine(C4), _(0.1), inv(timer(EvalParamPitchTick)));
-    return play(note);
+    // Fade as 1 / (1 + time), starting at full gain.
+    func gain = inv(add_(1, timer(EvalParamPitchTick)));
+    return play(mul_(.3, mul(gain, sine(C4))));
 }

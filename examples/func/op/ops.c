@@ -4,7 +4,7 @@
 
 int main(void)
 {
-    // TODO(leo): Implement
-    func note = hush(sine(C4));
-    return play(note);
+    // Map a slow sine from [-1, 1] to a positive gain for tremolo.
+    func gain = kr_range_(.05, .5, sine_(4));
+    return play(mul(gain, triangle(A3)));
 }
