@@ -41,12 +41,12 @@ void test_sine_incremental(void)
 
 void test_sine_range(void)
 {
+    Gen *gen = gen_create(sine_create(const_create(0.1)));
     for (size_t i = 0; i < 100; i++)
     {
-        Gen *gen = gen_create(sine_create(const_create(0.1)));
         assert_double_range(gen_eval(gen, NULL), -1.0, 1.0);
-        gen_free(gen);
     }
+    gen_free(gen);
 }
 
 void test_sine(void)
