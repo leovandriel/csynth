@@ -21,9 +21,10 @@ void ppm_bgra_to_rgb(unsigned char *buffer, size_t width, size_t height)
 {
     for (size_t i = 0; i < width * height; i++)
     {
+        unsigned char blue = buffer[i * 4 + 0];
         buffer[i * 3 + 0] = buffer[i * 4 + 2];
         buffer[i * 3 + 1] = buffer[i * 4 + 1];
-        buffer[i * 3 + 2] = buffer[i * 4 + 0];
+        buffer[i * 3 + 2] = blue;
     }
 }
 
