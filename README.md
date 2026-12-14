@@ -469,7 +469,8 @@ Available utilities for development:
 - `./utils/test.c <pattern>` to run matching tests
 - `./utils/format.c` to format all code
 - `./lint` to lint all code
-- `./leak` to check for memory leaks
+- `./utils/leak.c` to run function examples with allocation and file tracing
+  (this can overwrite recordings in `output`)
 - `./utils/inspect/audio.c` to inspect audio devices
 - `./utils/inspect/midi.c` to inspect MIDI devices
 - `./utils/inspect/terminal.c` to inspect terminal keys
