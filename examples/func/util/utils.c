@@ -2,9 +2,13 @@
 #include "../../../src/func/all.h"
 #include "../../../src/run/play.h"
 
+static double vibrato(double time, __U void *context)
+{
+    return sin(2 * M_PI * 440 * time + sin(2 * M_PI * 5 * time));
+}
+
 int main(void)
 {
-    // TODO(leo): Implement
-    func note = hush(sine(C4));
-    return play(note);
+    // wrap_ supplies elapsed time in seconds to a custom oscillator.
+    return play(mul_(.3, wrap_(vibrato, NULL)));
 }
