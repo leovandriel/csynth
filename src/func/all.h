@@ -3,6 +3,7 @@
 
 #include "./bank/banks.h"
 #include "./comp/comps.h"
+#include "./comp/cycle.h"
 #include "./comp/pattern.h"
 #include "./comp/seq.h"
 #include "./control/actuate.h"
