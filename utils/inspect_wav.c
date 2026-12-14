@@ -1,8 +1,7 @@
-//usr/bin/gcc "$0" -o bin/inspect_wav -Wall -Wextra -O3 -lm -lportaudio && ./bin/inspect_wav "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/inspect_wav -Wall -Wextra -O3 -lm $([ "$1" = play ] && echo -DWAV_PLAYBACK -lportaudio) && ./bin/inspect_wav "$@"; exit $?
 
 // To convert MP3 to WAV: ffmpeg -i in.mp3 -fflags bitexact out.wav
 
-#include <portaudio.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -72,6 +71,9 @@ csError info(const char *filename)
     printf("Data size  : %s\n", fint(header.data_size, buffer));
     return csErrorNone;
 }
+
+#ifdef WAV_PLAYBACK
+#include <portaudio.h>
 
 typedef struct
 {
@@ -159,6 +161,7 @@ csError play(const char *filename)
     reader_free(&data.buffer);
     return csErrorNone;
 }
+#endif // WAV_PLAYBACK
 
 /**
  * @brief Cut a WAV file.
@@ -610,8 +613,11 @@ int main(int argc, char **argv)
             fprintf(stderr, "Usage: %s play filename\n", argv[0]);
             return -1;
         }
-        const char *filename = argv[2];
-        return play(filename);
+#ifdef WAV_PLAYBACK
+        return play(argv[2]);
+#else
+        return error_type_message(csErrorPortAudio, "For playback, compile with -DWAV_PLAYBACK -lportaudio");
+#endif
     }
 
     if (strcmp(tool, "cut") == 0)
