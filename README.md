@@ -470,7 +470,6 @@ Available utilities for development:
 - `./utils/format.c` to format all code
 - `./lint` to lint all code
 - `./leak` to check for memory leaks
-- `./utils/docs` to generate documentation
 - `./utils/inspect_audio.c` to inspect audio devices
 - `./utils/inspect_midi.c` to inspect MIDI devices
 - `./utils/inspect_terminal.c` to inspect terminal keys

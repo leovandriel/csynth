@@ -1,4 +1,3 @@
 bin/*
 output/*
 tests/.test.c
-html/*
