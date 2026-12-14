@@ -1,4 +1,4 @@
-//usr/bin/gcc "$0" -o bin/keyboard_synth -Wall -Wextra -O3 -lm -lportaudio && ./bin/keyboard_synth "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/demo_keyboard -Wall -Wextra -O3 -lm -lportaudio && ./bin/demo_keyboard "$@"; exit $?
 #include "../../src/func/all.h"
 #include "../../src/run/play.h"
 #include "../../src/run/terminal_run.h"

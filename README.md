@@ -25,13 +25,13 @@ play output/beep.wav
 Next, emulate a basic keyboard using the bottom row (Z, X, C, ..):
 
 ```shell
-./examples/demo/keyboard_synth.c
+./examples/demo/keyboard.c
 ```
 
 Or, if you have a MIDI keyboard:
 
 ```shell
-./examples/demo/midi_synth.c
+./examples/demo/midi.c
 ```
 
 ## Tutorial

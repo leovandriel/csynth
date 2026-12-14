@@ -1,11 +1,11 @@
-//usr/bin/gcc "$0" -o bin/midi_synth -Wall -Wextra -O3 -lm -lportaudio -lportmidi -lSDL2 && ./bin/midi_synth "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/demo_midi -Wall -Wextra -O3 -lm -lportaudio -lportmidi -lSDL2 && ./bin/demo_midi "$@"; exit $?
 #include "../../src/func/all.h"
 #include "../../src/run/midi_run.h"
 #include "../../src/run/play.h"
 #include "../../src/run/screen_run.h"
 #include "../../src/util/func_tools.h"
 
-#define PITCH_SHIFT_SEMITONES -12
+#define PITCH_SHIFT_SEMITONES (-12)
 
 int main(void)
 {
