@@ -4,7 +4,8 @@
 
 int main(void)
 {
-    // TODO(leo): Implement
-    func note = hush(sine(C4));
-    return play(note);
+    // Two slightly detuned voices beat against each other.
+    func tone = sine(A4);
+    func pair = add(tone, detune_(.005, ONE, tone));
+    return play(mul_(.25, pair));
 }

@@ -4,7 +4,8 @@
 
 int main(void)
 {
-    // TODO(leo): Implement
-    func note = hush(sine(C4));
-    return play(note);
+    // Play a quieter copy a dotted eighth later at 120 bpm.
+    func note = decay_(.08, sine(G4));
+    func echo = delay_(.375, mul_(.4, note));
+    return play(mul_(.45, loop_(1.5, add(note, echo))));
 }

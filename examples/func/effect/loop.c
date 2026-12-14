@@ -4,7 +4,7 @@
 
 int main(void)
 {
-    // TODO(leo): Implement
-    func note = hush(sine(C4));
-    return play(note);
+    // Restart the pluck twice a second.
+    func pluck = decay_(.09, triangle(E4));
+    return play(mul_(.45, loop_(.5, pluck)));
 }

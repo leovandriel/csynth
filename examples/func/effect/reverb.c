@@ -4,7 +4,7 @@
 
 int main(void)
 {
-    // TODO(leo): Implement
-    func note = hush(sine(C4));
-    return play(note);
+    // Leave the reverb outside the loop so its tail can ring into the next note.
+    func bell = decay_(.09, add(sine(D5), mul_(.3, sine(A5))));
+    return play(mul_(.35, reverb_(.18, .55, loop_(1.5, bell))));
 }

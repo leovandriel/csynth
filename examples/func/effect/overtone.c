@@ -4,8 +4,9 @@
 
 int main(void)
 {
-    // TODO(leo): implement
-    func fun = keyboard(unmute, mul_(.3, saw(C4)));
-    log_info("keyboard keys: %s", KEYBOARD_KEYS);
-    return play(fun);
+    // Compare the fundamental with four stacked octaves.
+    func tone = sine(C3);
+    func organ = overtone_(4, -2, tone);
+    func phrase = seq_loop_(1, decay_(.3, tone), decay_(.3, organ));
+    return play(mul_(.35, phrase));
 }

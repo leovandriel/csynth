@@ -4,7 +4,7 @@
 
 int main(void)
 {
-    // TODO(leo): Implement
-    func note = hush(sine(C4));
-    return play(note);
+    // Double the speed while keeping the notes at the same pitch.
+    func riff = sine(seq_loop_(.25, C4, E4, G4, B4));
+    return play(mul_(.3, seq_loop_(1, riff, tempo_(2, riff))));
 }
