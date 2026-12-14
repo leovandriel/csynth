@@ -1,6 +1,7 @@
 #ifndef CSYNTH_TIME_H
 #define CSYNTH_TIME_H
 
+#include <limits.h>
 #include <time.h>
 
 double time_sec(void)
@@ -12,9 +13,12 @@ double time_sec(void)
 
 void time_sleep(double seconds)
 {
-    double whole = (int)seconds;
-    double frac = seconds - whole;
-    struct timespec req = {whole, frac * 1e9};
+    if (!(seconds > 0 && seconds <= INT_MAX))
+    {
+        return;
+    }
+    time_t whole = (time_t)seconds;
+    struct timespec req = {whole, (long)((seconds - (double)whole) * 1e9)};
     nanosleep(&req, NULL);
 }
 
