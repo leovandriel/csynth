@@ -465,8 +465,8 @@ standalone.
 
 Available utilities for development:
 
-- `./test` to run all tests
-- `./test <name>` to run a specific test
+- `./utils/test.c` to run all available tests
+- `./utils/test.c <pattern>` to run matching tests
 - `./utils/format.c` to format all code
 - `./lint` to lint all code
 - `./leak` to check for memory leaks
@@ -475,7 +475,7 @@ Available utilities for development:
 - `./utils/inspect/terminal.c` to inspect terminal keys
 - `./utils/inspect/wav.c info output/beep.wav` to inspect a WAV file
 
-Before submit PR, please run `./utils/format.c`, `./test`.
+Before submitting a PR, please run `./utils/format.c` and `./utils/test.c`.
 
 ## FAQ
 
