@@ -4,7 +4,7 @@
 
 int main(void)
 {
-    // play C, D, E, C5
-    func fun = tempo_(2, saw(seq_fix(C4, D4, E4, C5)));
-    return play_time(2, mul_(.1, fun));
+    // A quarter note lasts half a second at 120 bpm.
+    func melody = seq_loop_(.5, C4, D4, E4, C5);
+    return play(mul_(.35, triangle(melody)));
 }

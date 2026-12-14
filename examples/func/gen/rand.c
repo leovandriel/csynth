@@ -4,7 +4,7 @@
 
 int main(void)
 {
-    // white noise
-    func fun = mul_(.5, white());
-    return play(fun);
+    // rand_create gives values in [0, 1]. Center the noise around zero.
+    func noise = ar(rand_create());
+    return play(mul_(.2, noise));
 }
