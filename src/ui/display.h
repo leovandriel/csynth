@@ -98,6 +98,9 @@ static bool display_set_value(DisplayElement *list, StateEventKeyType key_type, 
             case StateEventValueTypeBool:
             case StateEventValueTypeBoolInv:
             case StateEventValueTypeTrigger:
+                element->value_type = value_type;
+                element->int_value = value && *(const bool *)value;
+                break;
             case StateEventValueTypeInt:
                 element->value_type = value_type;
                 element->int_value = value ? *(int *)value : 0;
@@ -112,7 +115,7 @@ static bool display_set_value(DisplayElement *list, StateEventKeyType key_type, 
                 element->double_value = value ? *(double *)value : 0.;
                 break;
             case StateEventValueTypeSelected:
-                element->selected = value ? *(int *)value : 0;
+                element->selected = value && *(const bool *)value;
                 break;
             }
             modified = true;
@@ -178,7 +181,7 @@ static void display_render_element(DisplayElement *element)
         fprintf(stdout, "[%d] ", element->int_value);
         break;
     case StateEventValueTypeSize:
-        fprintf(stdout, "[%ld] ", element->size_value);
+        fprintf(stdout, "[%zu] ", element->size_value);
         break;
     case StateEventValueTypeDouble:
         fprintf(stdout, "[%.2f] ", element->double_value);
@@ -290,6 +293,7 @@ csError display_midi(size_t channel, size_t control, const char *label)
         .control_key = {
             .type = ControlEventTypeMidi,
             .midi = {
+                .type = MidiTypeController,
                 .channel = channel - 1,
                 .data1 = control,
             },

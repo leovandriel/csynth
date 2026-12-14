@@ -34,14 +34,14 @@ static void selector_handle_event(ControlEvent *event, void *context_)
         {
             context->selected = 0;
         }
-        state_event_broadcast(event->time, StateEventKeyTypeControl, &context->key, StateEventValueTypeInt, &context->selected);
+        state_event_broadcast(event->time, StateEventKeyTypeControl, &context->key, StateEventValueTypeSize, &context->selected);
     }
 }
 
 static csError selector_init(__U size_t count, __U Gen **args, void *context_)
 {
     SelectorContext *context = (SelectorContext *)context_;
-    state_event_broadcast(0, StateEventKeyTypeControl, &context->key, StateEventValueTypeInt, &context->selected);
+    state_event_broadcast(0, StateEventKeyTypeControl, &context->key, StateEventValueTypeSize, &context->selected);
     return control_event_add(&context->parent);
 }
 
