@@ -4,7 +4,7 @@
 #include <portaudio.h>
 #include <stdio.h>
 
-#include "../event/event.h"
+#include "../event/control_queue.h"
 #include "../util/logger.h"
 #include "./sampler.h"
 
@@ -16,6 +16,7 @@ typedef struct
 
 static int player_callback(__U const void *input, void *output_, size_t count, __U const PaStreamCallbackTimeInfo *info, __U PaStreamCallbackFlags flags, void *data)
 {
+    control_queue_drain();
     sampler_sample((Sampler *)data, count, (int16_t *)output_);
     return paContinue;
 }
@@ -49,6 +50,10 @@ csError player_play_pause(PaStream *stream)
 /** @brief Play channels with PortAudio output. */
 csError player_open(Player *player, size_t sample_rate, size_t count, Func **channels)
 {
+    if (control_queue_active)
+    {
+        return error_type_message(csErrorInit, "A player is already using the control handlers");
+    }
     PaError pa_error = Pa_Initialize();
     if (pa_error != paNoError)
     {
@@ -98,11 +103,13 @@ csError player_open(Player *player, size_t sample_rate, size_t count, Func **cha
         return error_type_message(csErrorPortAudio, "Unable to get stream info");
     }
     log_info("Stream opened: %.1f ms, %.3f kHz", stream_info->outputLatency * 1e3, stream_info->sampleRate * 1e-3);
+    control_queue_start();
     pa_error = Pa_StartStream(player->stream);
     if (pa_error != paNoError)
     {
-        sampler_free(player->sampler);
         Pa_CloseStream(player->stream);
+        control_queue_stop();
+        sampler_free(player->sampler);
         Pa_Terminate();
         return error_type_message(csErrorPortAudio, "Unable to start stream: %s", Pa_GetErrorText(pa_error), pa_error);
     }
@@ -112,17 +119,16 @@ csError player_open(Player *player, size_t sample_rate, size_t count, Func **cha
 csError player_close(Player *player)
 {
     PaError pa_error = Pa_CloseStream(player->stream);
+    PaError terminate_error = Pa_Terminate();
+    control_queue_stop();
+    sampler_free(player->sampler);
     if (pa_error != paNoError)
     {
-        sampler_free(player->sampler);
-        Pa_Terminate();
         return error_type_message(csErrorPortAudio, "Unable to close stream: %s", Pa_GetErrorText(pa_error), pa_error);
     }
-    sampler_free(player->sampler);
-    pa_error = Pa_Terminate();
-    if (pa_error != paNoError)
+    if (terminate_error != paNoError)
     {
-        return error_type_message(csErrorPortAudio, "Unable to terminate: %s", Pa_GetErrorText(pa_error), pa_error);
+        return error_type_message(csErrorPortAudio, "Unable to terminate: %s", Pa_GetErrorText(terminate_error), terminate_error);
     }
     return csErrorNone;
 }

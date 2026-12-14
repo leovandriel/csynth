@@ -40,6 +40,7 @@ typedef enum
     ControlEventTypeNone = 0,
     ControlEventTypeKeyboard,
     ControlEventTypeMidi,
+    ControlEventTypeAllNotesOff,
 } ControlEventType;
 
 /**
@@ -111,6 +112,7 @@ bool control_event_key_equal(ControlEventKey key_a, ControlEventKey key_b)
     switch (key_a.type)
     {
     case ControlEventTypeNone:
+    case ControlEventTypeAllNotesOff:
         break;
     case ControlEventTypeKeyboard:
         return key_a.keyboard == key_b.keyboard;
@@ -132,14 +134,14 @@ void control_event_broadcast_keyboard(double time, int key)
     event_broadcast(EventTypeControl, &event);
 }
 
-void control_event_broadcast_midi(double time, MidiType type, uint8_t channel, uint8_t data1, uint8_t data2)
+static inline ControlEvent control_event_midi(double time, MidiType type, uint8_t channel, uint8_t data1, uint8_t data2)
 {
     // MIDI also encodes note-off as note-on with zero velocity.
     if (type == MidiTypeNoteOn && data2 == 0)
     {
         type = MidiTypeNoteOff;
     }
-    ControlEvent event = {
+    return (ControlEvent){
         .time = time,
         .key = {
             .type = ControlEventTypeMidi,
@@ -151,6 +153,11 @@ void control_event_broadcast_midi(double time, MidiType type, uint8_t channel, u
             },
         },
     };
+}
+
+void control_event_broadcast_midi(double time, MidiType type, uint8_t channel, uint8_t data1, uint8_t data2)
+{
+    ControlEvent event = control_event_midi(time, type, channel, data1, data2);
     event_broadcast(EventTypeControl, &event);
 }
 

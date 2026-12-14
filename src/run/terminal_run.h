@@ -1,6 +1,7 @@
 #ifndef CSYNTH_TERMINAL_RUN_H
 #define CSYNTH_TERMINAL_RUN_H
 
+#include "../event/control_queue.h"
 #include "../ui/terminal.h"
 #include "../util/error.h"
 #include "../util/time.h"
@@ -10,6 +11,7 @@ typedef struct
 {
     struct termios term;
     int exit_key;
+    double start;
 } TerminalRun;
 
 csError terminal_run_init(void *context)
@@ -25,6 +27,7 @@ csError terminal_run_init(void *context)
         interrupt_run_free(NULL);
         return csErrorInit;
     }
+    run->start = time_sec();
     return csErrorNone;
 }
 
@@ -40,10 +43,9 @@ csRunOrError terminal_run_tick(void *context)
     {
         return (csRunOrError){.run = csBreak};
     }
-    double time = time_sec();
     if (key > 0)
     {
-        control_event_broadcast_keyboard(time, key);
+        control_input_keyboard(time_sec() - run->start, key);
     }
     return (csRunOrError){.run = csContinue};
 }

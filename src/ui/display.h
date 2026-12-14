@@ -139,6 +139,7 @@ static void display_render_label(DisplayElement *element)
             switch (key->type)
             {
             case ControlEventTypeNone:
+            case ControlEventTypeAllNotesOff:
                 break;
             case ControlEventTypeKeyboard:
                 fprintf(stdout, element->selected ? "{%c}" : " %c ", key->keyboard);

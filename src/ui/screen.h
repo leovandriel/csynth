@@ -3,7 +3,7 @@
 
 #include <SDL2/SDL.h>
 
-#include "../event/control_event.h"
+#include "../event/control_queue.h"
 #include "../run/run.h"
 #include "../util/time.h"
 #include "./render_pipe.h"
@@ -87,7 +87,7 @@ csRun screen_tick(ScreenContext *context)
             }
             else
             {
-                control_event_broadcast_keyboard(time, key.sym);
+                control_input_keyboard(time - context->start, key.sym);
             }
             break;
         }

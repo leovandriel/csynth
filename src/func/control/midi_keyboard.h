@@ -69,7 +69,11 @@ static double midi_keyboard_eval(__U size_t count, __U Gen **args, Eval *eval, v
 static void midi_keyboard_handle_event(ControlEvent *event, void *context_)
 {
     MidiKeyboardContext *context = (MidiKeyboardContext *)context_;
-    if (event->key.type == ControlEventTypeMidi && event->key.midi.channel == context->channel)
+    if (event->key.type == ControlEventTypeAllNotesOff)
+    {
+        context->count = 0;
+    }
+    else if (event->key.type == ControlEventTypeMidi && event->key.midi.channel == context->channel)
     {
         if (event->key.midi.type == MidiTypeNoteOn)
         {
