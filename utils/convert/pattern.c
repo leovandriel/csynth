@@ -1,11 +1,13 @@
 //usr/bin/gcc "$0" -o bin/convert_pattern -Wall -Wextra -O3 -lm && ./bin/convert_pattern "$@"; exit $?
+#include <errno.h>
+#include <limits.h>
 #include <math.h>
 
-#include "../src/core/func.h"
-#include "../src/core/gen.h"
-#include "../src/event/control_event.h"
-#include "../src/func/control/controls.h"
-#include "../src/mem/key_list.h"
+#include "../../src/core/func.h"
+#include "../../src/core/gen.h"
+#include "../../src/event/control_event.h"
+#include "../../src/func/control/controls.h"
+#include "../../src/mem/key_list.h"
 
 void write_list(KeyList list, double step, int key, FILE *file)
 {
@@ -34,16 +36,18 @@ void write_list(KeyList list, double step, int key, FILE *file)
 
 int main(int argc, char **argv)
 {
-    if (argc < 3)
+    if (argc < 3 || !argv[1][0])
     {
         fprintf(stderr, "Usage: %s keys step [filename]\n", argv[0]);
         return 1;
     }
     const char *keys = argv[1];
-    double step = atof(argv[2]);
-    if (step <= 0)
+    char *end;
+    errno = 0;
+    double step = strtod(argv[2], &end);
+    if (errno || *end || !isfinite(step) || step <= 0)
     {
-        return error_type_message(csErrorSome, "invalid step size: %f", step);
+        return error_type_message(csErrorSome, "invalid step size: %s", argv[2]);
     }
 
     FILE *file = NULL;
@@ -62,18 +66,22 @@ int main(int argc, char **argv)
     }
     KeyList list = {0};
     csError error = key_list_read_file(&list, file);
+    fclose_(file);
     if (error != csErrorNone)
     {
-        key_list_clear(&list);
-        fclose_(file);
         return error;
     }
     if (list.head == NULL)
     {
         return error_type_message(csErrorSome, "no events found");
-        fclose_(file);
-        key_list_clear(&list);
-        return 1;
+    }
+    for (KeyboardEvent *event = list.head; event; event = event->next)
+    {
+        if (event->time < 0 || event->time / step >= (double)LONG_MAX)
+        {
+            key_list_clear(&list);
+            return error_type_message(csErrorInvalidArgument, "Event outside pattern range");
+        }
     }
 
     printf("    func patterns = add(\n");
@@ -85,8 +93,8 @@ int main(int argc, char **argv)
         }
         printf("        pattern_(\"");
         write_list(list, step, keys[i], stdout);
-        printf("\", actuate(");
-        if (keys[i] >= ' ' && keys[i] <= '~')
+        printf("\", %.15g, .001, actuate(", step);
+        if (keys[i] >= ' ' && keys[i] <= '~' && keys[i] != '\\' && keys[i] != '\'')
         {
             printf("'%c'", keys[i]);
         }
@@ -94,14 +102,10 @@ int main(int argc, char **argv)
         {
             printf("%d", keys[i]);
         }
-        printf("), %f, 0.001)", step);
+        printf("))");
     }
     printf(");\n");
 
-    if (file != NULL)
-    {
-        fclose_(file);
-    }
     key_list_clear(&list);
     return 0;
 }
