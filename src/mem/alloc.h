@@ -164,30 +164,36 @@ void *alloc_calloc(size_t count, size_t size, const char *line)
 
 void *alloc_realloc(void *ptr, size_t size, const char *line)
 {
-    if (ptr != NULL && alloc_list_remove(ptr))
+    Alloc *alloc = ptr ? alloc_list_find(ptr) : NULL;
+    if (ptr && !alloc)
     {
         fprintf(stderr, "realloc error: pointer not allocated %p, at %s\n", ptr, line);
     }
-    void *new_ptr = realloc(ptr, size);
 #ifdef ALLOC_LOG
-    if (ptr != NULL)
-    {
-        Alloc *alloc = alloc_list_find(ptr);
-        if (alloc != NULL)
-        {
-            fprintf(stderr, "realloc: %p to %p, %zu to %zu bytes, from %s, at %s\n", ptr, new_ptr, alloc->size, size, alloc->line, line);
-        }
-        else
-        {
-            fprintf(stderr, "realloc: %p to %p, ?? to %zu bytes, from ??, at %s\n", ptr, new_ptr, size, line);
-        }
-    }
-    else
-    {
-        fprintf(stderr, "realloc: %p to %p, 0 to %zu bytes, at %s\n", ptr, new_ptr, size, line);
-    }
+    fprintf(stderr, "realloc: %p, %zu to %zu bytes, from %s, at %s\n",
+            ptr, alloc ? alloc->size : 0, size, alloc ? alloc->line : "??", line);
 #endif
-    if (new_ptr != NULL && alloc_list_add(new_ptr, size, line))
+    // A zero-size request can release the block even when it returns NULL.
+    if (alloc && !size)
+    {
+        alloc_list_remove(ptr);
+        alloc = NULL;
+    }
+    void *new_ptr = realloc(ptr, size);
+    if (!new_ptr)
+    {
+        return NULL;
+    }
+    if (alloc)
+    {
+        // Reuse the tracking entry only after the resize succeeds.
+        alloc_remove_count++;
+        alloc_remove_size += alloc->size;
+        alloc->ptr = new_ptr;
+        alloc->size = size;
+        alloc->line = line;
+    }
+    else if (alloc_list_add(new_ptr, size, line))
     {
         fprintf(stderr, "realloc error: internal realloc failed, at %s\n", line);
     }

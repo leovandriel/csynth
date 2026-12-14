@@ -1,3 +1,7 @@
+#ifndef ALLOC_TRACE
+#define ALLOC_TRACE
+#endif
+
 #include "../../../src/func/gen/const.h"
 #include "../../../src/func/util/mem.h"
 #include "../../util/test.h"
@@ -10,10 +14,11 @@ void handle(StateEvent *event, __U void *context)
     assert_long_equal(event->value_type, StateEventValueTypeSize);
     if (strcmp((const char *)event->key, "alloc") == 0)
     {
-        assert_long_equal(*(size_t *)event->value, 328);
+        assert_long_equal(*(size_t *)event->value, alloc_size());
     }
     else
     {
+        assert_string_equal((const char *)event->key, "free");
         assert_long_equal(*(size_t *)event->value, 0);
     }
     test_mem_flag_global++;
