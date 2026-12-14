@@ -26,7 +26,7 @@ static double print_eval(__U size_t count, Gen **args, Eval *eval, void *context
     return input;
 }
 
-static void print_free(__U size_t count, void *context_)
+static void print_cleanup(void *context_)
 {
     PrintContext *context = (PrintContext *)context_;
     free_((char *)context->text);
@@ -48,9 +48,15 @@ Func *print_create(const char *text, Func *input)
     {
         return error_null(csErrorMemoryAlloc);
     }
-    strncpy(copy, text, size);
+    memcpy(copy, text, size);
     PrintContext initial = {.text = copy};
-    return func_create(NULL, print_eval, print_free, NULL, sizeof(PrintContext), &initial, FuncFlagNone, input);
+    // Generators borrow the label and reset their own pointer after each trigger.
+    Func *func = func_create(NULL, print_eval, NULL, print_cleanup, sizeof(PrintContext), &initial, FuncFlagNone, input);
+    if (!func)
+    {
+        free_(copy);
+    }
+    return func;
 }
 
 #endif // CSYNTH_PRINT_H
