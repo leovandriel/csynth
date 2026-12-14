@@ -1,0 +1,29 @@
+//usr/bin/gcc "$0" -o bin/cross_traffic -Wall -Wextra -O3 -lm -lportaudio && ./bin/cross_traffic "$@"; exit $?
+#include "../../src/func/all.h"
+#include "../../src/run/play_keyboard.h"
+
+// Each character is a sixteenth note at 120 bpm.
+static func bar(const char *steps, func sound)
+{
+    return pattern_(steps, .125, 0, sound);
+}
+
+int main(void)
+{
+    func kick = loop_(2, bar(".     . .  .    ", bdrum()));
+    func clap = loop_(2, bar("    .       .  .", snare()));
+
+    // Soften every other offbeat and add a little pickup every fourth bar.
+    func steady = bar("  .   .   .   . ", hihat());
+    func fill = bar("  .   .   .  ...", hihat());
+    func accents = seq_loop_(.5, _(1), _(.65));
+    func hats = mul(accents, loop_(2, cycle(steady, steady, steady, fill)));
+
+    // Space changes the bass line. Keys 1–4 toggle the individual parts.
+    func notes = selector(' ', seq_loop_(.5, D2, F2, A2, C3), seq_loop_(.5, D2, C3, Bb2, G2));
+    func pulse = loop_(2, bar(".  .  . . .   . ", decay_env_(.1)));
+    func bass = mul(pulse, triangle(notes));
+    func kit = add(mute('1', kick), mute('2', clap), mute('3', hats));
+    func mix = add(mul_(.55, kit), mul_(.4, mute('4', bass)));
+    return play_keyboard(mix);
+}
