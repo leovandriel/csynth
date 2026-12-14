@@ -29,7 +29,7 @@ static double chorus_eval(__U size_t count, Gen **args, Eval *eval, void *contex
     }
     double output = input;
     double *samples = context->buffer.samples;
-    if (samples != NULL)
+    if (context->buffer.size > 0)
     {
         size_t offset = (size_t)(depth / tick * modulation + (double)context->buffer.size * 0.5);
         // size_t offset = (size_t)(depth / eval.params[EvalParamPitchTick] *
@@ -43,6 +43,12 @@ static double chorus_eval(__U size_t count, Gen **args, Eval *eval, void *contex
         }
     }
     return output;
+}
+
+static void chorus_reset(void *context_, __U const void *initial_)
+{
+    ChorusContext *context = (ChorusContext *)context_;
+    buffer_reset(&context->buffer, &context->index);
 }
 
 static void chorus_free(__U size_t count, void *context_)
@@ -63,7 +69,8 @@ static void chorus_free(__U size_t count, void *context_)
  */
 Func *chorus_create(Func *tick, Func *modulation, Func *delay, Func *depth, Func *input)
 {
-    return func_create(NULL, chorus_eval, chorus_free, NULL, sizeof(ChorusContext), NULL, FuncFlagNone, tick, modulation, delay, depth, input);
+    Func *func = func_create(NULL, chorus_eval, chorus_free, NULL, sizeof(ChorusContext), NULL, FuncFlagNone, tick, modulation, delay, depth, input);
+    return func_with_reset(func, chorus_reset);
 }
 
 #endif // CSYNTH_CHORUS_H

@@ -42,15 +42,25 @@ void buffer_fill(Buffer *buffer)
     }
 }
 
+/** Discard the audio, keeping storage for the next resize. */
+void buffer_reset(Buffer *buffer, size_t *index)
+{
+    buffer->size = 0;
+    *index = 0;
+}
+
 static csError buffer_resize_from_zero(Buffer *buffer, size_t size, size_t *index)
 {
-    double *samples = (double *)malloc_(size * sizeof(double));
-    if (samples == NULL)
+    if (size > buffer->capacity)
     {
-        return error_type(csErrorMemoryAlloc);
+        double *samples = (double *)realloc_(buffer->samples, size * sizeof(double));
+        if (samples == NULL)
+        {
+            return error_type(csErrorMemoryAlloc);
+        }
+        buffer->samples = samples;
+        buffer->capacity = size;
     }
-    buffer->samples = samples;
-    buffer->capacity = size;
     buffer->size = size;
     buffer_fill(buffer);
     *index = 0;

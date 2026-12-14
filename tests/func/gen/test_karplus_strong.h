@@ -1,3 +1,4 @@
+#include "../../../src/func/effect/loop.h"
 #include "../../../src/func/gen/const.h"
 #include "../../../src/func/gen/karplus_strong.h"
 #include "../../util/test.h"
@@ -30,9 +31,30 @@ void test_karplus_strong_range(void)
     }
 }
 
+static void test_karplus_strong_loop(void)
+{
+    Func *string = karplus_strong_create(const_create(.125), const_create(.001));
+    Gen *loop = gen_create(loop_create(const_create(1.0 / 16), string));
+    double first[16];
+    for (size_t i = 0; i < ARRAY_SIZE(first); i++)
+    {
+        first[i] = gen_eval(loop, NULL);
+    }
+    KarplusStrongContext *context = loop->args[1]->context;
+    double *samples = context->buffer.samples;
+    assert_not_null(samples);
+    for (size_t i = 0; i < 64; i++)
+    {
+        assert_double_equal(gen_eval(loop, NULL), first[i % ARRAY_SIZE(first)]);
+        assert_ptr_equal(context->buffer.samples, samples);
+    }
+    gen_free(loop);
+}
+
 void test_karplus_strong(void)
 {
     test_karplus_strong_exact();
     test_karplus_strong_range();
+    test_karplus_strong_loop();
     func_free();
 }

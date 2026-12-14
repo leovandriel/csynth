@@ -34,7 +34,7 @@ static double karplus_strong_eval(__U size_t count, Gen **args, Eval *eval, void
     }
     double output = 0.0;
     double *samples = context->buffer.samples;
-    if (samples != NULL)
+    if (context->buffer.size > 0)
     {
         size_t next = context->index + 1;
         if (next >= context->buffer.size)
@@ -54,6 +54,15 @@ static csError karplus_strong_init(__U size_t count, __U Gen **args, void *conte
     context->buffer.filler = fill_rand_1_1;
     context->buffer.filler_context = &context->random;
     return csErrorNone;
+}
+
+static void karplus_strong_reset(void *context_, const void *initial_)
+{
+    KarplusStrongContext *context = (KarplusStrongContext *)context_;
+    buffer_reset(&context->buffer, &context->index);
+    const KarplusStrongContext *initial = initial_;
+    context->random = initial->random;
+    context->decay_factor = 0;
 }
 
 static void karplus_strong_free(__U size_t count, void *context_)
@@ -81,7 +90,8 @@ static void karplus_strong_free(__U size_t count, void *context_)
 Func *karplus_strong_create(Func *pitch_tick, Func *decay_tick)
 {
     KarplusStrongContext initial = {.random = random_create(0)};
-    return func_create(karplus_strong_init, karplus_strong_eval, karplus_strong_free, NULL, sizeof(KarplusStrongContext), &initial, FuncFlagNone, pitch_tick, decay_tick);
+    Func *func = func_create(karplus_strong_init, karplus_strong_eval, karplus_strong_free, NULL, sizeof(KarplusStrongContext), &initial, FuncFlagNone, pitch_tick, decay_tick);
+    return func_with_reset(func, karplus_strong_reset);
 }
 
 #endif // CSYNTH_KARPLUS_STRONG_H

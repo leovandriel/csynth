@@ -38,7 +38,7 @@ static double looper_eval(__U size_t count, Gen **args, Eval *eval, void *contex
     }
     double *samples = context->buffer.samples;
     double output = 0.0;
-    if (samples != NULL)
+    if (context->buffer.size > 0)
     {
         if (context->recording)
         {
@@ -84,9 +84,18 @@ static csError looper_init(__U size_t count, __U Gen **args, void *context_)
     return control_event_add(&context->parent);
 }
 
-static void looper_free(__U size_t count, void *context_)
+static void looper_reset(void *context_, __U const void *initial_)
 {
     LooperContext *context = (LooperContext *)context_;
+    buffer_reset(&context->buffer, &context->index);
+    context->recording = false;
+    context->reset = false;
+}
+
+static void looper_free(size_t count, void *context_)
+{
+    LooperContext *context = (LooperContext *)context_;
+    control_event_free(count, context);
     buffer_free(&context->buffer);
 }
 
@@ -108,7 +117,8 @@ Func *looper_keyboard_create(int key, Func *tick, Func *input)
             .keyboard = key,
         },
     };
-    return func_create(looper_init, looper_eval, looper_free, NULL, sizeof(LooperContext), &initial, FuncFlagNone, tick, input);
+    Func *func = func_create(looper_init, looper_eval, looper_free, NULL, sizeof(LooperContext), &initial, FuncFlagNone, tick, input);
+    return func_with_reset(func, looper_reset);
 }
 
 /**
@@ -134,7 +144,8 @@ Func *looper_midi_create(int channel, int control, Func *tick, Func *input)
             },
         },
     };
-    return func_create(looper_init, looper_eval, looper_free, NULL, sizeof(LooperContext), &initial, FuncFlagNone, tick, input);
+    Func *func = func_create(looper_init, looper_eval, looper_free, NULL, sizeof(LooperContext), &initial, FuncFlagNone, tick, input);
+    return func_with_reset(func, looper_reset);
 }
 
 #endif // CSYNTH_LOOPER_H

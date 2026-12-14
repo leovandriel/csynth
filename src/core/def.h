@@ -55,6 +55,7 @@ typedef struct
 
 typedef double (*eval_callback)(size_t count, Gen **args, Eval *eval, void *context);
 typedef int (*init_callback)(size_t count, Gen **args, void *context);
+typedef void (*reset_callback)(void *context, const void *initial);
 typedef void (*free_callback)(size_t count, void *context);
 typedef void (*cleanup_callback)(void *initial);
 
@@ -76,6 +77,8 @@ struct Func
     init_callback init_cb;
     /** @brief Invoked for every eval cycle, i.e. for every sample. */
     eval_callback eval_cb;
+    /** @brief Optional replacement for restoring the context by value. */
+    reset_callback reset_cb;
     /** @brief Invoked once for every generator. */
     free_callback free_cb;
     /** @brief Invoked once to cleanup function. */

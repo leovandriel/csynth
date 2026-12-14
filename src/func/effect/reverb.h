@@ -30,7 +30,7 @@ static double reverb_eval(__U size_t count, Gen **args, Eval *eval, void *contex
     }
     double *samples = context->buffer.samples;
     double output = input;
-    if (samples != NULL)
+    if (context->buffer.size > 0)
     {
         samples[context->index] = samples[context->index] * decay + input;
         output = samples[context->index];
@@ -40,6 +40,12 @@ static double reverb_eval(__U size_t count, Gen **args, Eval *eval, void *contex
         }
     }
     return output;
+}
+
+static void reverb_reset(void *context_, __U const void *initial_)
+{
+    ReverbContext *context = (ReverbContext *)context_;
+    buffer_reset(&context->buffer, &context->index);
 }
 
 static void reverb_free(__U size_t count, void *context_)
@@ -59,7 +65,8 @@ static void reverb_free(__U size_t count, void *context_)
  */
 Func *reverb_create(Func *tick, Func *decay, Func *input)
 {
-    return func_create(NULL, reverb_eval, reverb_free, NULL, sizeof(ReverbContext), NULL, FuncFlagNone, tick, decay, input);
+    Func *func = func_create(NULL, reverb_eval, reverb_free, NULL, sizeof(ReverbContext), NULL, FuncFlagNone, tick, decay, input);
+    return func_with_reset(func, reverb_reset);
 }
 
 #endif // CSYNTH_REVERB_H

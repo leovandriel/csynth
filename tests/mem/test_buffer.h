@@ -102,8 +102,31 @@ static void test_down(void)
     }
 }
 
+static void test_reset(void)
+{
+    Buffer buffer = {0};
+    size_t index = 0;
+    assert_long_equal(buffer_resize(&buffer, 4, &index), csErrorNone);
+    double *samples = buffer.samples;
+    samples[0] = 123;
+    index = 3;
+    buffer_reset(&buffer, &index);
+    assert_long_equal(buffer.size, 0);
+    assert_long_equal(index, 0);
+    assert_long_equal(buffer_resize(&buffer, 2, &index), csErrorNone);
+    assert_ptr_equal(buffer.samples, samples);
+    assert_double_equal(buffer.samples[0], 0);
+    buffer_reset(&buffer, &index);
+    buffer.filler = fill_inc;
+    assert_long_equal(buffer_resize(&buffer, 8, &index), csErrorNone);
+    assert_long_equal(buffer.size, 8);
+    assert_double_equal(buffer.samples[7], 7);
+    buffer_free(&buffer);
+}
+
 void test_buffer(void)
 {
+    test_reset();
     test_same();
     test_from_zero();
     test_to_zero();

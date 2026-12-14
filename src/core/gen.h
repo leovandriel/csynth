@@ -53,29 +53,15 @@ Gen *gen_create(Func *func)
             memset(context, 0, func->size);
         }
     }
-    void *reset = func->initial;
-    if (func->init_cb != NULL)
+    // Only the default reset needs a snapshot of the initialized context.
+    void *reset = NULL;
+    if (func->init_cb != NULL && func->size > 0 && func->reset_cb == NULL && !(func->flags & FuncFlagSkipReset))
     {
-        if (func->size > 0)
+        reset = malloc_(func->size);
+        if (reset == NULL)
         {
-            reset = malloc_(func->size);
-            if (reset == NULL)
-            {
-                free_(context);
-                return error_null(csErrorMemoryAlloc);
-            }
-            if (func->initial != NULL)
-            {
-                memcpy(reset, func->initial, func->size);
-            }
-            else
-            {
-                memset(reset, 0, func->size);
-            }
-        }
-        else
-        {
-            reset = NULL;
+            free_(context);
+            return error_null(csErrorMemoryAlloc);
         }
     }
     Gen **args = NULL;
@@ -138,7 +124,7 @@ Gen *gen_create(Func *func)
         .func = func,
         .args = args,
         .context = context,
-        .reset = reset,
+        .reset = func->init_cb != NULL ? reset : func->initial,
     };
     return gen;
 }
@@ -167,12 +153,19 @@ void gen_reset(Gen *gen)
     {
         for (size_t i = 0; i < func->count; i++)
         {
-            gen_reset(gen->args[i]);
+            if (gen->args[i] != NULL)
+            {
+                gen_reset(gen->args[i]);
+            }
         }
     }
     if ((func->flags & FuncFlagSkipReset) == 0)
     {
-        if (gen->context != NULL)
+        if (func->reset_cb != NULL)
+        {
+            func->reset_cb(gen->context, func->initial);
+        }
+        else if (gen->context != NULL)
         {
             if (gen->reset != NULL)
             {

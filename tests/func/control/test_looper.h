@@ -26,7 +26,15 @@ void test_looper(void)
     assert_double_equal(gen_eval(gen, NULL), 0.4000000000000000);
     assert_double_equal(gen_eval(gen, NULL), 0.0000000000000000);
     assert_double_equal(gen_eval(gen, NULL), 0.0000000000000000);
+    gen_reset(gen);
+    for (int i = 0; i < 5; i++)
+    {
+        assert_double_equal(gen_eval(gen, NULL), 0);
+    }
+    control_event_broadcast_keyboard(.5, 1);
+    assert_double_equal(gen_eval(gen, NULL), 0);
+    assert_double_equal(gen_eval(gen, NULL), .2);
     gen_free(gen);
+    assert_long_equal(event_list_size(), 0);
     func_free();
-    event_free();
 }

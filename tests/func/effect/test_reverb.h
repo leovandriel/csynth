@@ -18,6 +18,9 @@ void test_reverb(void)
     assert_double_equal(gen_eval(gen, NULL), 0.20);
     assert_double_equal(gen_eval(gen, NULL), 0.50);
     assert_double_equal(gen_eval(gen, NULL), -0.15);
+    gen_reset(gen);
+    assert_double_equal(gen_eval(gen, NULL), 0);
+    assert_double_equal(gen_eval(gen, NULL), .2);
     gen_free(gen);
     func_free();
 }

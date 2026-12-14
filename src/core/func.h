@@ -28,7 +28,7 @@ static Func *func_list_global = NULL;
  * can have any number of inputs, and can be used to create complex audio
  * effects.
  *
- * The function is defined by three callbacks:
+ * The function is defined by callbacks:
  * - init_cb: Called once before the first evaluation. This allows for things
  *   like memory allocation. Typical use cases are functions that keep an
  *   internal buffer like reverb or that open a file like wav.
@@ -141,6 +141,20 @@ Func *func_create_name(const char *name, init_callback init_cb, eval_callback ev
 
 #define func_create(__init_cb, __eval_cb, __free_cb, __cleanup_cb, __size, __context, __flags, ...) func_create_name(#__eval_cb, __init_cb, __eval_cb, __free_cb, __cleanup_cb, __size, __context, __flags, ARRAY_SIZE(ARRAY(Func *, __VA_ARGS__)), ARRAY(Func *, __VA_ARGS__), #__VA_ARGS__)
 #define func_create_args(__init_cb, __eval_cb, __free_cb, __cleanup_cb, __size, __context, __flags, __count, __args, __names) func_create_name(#__eval_cb, __init_cb, __eval_cb, __free_cb, __cleanup_cb, __size, __context, __flags, __count, __args, __names)
+
+/**
+ * Supply a custom reset for contexts that own resources. The callback receives
+ * the live context and the function's original initializer (possibly NULL).
+ * Argument resets and reset flags still follow the usual rules.
+ */
+Func *func_with_reset(Func *func, reset_callback reset_cb)
+{
+    if (func != NULL)
+    {
+        func->reset_cb = reset_cb;
+    }
+    return func;
+}
 
 void func_free(void)
 {
