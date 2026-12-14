@@ -132,7 +132,7 @@ devices:
 ## Functions
 
 Functions are the building blocks of CSynth. They can be combined freely,
-including nesting of function in unconventional ways. The tutorial started with
+including nesting of functions in unconventional ways. The tutorial started with
 `play(sine(A4))`, but you can also:
 
 ```c
@@ -145,16 +145,17 @@ Or even:
     play(sine(mul(A4, sine(sine(sine_(1))))));
 ```
 
-Here, there is no distinction between audio and control (AR vs KR). There are a
-few helper functions, like [ar and kr](src/func/op/ops.h) that scale the input
-to respective domains:
+Audio and control signals use the same `func` type. The helpers
+[ar and kr](src/func/op/ops.h) scale the input between ranges. `kr` maps
+[−1, 1] to [0, 1] and `ar` does the reverse. Here `kr_scale` maps the slow
+sine wave to a frequency between 0 and 440 Hz.
 
 ```c
     play(sine(kr_scale(A4, sine_(1))));
 ```
 
-The [sine](src/func/gen/sine.h) function has the `_` suffix to allow the
-argument to be a number instead of a function. Some function take multiple
+The [sine_](src/func/gen/gens.h) shorthand allows the argument to be a
+number instead of a function. Some functions take multiple
 arguments in which case you may want to mix functions and numbers. This is done
 by wrapping the number in `_(..)`, turning it into a function with that value
 (see [const](src/func/gen/const.h)). This is most often the case with functions
@@ -169,15 +170,14 @@ variations of a function, including helpful short-hands. Examples for
 [mul](src/func/op/mul.h):
 
 ```c
-    mul_(.5, sine(A4))
-    mul(_(.5), sine(A4))
-    mul(_(.5), sine(A4), sine(B4))
-    mul_create(3, (func[]){_(.5), sine(A4), sine(B4)})
+    mul_(.5, sine(A4));
+    mul(_(.5), sine(A4));
+    mul(_(.5), sine(A4), sine(B4));
+    mul_create(3, (func[]){_(.5), sine(A4), sine(B4)});
 ```
 
-The latter opens the door to programmatic building of sound. For example, to
-synthesize the sound of a G chord on the guitar using
-[add_create](src/func/op/add.h):
+Once we can pass in an array of functions, we can build a sound with a
+plain old `for` loop. Let's strum a G chord on the guitar.
 
 ```c
     func chord[] = {G2, B2, D3, G3, B3, G4};
@@ -190,10 +190,14 @@ synthesize the sound of a G chord on the guitar using
     play(strum);
 ```
 
-This uses the [Karplus–Strong](src/func/gen/karplus_strong.h) method for string
-synthesis. To create specific sounds like that of strings, it is often necessary
-to go beyond combining existing functions. The easiest way to do this is to use
-[wrap](src/func/util/wrap.h), which takes a C function as input:
+Each pass through the loop creates a string using the
+[Karplus–Strong](src/func/gen/karplus_strong.h) method. We pluck each string
+a tenth of a second after the previous one and mix all six with
+[add_create](src/func/op/add.h). Try leaving out the delay.
+
+What if you'd like to write your own function? The easiest way to get
+started is with [wrap](src/func/util/wrap.h), which passes each sample
+to an ordinary C function. Here we round each sample to the nearest tenth.
 
 ```c
 double phone_filter(double input, void *context)
@@ -207,9 +211,10 @@ int main(void)
 }
 ```
 
-This approach has its limits, and in most cases the best approach is to
-implement a function using [func_create](src/core/func.h). For example, the
-above can also be implemented as:
+With `wrap`, the input has already been sampled for you. If you'd like to
+decide when to sample it, or give each generator its own state, you can use
+[func_create](src/core/func.h). Here's the same filter calling `gen_eval`
+itself.
 
 ```c
 double phone_filter(size_t count, Gen **args, Eval *eval, void *context)
@@ -426,16 +431,19 @@ Functions are organized into categories:
 - [effect](src/func/effect): Complex effects (delay, reverb, etc.)
 - [comp](src/func/comp): Composition tools (seq, pattern, etc.)
 - [control](src/func/control): Manual controls (keyboard, midi, etc.)
+- [bank](src/func/bank): Instruments
+- [util](src/func/util): Utilities (record, wrap, etc.)
 
 Once defined, the function graph can be sampled using `player` or `writer`.
-These handle audio device setup, sample generation, and cleanup. During
-sampling, the function DAG is transformed into a generator tree, allowing
-functions to be reused while maintaining separate state. See
-[gen.h](src/core/gen.h) for details.
+These handle audio device setup, sample generation, and cleanup. When
+sampling starts, CSynth turns the graph into a [generator tree](src/core/gen.h).
+Each use of a function gets its own state. For example, if we use the same
+plucked string twice and delay the second one, we can hear the second
+pluck while the first is still ringing.
 
 The `sampler` orchestrates this process:
 
-1. Creates the generator tree via `gen_create`
+1. Creates a generator tree for each channel via `gen_create`
 2. Generates samples by calling `gen_eval` on the root generator
 3. Quantizes samples to the target format
 4. Maintains `EvalParam` state for pitch, tempo, sustain etc.
@@ -449,12 +457,10 @@ While flexible and composable, this architecture has performance implications
 since even simple compositions can require hundreds of generators. To manage
 this, CSynth uses different evaluation rates:
 
-- `COMPUTE_RATE`: Controls when expensive computations occur
-- `CONTROL_RATE`: Reduces UI overhead
-- `DISPLAY_RATE`: Reduces display update overhead
-
-The sampler's `compute_flag` indicates when expensive computations should run
-based on these rates.
+- `COMPUTE_RATE` sets how often the sampler raises `compute_flag` for
+  expensive calculations like updating filter coefficients.
+- `CONTROL_RATE` and `DISPLAY_RATE` set the time increments available to
+  control and display functions.
 
 ## Dependencies
 
