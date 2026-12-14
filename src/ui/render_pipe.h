@@ -1,7 +1,9 @@
 #ifndef CSYNTH_RENDER_PIPE_H
 #define CSYNTH_RENDER_PIPE_H
 
+#include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 typedef bool (*render_lock)(uint32_t **buffer, size_t *pitch, void *context);
 typedef void (*render_unlock)(void *context);

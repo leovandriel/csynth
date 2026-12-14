@@ -2,6 +2,8 @@
 #define CSYNTH_SCREEN_H
 
 #include <SDL2/SDL.h>
+#include <limits.h>
+#include <pthread.h>
 
 #include "../event/control_queue.h"
 #include "../run/run.h"
@@ -41,16 +43,29 @@ void screen_unlock(void *context_)
 
 csError screen_init(ScreenContext *context)
 {
+    size_t width = context->pipe->width, height = context->pipe->height;
+    if (!width || !height || width > INT_MAX / sizeof(uint32_t) || height > INT_MAX || height > SIZE_MAX / width / sizeof(uint32_t))
+    {
+        return csErrorInvalidArgument;
+    }
     if (SDL_Init(SDL_INIT_VIDEO) < 0)
     {
         return csErrorDisplay;
     }
-    context->buffer = (uint32_t *)malloc_(context->pipe->width * context->pipe->height * sizeof(uint32_t)),
-    context->pitch = context->pipe->width * sizeof(uint32_t),
-    context->window = SDL_CreateWindow("csynth", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, context->pipe->width, context->pipe->height, SDL_WINDOW_SHOWN);
-    context->renderer = SDL_CreateRenderer(context->window, -1, SDL_RENDERER_ACCELERATED);
-    context->texture = SDL_CreateTexture(context->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, context->pipe->width, context->pipe->height);
-    pthread_mutex_init(&context->mutex, NULL);
+    context->pitch = width * sizeof(uint32_t);
+    context->buffer = calloc_(height, context->pitch);
+    context->window = SDL_CreateWindow("csynth", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, (int)width, (int)height, SDL_WINDOW_SHOWN);
+    context->renderer = context->window ? SDL_CreateRenderer(context->window, -1, SDL_RENDERER_ACCELERATED) : NULL;
+    context->texture = context->renderer ? SDL_CreateTexture(context->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, (int)width, (int)height) : NULL;
+    if (!context->buffer || !context->texture || pthread_mutex_init(&context->mutex, NULL))
+    {
+        free_(context->buffer);
+        SDL_DestroyTexture(context->texture);
+        SDL_DestroyRenderer(context->renderer);
+        SDL_DestroyWindow(context->window);
+        SDL_Quit();
+        return csErrorDisplay;
+    }
     render_pipe_set(context->pipe, screen_lock, screen_unlock, context);
     context->start = time_sec();
     return csErrorNone;
@@ -60,13 +75,9 @@ csRun screen_tick(ScreenContext *context)
 {
     double time = time_sec();
 
-    void *lockedPixels;
-    int pitch;
-    if (SDL_LockTexture(context->texture, NULL, &lockedPixels, &pitch) == 0)
-    {
-        memcpy(lockedPixels, context->buffer, context->pipe->height * pitch);
-        SDL_UnlockTexture(context->texture);
-    }
+    pthread_mutex_lock(&context->mutex);
+    SDL_UpdateTexture(context->texture, NULL, context->buffer, (int)context->pitch);
+    pthread_mutex_unlock(&context->mutex);
     SDL_RenderClear(context->renderer);
     SDL_RenderCopy(context->renderer, context->texture, NULL, NULL);
     SDL_RenderPresent(context->renderer);
@@ -91,6 +102,8 @@ csRun screen_tick(ScreenContext *context)
             }
             break;
         }
+        default:
+            break;
         }
     }
 
