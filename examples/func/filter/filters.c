@@ -4,7 +4,7 @@
 
 int main(void)
 {
-    // TODO(leo): Implement
-    func note = hush(sine(C4));
-    return play(note);
+    // Sweep the cutoff through the harmonics of a saw wave.
+    func cutoff = kr_range_(150, 3000, sine_(.25));
+    return play(mul_(.35, lowpass(cutoff, _(.8), saw(C3))));
 }

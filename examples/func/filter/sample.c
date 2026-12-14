@@ -4,8 +4,8 @@
 
 int main(void)
 {
-    // TODO(leo): implement
-    func fun = keyboard(unmute, mul_(.3, saw(C4)));
-    log_info("keyboard keys: %s", KEYBOARD_KEYS);
-    return play(fun);
+    // Pick a random frequency once and hold it until the loop restarts.
+    func frequency = add_(220, mul_(440, sample_create(rand_create())));
+    func note = decay_(.1, sine(frequency));
+    return play(mul_(.4, loop_(.3, note)));
 }

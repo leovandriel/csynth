@@ -4,8 +4,7 @@
 
 int main(void)
 {
-    // TODO(leo): implement
-    func fun = keyboard(unmute, mul_(.3, saw(C4)));
-    log_info("keyboard keys: %s", KEYBOARD_KEYS);
-    return play(fun);
+    // One sample excites the filter. Increase Q to make the ping longer.
+    func ping = lowpass_(1000, 50, impulse_create());
+    return play(mul_(3, loop_(.5, ping)));
 }

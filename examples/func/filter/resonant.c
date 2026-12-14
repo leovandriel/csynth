@@ -4,7 +4,8 @@
 
 int main(void)
 {
-    // TODO(leo): Implement
-    func note = hush(sine(C4));
-    return play(note);
+    // Feed short bursts of noise through a resonant filter.
+    func burst = decay_(.06, white());
+    func ring = resonant_(1200, 4, burst);
+    return play(mul_(.12, loop_(.5, ring)));
 }

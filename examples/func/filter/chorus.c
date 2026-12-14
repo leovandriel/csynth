@@ -4,7 +4,8 @@
 
 int main(void)
 {
-    // TODO(leo): Implement
-    func note = hush(sine(C4));
-    return play(note);
+    // Alternate a dry chord and a gently modulated copy.
+    func chord = avg(saw(D3), saw(A3), saw(E4));
+    func wide = chorus_(sine_(.6), .024, .003, chord);
+    return play(mul_(.4, seq_loop_(2, chord, wide)));
 }

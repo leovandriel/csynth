@@ -4,7 +4,7 @@
 
 int main(void)
 {
-    // TODO(leo): Implement
-    func note = hush(sine(C4));
-    return play(note);
+    // Attack, decay, sustain level, release, total duration.
+    func note = adsr_(.15, .2, .4, .35, 1.2, triangle(A3));
+    return play(mul_(.5, loop_(1.5, note)));
 }
