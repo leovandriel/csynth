@@ -64,6 +64,8 @@ void test_note_ij_to_string(void)
 void test_note_offset_to_string(void)
 {
     char buffer[32];
+    note_index_to_string(-3.0, buffer, sizeof(buffer));
+    assert_string_equal(buffer, "A-1");
     note_index_to_string(57.0, buffer, sizeof(buffer));
     assert_string_equal(buffer, "A4");
     note_index_to_string(69.0, buffer, sizeof(buffer));
