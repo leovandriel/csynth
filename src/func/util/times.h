@@ -5,6 +5,7 @@
 #include "../gen/param.h"
 #include "../op/ops.h"
 #include "./scale.h"
+#include "./swing.h"
 
 Func *timer(EvalParam tick) { return sum(param_create(tick)); }
 
