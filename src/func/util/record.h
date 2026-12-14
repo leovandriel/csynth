@@ -15,8 +15,8 @@ typedef struct
     sample_t buffer[WRITER_BUFFER_SIZE];
     /** @brief Current offset in the buffer. */
     size_t offset;
-    /** @brief Number of samples written to the file. */
-    size_t size;
+    /** @brief Number of audio frames recorded across all channels. */
+    size_t frames;
     /** @brief File handle for output. */
     FILE *file;
     /** @brief Sample rate of the output file. */
@@ -36,9 +36,9 @@ static double record_eval(size_t count, Gen **args, Eval *eval, void *context_)
             fwrite(context->buffer, sizeof(sample_t), context->offset, context->file);
             context->offset = 0;
         }
-        context->size++;
         sum += output;
     }
+    context->frames++;
     return sum;
 }
 
@@ -63,7 +63,7 @@ static void record_free(size_t count, void *context_)
         error_catch(csErrorFileSeek);
     }
     WavHeader header = {0};
-    wav_header_update(&header, (uint32_t)context->size, (uint32_t)count, context->sample_rate);
+    wav_header_update(&header, context->frames, (uint32_t)count, context->sample_rate);
     csError error = wav_header_write_file(&header, context->file);
     if (error != csErrorNone)
     {

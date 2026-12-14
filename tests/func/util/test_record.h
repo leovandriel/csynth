@@ -27,4 +27,24 @@ void test_record(void)
     assert_long_equal(data[2], 3276);
     assert_long_equal(data[3], 4915);
     func_free();
+
+    // Four stereo frames take 16 bytes of 16-bit PCM.
+    char stereo[1024] = {0};
+    file = fmemopen_(stereo, sizeof(stereo), "wb");
+    assert_not_null(file);
+    gen = gen_create(record_create(file, 44100, 2, (Func *[]){const_create(.5), const_create(-.25)}));
+    for (int i = 0; i < 4; i++)
+    {
+        assert_double_equal(gen_eval(gen, NULL), .25);
+    }
+    gen_free(gen);
+    func_free();
+    memcpy(&header, stereo, sizeof(header));
+    assert_long_equal(header.data_size, 16);
+    assert_long_equal(wav_header_parse(&header, &sample_count, &channel_count, &sample_rate), csErrorNone);
+    assert_long_equal(sample_count, 4);
+    assert_long_equal(channel_count, 2);
+    assert_long_equal(sample_rate, 44100);
+    sample_t expected[] = {8192, -4096, 8192, -4096, 8192, -4096, 8192, -4096};
+    assert_long_equal(memcmp(stereo + sizeof(header), expected, sizeof(expected)), 0);
 }
