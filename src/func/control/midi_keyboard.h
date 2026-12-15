@@ -12,6 +12,8 @@
  */
 typedef struct
 {
+    /** @brief Generator assigned to this key for the lifetime of the note. */
+    Gen *voice;
     /** @brief MIDI key number. */
     uint8_t number;
     /** @brief Velocity of the key press. */
@@ -48,19 +50,19 @@ static double midi_keyboard_eval(__U size_t count, __U Gen **args, Eval *eval, v
         MidiKeyboardKey *key = &context->keys[i];
         if (key->reset)
         {
-            gen_reset(args[i]);
+            gen_reset(key->voice);
             key->reset = false;
         }
         if (eval != NULL)
         {
             double restore = eval->params[EvalParamPitchTick];
             eval->params[EvalParamPitchTick] = restore * key->factor;
-            output += gen_eval(args[i], eval) * key->velocity;
+            output += gen_eval(key->voice, eval) * key->velocity;
             eval->params[EvalParamPitchTick] = restore;
         }
         else
         {
-            output += gen_eval(args[i], eval) * key->velocity;
+            output += gen_eval(key->voice, eval) * key->velocity;
         }
     }
     return output;
@@ -79,6 +81,7 @@ static void midi_keyboard_handle_event(ControlEvent *event, void *context_)
         {
             size_t index = context->count < context->capacity ? context->count++ : context->count - 1;
             context->keys[index] = (MidiKeyboardKey){
+                .voice = context->keys[index].voice,
                 .number = event->key.midi.data1,
                 .velocity = (double)event->key.midi.data2 / 64.0,
                 .factor = exp2((double)event->key.midi.data1 / (double)context->semitones),
@@ -92,7 +95,10 @@ static void midi_keyboard_handle_event(ControlEvent *event, void *context_)
             {
                 if (context->keys[i].number == number)
                 {
+                    // Move the held note with its voice and recycle the released one.
+                    MidiKeyboardKey released = context->keys[i];
                     context->keys[i] = context->keys[--context->count];
+                    context->keys[context->count] = released;
                     break;
                 }
             }
@@ -100,13 +106,17 @@ static void midi_keyboard_handle_event(ControlEvent *event, void *context_)
     }
 }
 
-static csError midi_keyboard_init(__U size_t count, __U Gen **args, void *context_)
+static csError midi_keyboard_init(size_t count, Gen **args, void *context_)
 {
     MidiKeyboardContext *context = (MidiKeyboardContext *)context_;
     MidiKeyboardKey *keys = (MidiKeyboardKey *)malloc_(context->capacity * sizeof(MidiKeyboardKey));
     if (keys == NULL)
     {
         return error_type(csErrorMemoryAlloc);
+    }
+    for (size_t i = 0; i < count; i++)
+    {
+        keys[i].voice = args[i];
     }
     context->keys = keys;
     csError error = control_event_add(&context->parent);
@@ -137,6 +147,17 @@ void midi_keyboard_free(__U size_t count, void *context_)
  */
 Func *midi_keyboard_create(int channel, size_t semitones, size_t count, Func **inputs)
 {
+    if (!count || count > SIZE_MAX / sizeof(MidiKeyboardKey) || !inputs || !semitones)
+    {
+        return error_null(csErrorInvalidArgument);
+    }
+    for (size_t i = 0; i < count; i++)
+    {
+        if (!inputs[i])
+        {
+            return error_null(csErrorInvalidArgument);
+        }
+    }
     MidiKeyboardContext initial = {
         .parent = {.handle_event = midi_keyboard_handle_event},
         .channel = channel - 1,
@@ -158,6 +179,10 @@ Func *midi_keyboard_create(int channel, size_t semitones, size_t count, Func **i
  */
 Func *midi_keyboard_count(int channel, size_t semitones, size_t count, Func *input)
 {
+    if (!count || count > SIZE_MAX / sizeof(MidiKeyboardKey) || !input)
+    {
+        return error_null(csErrorInvalidArgument);
+    }
     Func **inputs = (Func **)malloc_(count * sizeof(Func *));
     if (inputs == NULL)
     {
