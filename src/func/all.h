@@ -2,6 +2,7 @@
 #define CSYNTH_ALL_H
 
 #include "./bank/banks.h"
+#include "./bank/piano.h"
 #include "./comp/choose.h"
 #include "./comp/comps.h"
 #include "./comp/cycle.h"

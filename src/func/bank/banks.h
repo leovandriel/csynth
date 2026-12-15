@@ -8,6 +8,7 @@
 #include "../filter/filters.h"
 #include "../gen/gens.h"
 #include "../gen/sine.h"
+#include "./piano.h"
 
 /** @brief Create a kick drum sound.  */
 Func *bdrum(void)
