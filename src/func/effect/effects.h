@@ -6,11 +6,14 @@
 #include "../util/times.h"
 #include "./continuous.h"
 #include "./convolve_direct.h"
+#include "./convolve_hybrid.h"
 #include "./delay.h"
 #include "./loop.h"
 #include "./overtone.h"
 #include "./reverb.h"
 #include "./unison.h"
+
+Func *convolve(size_t length, Func *response, Func *input) { return convolve_hybrid_create(length, 256, response, input); }
 
 Func *convolve_direct(size_t length, Func *response, Func *input) { return convolve_direct_create(length, response, input); }
 
