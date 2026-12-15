@@ -33,5 +33,5 @@ int main(void)
     func dynamic = seq_rel(
         modulate_pitch(), _(10),
         modulate_tempo(), _(10));
-    return play_time(10, dynamic);
+    return play_time(20, dynamic);
 }
