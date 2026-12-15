@@ -17,6 +17,21 @@ bool fourier_is_power_of_two(size_t value)
     return value != 0 && (value & (value - 1)) == 0;
 }
 
+// Smallest power of two at least as large as value, or zero on overflow.
+size_t fourier_next_power_of_two(size_t value)
+{
+    size_t power = 1;
+    while (power < value)
+    {
+        if (power > SIZE_MAX / 2)
+        {
+            return 0;
+        }
+        power *= 2;
+    }
+    return power;
+}
+
 double fourier_value_to_db(double value)
 {
     return 20.0 * log10(value > DBL_MIN ? value : DBL_MIN);
@@ -27,35 +42,53 @@ double fourier_db_to_value(double value)
     return pow(10.0, value / 20.0);
 }
 
+// In-place radix-2 FFT. Even large offline renders need no scratch arrays.
 void fourier_fft(complex double *samples, size_t count, bool inverse)
 {
-    if (count <= 1)
+    if (!fourier_is_power_of_two(count))
     {
         return;
     }
-    size_t half = count / 2;
-    complex double even[half], odd[half];
-    for (size_t i = 0; i < half; i++)
+
+    // Reverse the index bits to put the smallest even/odd pairs together.
+    for (size_t i = 1, j = 0; i < count; i++)
     {
-        even[i] = samples[2 * i];
-        odd[i] = samples[2 * i + 1];
-    }
-    fourier_fft(even, half, inverse);
-    fourier_fft(odd, half, inverse);
-    double sign = inverse ? 1.0 : -1.0;
-    double angle_base = sign * 2.0 * M_PI / (double)count;
-    for (size_t k = 0; k < half; k++)
-    {
-        complex double twiddle = cexp(I * angle_base * (double)k) * odd[k];
-        if (inverse)
+        size_t bit = count / 2;
+        while (j & bit)
         {
-            samples[k] = (even[k] + twiddle) / 2.0;
-            samples[k + half] = (even[k] - twiddle) / 2.0;
+            j ^= bit;
+            bit >>= 1;
         }
-        else
+        j ^= bit;
+        if (i < j)
         {
-            samples[k] = even[k] + twiddle;
-            samples[k + half] = even[k] - twiddle;
+            complex double tmp = samples[i];
+            samples[i] = samples[j];
+            samples[j] = tmp;
+        }
+    }
+
+    // Combine pairs of transforms, doubling their size at each stage.
+    for (size_t half = 1; half < count; half *= 2)
+    {
+        double angle = (inverse ? M_PI : -M_PI) / (double)half;
+        for (size_t k = 0; k < half; k++)
+        {
+            complex double twiddle = cexp(I * angle * (double)k);
+            for (size_t i = k; i < count; i += 2 * half)
+            {
+                complex double even = samples[i];
+                complex double odd = twiddle * samples[i + half];
+                samples[i] = even + odd;
+                samples[i + half] = even - odd;
+            }
+        }
+    }
+    if (inverse)
+    {
+        for (size_t i = 0; i < count; i++)
+        {
+            samples[i] /= (double)count;
         }
     }
 }

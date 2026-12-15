@@ -38,9 +38,24 @@ void test_fourier_fft_both(void)
 
 void test_fourier(void)
 {
+    assert_long_equal(fourier_next_power_of_two(1), 1);
+    assert_long_equal(fourier_next_power_of_two(8), 8);
+    assert_long_equal(fourier_next_power_of_two(9), 16);
+    assert_long_equal(fourier_next_power_of_two(SIZE_MAX), 0);
+
     test_fourier_fft();
     test_fourier_fft_inverse();
     test_fourier_fft_both();
+
+    // A shifted impulse has unit magnitude and a known phase in every bin.
+    complex double impulse[32] = {0};
+    impulse[3] = 1;
+    fourier_fft(impulse, 32, false);
+    for (size_t k = 0; k < 32; k++)
+    {
+        complex double expected = cexp(-2 * M_PI * I * 3 * (double)k / 32);
+        assert_double_range(cabs(impulse[k] - expected), 0, 1e-12);
+    }
 
     double samples[64] = {0};
     double frequency, db;

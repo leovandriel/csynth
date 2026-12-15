@@ -36,7 +36,7 @@ static bool parse_double(const char *text, double *result)
 
 static bool parse_window(const char *text, size_t *window)
 {
-    // fourier_transform and the recursive FFT use about 48 stack bytes per sample.
+    // fourier_transform keeps one complex double per sample on the stack.
     size_t exponent;
     if (!parse_size(text, &exponent) || exponent < 1 || exponent > 16)
     {
