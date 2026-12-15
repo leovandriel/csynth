@@ -24,6 +24,7 @@ void test_convolve_hybrid(void)
     Gen *versions[] = {
         gen_create(convolve_direct(length, response, input)),
         gen_create(convolve(length, response, input)),
+        gen_create(convolve_fft(length, response, input)),
         gen_create(convolve_hybrid_create(length, 64, response, input)),
         gen_create(convolve_hybrid_create(length, 128, response, input)),
         gen_create(convolve_hybrid_create(length, 512, response, input)),

@@ -6,6 +6,7 @@
 #include "../util/times.h"
 #include "./continuous.h"
 #include "./convolve_direct.h"
+#include "./convolve_fft.h"
 #include "./convolve_hybrid.h"
 #include "./delay.h"
 #include "./loop.h"
@@ -16,6 +17,9 @@
 Func *convolve(size_t length, Func *response, Func *input) { return convolve_hybrid_create(length, 256, response, input); }
 
 Func *convolve_direct(size_t length, Func *response, Func *input) { return convolve_direct_create(length, response, input); }
+
+/** @brief Offline only. Reads ahead in whole blocks. See convolve_fft_create. */
+Func *convolve_fft(size_t length, Func *response, Func *input) { return convolve_fft_create(length, fourier_next_power_of_two(length), response, input); }
 
 Func *reverb(Func *interval, Func *decay, Func *input) { return reverb_create(dvd(param(EvalParamSustainTick), interval), decay, input); }
 Func *reverb_(double interval, double decay, Func *input) { return reverb(const_(interval), const_(decay), input); }
