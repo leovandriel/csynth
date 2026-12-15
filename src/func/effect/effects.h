@@ -18,10 +18,10 @@ Func *loop(Func *duration, Func *input) { return loop_create(dvd(param(EvalParam
 Func *loop_(double duration, Func *input) { return loop(const_(duration), input); }
 
 Func *delay(Func *duration, Func *input) { return delay_create(dvd(param(EvalParamTempoTick), duration), input); }
-Func *delay_(double duration, Func *input) { return delay(const_(duration), input); }
+Func *delay_(double duration, Func *input) { return duration == 0 ? input : delay(const_(duration), input); }
 
 Func *skip(Func *duration, Func *input) { return delay(neg(duration), input); }
-Func *skip_(double duration, Func *input) { return skip(const_(duration), input); }
+Func *skip_(double duration, Func *input) { return delay_(-duration, input); }
 
 Func *detune(Func *derange, Func *tune, Func *input) { return pitch(add_(1, mul(derange, tune)), input); }
 Func *detune_(double derange, Func *tune, Func *input) { return detune(const_(derange), tune, input); }

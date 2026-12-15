@@ -15,5 +15,29 @@ void test_effects(void)
         assert_double_equal(gen_eval(gen, &eval), expected[i]);
     }
     gen_free(gen);
+
+    // The first audible sample is the one at the requested offset.
+    gen = gen_create(skip_(.25, timer(EvalParamTempoTick)));
+    assert_double_equal(gen_eval(gen, &eval), .25);
+    assert_double_equal(gen_eval(gen, &eval), .375);
+    gen_reset(gen);
+    assert_double_equal(gen_eval(gen, &eval), .25);
+    gen_free(gen);
+
+    gen = gen_create(delay_(-.2, timer(EvalParamTempoTick)));
+    assert_double_equal(gen_eval(gen, &eval), .25);
+    gen_free(gen);
+
+    gen = gen_create(skip_(0, impulse_create()));
+    assert_double_equal(gen_eval(gen, &eval), 1);
+    gen_free(gen);
+
+    // Starting between coefficient updates must still advance the oscillator.
+    eval.compute_flag = false;
+    eval.params[EvalParamPitchTick] = .125;
+    gen = gen_create(skip_(.25, sine_(1)));
+    assert_double_equal(gen_eval(gen, &eval), 1);
+    assert(!eval.compute_flag);
+    gen_free(gen);
     func_free();
 }
