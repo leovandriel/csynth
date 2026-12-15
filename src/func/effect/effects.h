@@ -5,11 +5,14 @@
 #include "../gen/gens.h"
 #include "../util/times.h"
 #include "./continuous.h"
+#include "./convolve_direct.h"
 #include "./delay.h"
 #include "./loop.h"
 #include "./overtone.h"
 #include "./reverb.h"
 #include "./unison.h"
+
+Func *convolve_direct(size_t length, Func *response, Func *input) { return convolve_direct_create(length, response, input); }
 
 Func *reverb(Func *interval, Func *decay, Func *input) { return reverb_create(dvd(param(EvalParamSustainTick), interval), decay, input); }
 Func *reverb_(double interval, double decay, Func *input) { return reverb(const_(interval), const_(decay), input); }

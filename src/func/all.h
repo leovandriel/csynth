@@ -24,6 +24,7 @@
 #include "./control/track.h"
 #include "./control/trigger.h"
 #include "./effect/continuous.h"
+#include "./effect/convolve_direct.h"
 #include "./effect/delay.h"
 #include "./effect/effects.h"
 #include "./effect/loop.h"
