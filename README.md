@@ -515,6 +515,8 @@ Available utilities for development:
 
 Before submitting a PR, please run `./utils/format.c` and `./utils/test.c`.
 
+See also the [design principles](DESIGN.md).
+
 ## FAQ
 
 _Why C?_
