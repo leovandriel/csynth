@@ -110,22 +110,17 @@ static csError buffer_resize_up(Buffer *buffer, size_t size, size_t *index)
 
 static void buffer_resize_down(Buffer *buffer, size_t size, size_t *index)
 {
-    if (*index < size)
+    // Keep the last 'size' samples immediately before the write cursor.
+    size_t next = *index % size;
+    size_t tail = size - next;
+    size_t end = *index < size ? buffer->size : *index - next;
+    double *samples = buffer->samples;
+    if (*index >= size)
     {
-        size_t diff = size - *index;
-        size_t from = buffer->size - diff;
-        memmove(buffer->samples + *index, buffer->samples + from, diff * sizeof(double));
+        memmove(samples, samples + end, next * sizeof(double));
     }
-    else if (*index > size)
-    {
-        size_t diff = *index - size;
-        memmove(buffer->samples, buffer->samples + size, diff * sizeof(double));
-        *index -= size;
-    }
-    else
-    {
-        *index = 0;
-    }
+    memmove(samples + next, samples + end - tail, tail * sizeof(double));
+    *index = next;
     buffer->size = size;
 }
 

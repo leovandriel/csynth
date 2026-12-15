@@ -79,26 +79,27 @@ static void test_up(void)
 
 static void test_down(void)
 {
-    for (size_t i = 0; i < 4; i++)
+    // The cursor points to the oldest sample. Keep the newest samples in order.
+    const size_t original = 10;
+    for (size_t size = 1; size < original; size++)
     {
-        Buffer buffer = {.filler = fill_inc};
-        size_t index = 0;
-        assert_long_equal(buffer_resize(&buffer, 4, &index), csErrorNone);
-        assert_long_equal(index, 0);
-        buffer.samples[0] = 101;
-        buffer.samples[1] = 102;
-        buffer.samples[2] = 103;
-        buffer.samples[3] = 104;
-        index = i;
-        assert_long_equal(buffer_resize(&buffer, 2, &index), csErrorNone);
-        assert_long_equal(index, i % 2);
-        assert_not_null(buffer.samples);
-        assert_long_equal(buffer.size, 2);
-        assert_long_equal(buffer.capacity, 4);
-        double samples[] = {103, 101, 101, 103, 104, 104, 102, 102};
-        assert_long_equal(buffer.samples[0], samples[i]);
-        assert_long_equal(buffer.samples[1], samples[i + 4]);
-        buffer_free(&buffer);
+        for (size_t cursor = 0; cursor < original; cursor++)
+        {
+            Buffer buffer = {.filler = fill_inc};
+            size_t index = 0;
+            assert_long_equal(buffer_resize(&buffer, original, &index), csErrorNone);
+            index = cursor;
+            assert_long_equal(buffer_resize(&buffer, size, &index), csErrorNone);
+            assert_long_equal(index, cursor % size);
+            assert_long_equal(buffer.size, size);
+            assert_long_equal(buffer.capacity, original);
+            for (size_t i = 0; i < size; i++)
+            {
+                size_t source = (cursor + original - size + i) % original;
+                assert_double_equal(buffer.samples[(index + i) % size], source);
+            }
+            buffer_free(&buffer);
+        }
     }
 }
 
