@@ -1,5 +1,5 @@
-#ifndef CSYNTH_OVERTONE_H
-#define CSYNTH_OVERTONE_H
+#ifndef CSYNTH_OCTAVES_H
+#define CSYNTH_OCTAVES_H
 
 #include "../../core/func.h"
 #include "../../core/gen.h"
@@ -17,7 +17,7 @@
  * @param input Input function.
  * @return Func* Stacked voices.
  */
-Func *overtone_create(int range, Func *gain, Func *input)
+Func *octaves_create(int range, Func *gain, Func *input)
 {
     size_t count = abs(range);
     if (count == 1)
@@ -43,4 +43,4 @@ Func *overtone_create(int range, Func *gain, Func *input)
     return output;
 }
 
-#endif // CSYNTH_OVERTONE_H
+#endif // CSYNTH_OCTAVES_H

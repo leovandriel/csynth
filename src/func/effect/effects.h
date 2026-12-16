@@ -10,7 +10,7 @@
 #include "./convolve_hybrid.h"
 #include "./delay.h"
 #include "./loop.h"
-#include "./overtone.h"
+#include "./octaves.h"
 #include "./reverb.h"
 #include "./unison.h"
 
@@ -39,8 +39,8 @@ Func *detune_(double derange, Func *tune, Func *input) { return detune(const_(de
 Func *unison(size_t count, Func *derange, Func *input) { return unison_create(count, detune(derange, sample_create(rand_create()), input)); }
 Func *unison_(size_t count, double derange, Func *input) { return unison(count, const_(derange), input); }
 
-Func *overtone(int range, Func *gain, Func *input) { return overtone_create(range, gain, input); }
-Func *overtone_(int range, double gain, Func *input) { return overtone(range, const_(gain), input); }
+Func *octaves(int range, Func *gain, Func *input) { return octaves_create(range, gain, input); }
+Func *octaves_(int range, double gain, Func *input) { return octaves(range, const_(gain), input); }
 
 Func *continuous(Func *input) { return continuous_create(input); }
 

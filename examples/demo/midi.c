@@ -14,14 +14,14 @@ int main(void)
     // func_print(lpf_knob);
     func hpf_knob = gauge("hpf", knob_ex_(1, 71, 1, 20000));
     func distortion_knob = gauge("distort", knob_(1, 72, 0, 2));
-    func overtone_knob = gauge("overtone", knob_(1, 73, -10, 0));
+    func octaves_knob = gauge("octaves", knob_(1, 73, -10, 0));
     func detune_knob = gauge("detune", knob_ex_(1, 74, .001, 1.0));
     func reverb_time = gauge("rev-time", knob_(1, 75, 0, .5));
     func reverb_decay = gauge("rev-decay", knob_ex_(1, 76, .01, .99));
     func post_gain = gauge("gain", knob_(1, 77, 1, 10));
     func note = saw(C0);
     note = unison(5, detune_knob, note);
-    note = overtone(-4, overtone_knob, note);
+    note = octaves(-4, octaves_knob, note);
     func synth = midi_keyboard_shift_(1, PITCH_SHIFT_SEMITONES, note);
     synth = bend_(1, 1.06, synth);
     synth = distortion(distortion_knob, synth);

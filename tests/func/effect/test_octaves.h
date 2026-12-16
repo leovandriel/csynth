@@ -1,11 +1,11 @@
-#include "../../../src/func/effect/overtone.h"
+#include "../../../src/func/effect/octaves.h"
 #include "../../../src/func/gen/param.h"
 #include "../../util/test.h"
 
 // With a pitch tick of 1, each voice contributes its pitch ratio times its gain.
 static double octave_sum(int range, double gain)
 {
-    Gen *gen = gen_create(overtone_create(range, _(gain), param(EvalParamPitchTick)));
+    Gen *gen = gen_create(octaves_create(range, _(gain), param(EvalParamPitchTick)));
     Eval eval = {.compute_flag = true};
     eval.params[EvalParamPitchTick] = 1;
     double output = gen_eval(gen, &eval);
@@ -14,7 +14,7 @@ static double octave_sum(int range, double gain)
     return output;
 }
 
-void test_overtone(void)
+void test_octaves(void)
 {
     assert_double_equal(octave_sum(1, -2), 1);
     assert_double_equal(octave_sum(-1, -2), 1);
