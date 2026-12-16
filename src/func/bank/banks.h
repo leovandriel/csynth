@@ -9,6 +9,7 @@
 #include "../gen/gens.h"
 #include "../gen/sine.h"
 #include "./piano.h"
+#include "./strings/pluck.h"
 
 /** @brief Create a kick drum sound.  */
 Func *bdrum(void)
