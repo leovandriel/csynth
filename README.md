@@ -7,19 +7,19 @@ _A simple synth in C._
 ## Usage
 
 To get started, check out the [examples](examples) folder. Each C file is
-executable, e.g. to run `beep.c`:
+executable. Try running `beep.c` from the repository root.
 
 ```shell
 ./examples/demo/beep.c
 ```
 
-This requires GCC (or clang) and [PortAudio](https://www.portaudio.com/)
-binaries to be installed. You can also use CSynth without PortAudio by replacing
-`play(..)` with `write_mono(..)`, which writes to a WAV file:
+This requires GCC (or Clang) and [PortAudio](https://www.portaudio.com/).
+You can also use CSynth without PortAudio by replacing [play.h](src/run/play.h)
+with [writer.h](src/io/writer.h) and `play(..)` with `write_mono(..)`.
+The following example writes to `output/beep.wav`.
 
 ```shell
 ./examples/demo/beep_wav.c
-play output/beep.wav
 ```
 
 Next, emulate a basic keyboard using the keys `z s x d c v …`.
@@ -52,7 +52,9 @@ int main(void)
 }
 ```
 
-Now run with (CTRL+C to stop):
+Save this as `song.c` in the repository root and run
+`gcc song.c -o bin/song -lm -lportaudio && ./bin/song` (Ctrl+C to stop).
+Or run the included example.
 
 ```shell
 ./examples/tutorial.c
@@ -62,7 +64,8 @@ Taking a closer look, there are three pieces here: the `A4` constant represents
 440 Hz, `sine` generates a sine wave at that frequency, and `play` samples the
 sine function to your speakers.
 
-To turn the continuous tone into a 0.3 second note, add a rectangular envelope:
+To turn the continuous tone into a 0.3 second note, replace the body of
+`main` with the following code to add a rectangular envelope.
 
 ```c
     func tone = sine(A4);
@@ -71,11 +74,12 @@ To turn the continuous tone into a 0.3 second note, add a rectangular envelope:
 ```
 
 This adds `rect`, which multiplies `tone` by 1 during the interval [0, 0.3] and
-0 elsewhere, resulting in a 0.3 second A4 note. We also use `func`, which
-indicates a function variable `tone`, allowing us split things across two lines.
+0 elsewhere, resulting in a 0.3 second A4 note. We also use `func` to declare
+the variables `tone` and `note`, allowing us to split things across two lines.
 
-Notice the underscore `_`. By default, all functions take other functions as
-arguments. By appending `_` to the name, you can pass in a number instead.
+Notice the underscore `_`. Many functions have a shorthand ending in `_` that
+lets you pass in numbers instead of functions. For example, `rect_(0, .3, tone)`
+is short for `rect(_(0), _(.3), tone)`.
 
 Next, place the note in a 1.5 second loop:
 
@@ -103,7 +107,7 @@ Or, to make it more compact:
 ```
 
 This should sound like
-[tutorial.mp3](https://github.com/leovandriel/csynth/raw/main/examples/tutorial.mp3).
+[tutorial.mp3](examples/tutorial.mp3).
 
 To see more of what you can do with CSynth, take a look in
 [examples/demo](examples/demo). To learn more about available functions, take a
