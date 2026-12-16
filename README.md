@@ -1,8 +1,10 @@
-<img src="logo.jpg" width="25%" height="25%" align="right" alt="CSynth logo">
-
-# CSynth
+# CSynth <img src="logo.jpg" width="25%" align="right" alt="">
 
 _A simple synth in C._
+
+CSynth is a collection of functions for making music in C. The idea is to
+write music much like you'd write a script, model sounds with math, and
+leave musical structure entirely up to you.<br clear="right">
 
 ## Usage
 
