@@ -8,8 +8,27 @@
 #include "../filter/filters.h"
 #include "../gen/gens.h"
 #include "../gen/sine.h"
+#include "./bass/fingerstyle.h"
 #include "./piano.h"
 #include "./strings/pluck.h"
+
+/** @brief Play a finger-plucked bass with variable touch and plucking position. */
+Func *bass_fingerstyle_at(Func *frequency, Func *touch, Func *position)
+{
+    return fingerstyle_create(frequency, touch, position);
+}
+
+/** @brief Play with a fixed touch and plucking position. */
+Func *bass_fingerstyle_at_(Func *frequency, double touch, double position)
+{
+    return bass_fingerstyle_at(frequency, _(touch), _(position));
+}
+
+/** @brief Play a mellow note about a third of the way from the bridge. */
+Func *bass_fingerstyle(Func *frequency)
+{
+    return bass_fingerstyle_at_(frequency, .7, .34);
+}
 
 /** @brief Create a kick drum sound.  */
 Func *bdrum(void)

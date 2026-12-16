@@ -2,6 +2,7 @@
 #define CSYNTH_ALL_H
 
 #include "./bank/banks.h"
+#include "./bank/bass/fingerstyle.h"
 #include "./bank/piano.h"
 #include "./bank/strings/pluck.h"
 #include "./comp/choose.h"
