@@ -10,16 +10,20 @@
 #include "../util/scale.h"
 
 /**
- * @brief Create a function that generates overtones.
+ * @brief Stack copies of the input one octave apart.
  *
- * @param range Number of octaves to generate overtones.
- * @param gain Gain of each overtone.
+ * @param range Number of voices including the input. Negative stacks down.
+ * @param gain Log gain of the last voice. The first voice has unit gain.
  * @param input Input function.
- * @return Func* Overtone function.
+ * @return Func* Stacked voices.
  */
 Func *overtone_create(int range, Func *gain, Func *input)
 {
     size_t count = abs(range);
+    if (count == 1)
+    {
+        return input;
+    }
     Func **array = (Func **)malloc_(count * sizeof(Func *));
     if (array == NULL)
     {
