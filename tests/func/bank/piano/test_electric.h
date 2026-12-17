@@ -1,13 +1,12 @@
-#include "../../../src/func/bank/piano.h"
-#include "../../../src/io/sampler.h"
-#include "../../util/test.h"
+#include "../../../../src/func/bank/piano/electric.h"
+#include "../../../../src/io/sampler.h"
+#include "../../../util/test.h"
 
-void test_piano(void)
+void test_electric(void)
 {
     Func *pitch = _(330);
-    Func *notes[] = {piano_electric_touch_(pitch, .4), piano_electric(pitch),
-                     piano_electric_touch_(pitch, 1), piano_electric_touch_(pitch, 0),
-                     piano_electric_touch(pitch, _(.4)), piano_electric_touch_(pitch, .7)};
+    Func *notes[] = {electric_create(pitch, _(.4)), electric_create(pitch, _(.7)),
+                     electric_create(pitch, _(1)), electric_create(pitch, _(0))};
     Sampler *sampler = sampler_create(44100, ARRAY_ARGS(notes));
     assert_not_null(sampler);
     double energy[3] = {0}, change[3] = {0};
@@ -16,8 +15,6 @@ void test_piano(void)
     {
         sampler_sample(sampler, 1, frame);
         assert_long_equal(frame[3], 0);
-        assert_long_equal(frame[0], frame[4]);
-        assert_long_equal(frame[1], frame[5]);
         for (size_t j = 0; j < 3; j++)
         {
             double delta = frame[j] - last[j];

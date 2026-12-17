@@ -32,7 +32,7 @@ static void conventions_free(void)
 // Aggregate headers expose shorthand functions with many different names.
 static int requires_prefix(const char *path, const char *name)
 {
-    const char *exceptions[] = {"notes", "envelopes", "time", "biquad", "times", "func_tools"};
+    const char *exceptions[] = {"notes", "envelopes", "time", "biquad", "times", "func_tools", "percussion"};
     for (size_t i = 0; i < sizeof(exceptions) / sizeof(*exceptions); i++)
     {
         if (!strcmp(name, exceptions[i]))

@@ -1,4 +1,4 @@
-#include "../../../../src/func/bank/banks.h"
+#include "../../../../src/func/bank/bass/bass.h"
 #include "../../../../src/io/sampler.h"
 #include "../../../util/test.h"
 

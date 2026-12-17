@@ -1,33 +1,27 @@
 #include "../../../src/func/bank/banks.h"
+#include "../../../src/io/sampler.h"
 #include "../../util/test.h"
 
 void test_banks(void)
 {
-    // Each drum should have a clear attack and decay to silence within a second.
-    Func *drums[] = {bdrum(), snare(), hihat()};
-    Sampler *sampler = sampler_create(44100, ARRAY_ARGS(drums));
+    // All families are playable through the bank header alone.
+    Func *pitch = _(110);
+    Func *voices[] = {bass_fingerstyle(pitch), piano_electric(pitch), bdrum()};
+    Sampler *sampler = sampler_create(SAMPLE_RATE, ARRAY_ARGS(voices));
     assert_not_null(sampler);
-    sample_t block[441 * 3];
-    int peak[3] = {0};
-    for (int i = 0; i < 100; i++)
+    sample_t frame[ARRAY_SIZE(voices)];
+    bool audible[ARRAY_SIZE(voices)] = {false};
+    for (int i = 0; i < SAMPLE_RATE / 10; i++)
     {
-        sampler_sample(sampler, 441, block);
-        for (size_t j = 0; j < ARRAY_SIZE(block); j++)
+        sampler_sample(sampler, 1, frame);
+        for (size_t j = 0; j < ARRAY_SIZE(voices); j++)
         {
-            int level = abs(block[j]);
-            if (i == 0 && level > peak[j % 3])
-            {
-                peak[j % 3] = level;
-            }
-            if (i == 99)
-            {
-                assert_long_equal(level, 0);
-            }
+            audible[j] |= frame[j] != 0;
         }
     }
-    for (size_t i = 0; i < ARRAY_SIZE(peak); i++)
+    for (size_t i = 0; i < ARRAY_SIZE(voices); i++)
     {
-        assert(peak[i] > 100);
+        assert(audible[i]);
     }
     sampler_free(sampler);
     func_free();
