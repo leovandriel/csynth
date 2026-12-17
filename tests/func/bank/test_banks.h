@@ -6,7 +6,7 @@ void test_banks(void)
 {
     // All families are playable through the bank header alone.
     Func *pitch = _(110);
-    Func *voices[] = {bass_fingerstyle(pitch), piano_electric(pitch), bdrum()};
+    Func *voices[] = {bass_sub(pitch), piano_electric(pitch), bdrum()};
     Sampler *sampler = sampler_create(SAMPLE_RATE, ARRAY_ARGS(voices));
     assert_not_null(sampler);
     sample_t frame[ARRAY_SIZE(voices)];

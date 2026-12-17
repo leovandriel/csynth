@@ -26,10 +26,7 @@ Func *fingerstyle_create(Func *frequency, Func *touch, Func *position)
         tone = add(tone, mul(level, decay_(1.25 / n, harmonic)));
     }
 
-    // Keep just the first few vibrations of a noisy string for the attack.
-    Func *string = bandpass_(1050, .8, karplus_strong_(frequency, .1));
-    Func *pluck = mul(_(.65), touch, decay_(.045, string));
-    return mul(touch, smooth_(0, .003, distortion_(.32, add(tone, pluck))));
+    return mul(touch, smooth_(0, .003, distortion_(.32, tone)));
 }
 
 #endif // CSYNTH_FINGERSTYLE_H
