@@ -5,6 +5,7 @@
 
 #include "../../core/func.h"
 #include "../../core/gen.h"
+#include "../../util/math.h"
 
 /** @see dump_create */
 typedef struct
@@ -25,6 +26,8 @@ typedef struct
     size_t count;
     /** @brief Number of samples to skip. */
     size_t step;
+    /** @brief Optional interval in wall seconds. */
+    double interval;
     /** @brief Current index. */
     size_t index;
 } DumpContext;
@@ -32,6 +35,11 @@ typedef struct
 static double dump_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
 {
     DumpContext *context = (DumpContext *)context_;
+    if (!context->index && context->interval > 0 && eval)
+    {
+        size_t step = math_period_samples(eval->wall_tick / context->interval);
+        context->step = step ? step : 1;
+    }
     double input = gen_eval(args[0], eval);
     int dir_up = context->index > 0 && context->output < input;
     int dir_down = context->index > 0 && context->output > input;
@@ -66,7 +74,7 @@ static double dump_eval(__U size_t count, Gen **args, Eval *eval, void *context_
         }
         context->max = (long)context->index;
     }
-    if (context->index < context->count * context->step && context->index % context->step == 0)
+    if (context->step && context->index % context->step == 0 && context->index / context->step < context->count)
     {
         const char *pass = at_zero ? "zero" : (at_min ? "min" : (at_max ? "max" : ""));
         char buffer[100];
@@ -80,15 +88,7 @@ static double dump_eval(__U size_t count, Gen **args, Eval *eval, void *context_
     return input;
 }
 
-/**
- * @brief Create a function that logs the samples plus some metrics.
- *
- * @param count Number of samples to log.
- * @param step Number of samples to skip.
- * @param input Input signal.
- * @return Func* Dump function.
- */
-Func *dump_create(size_t count, size_t step, Func *input)
+static Func *dump_interval(size_t count, size_t step, double interval, Func *input)
 {
     DumpContext initial = {
         .min = -1,
@@ -97,8 +97,15 @@ Func *dump_create(size_t count, size_t step, Func *input)
         .zero1 = -1,
         .count = count,
         .step = step,
+        .interval = interval,
     };
     return func_create(NULL, dump_eval, NULL, NULL, sizeof(DumpContext), &initial, FuncFlagNone, input);
 }
+
+/** Log count samples spaced step frames apart. */
+Func *dump_create(size_t count, size_t step, Func *input) { return dump_interval(count, step, 0, input); }
+
+/** Log count samples spaced interval seconds apart. */
+Func *dump_seconds(size_t count, double interval, Func *input) { return dump_interval(count, 0, interval, input); }
 
 #endif // CSYNTH_DUMP_H

@@ -21,6 +21,22 @@ Func *convolve_direct(size_t length, Func *response, Func *input) { return convo
 /** @brief Offline only. Reads ahead in whole blocks. See convolve_fft_create. */
 Func *convolve_fft(size_t length, Func *response, Func *input) { return convolve_fft_create(length, fourier_next_power_of_two(length), response, input); }
 
+static Func *convolve_duration_tick(double duration)
+{
+    return duration > 0 && isfinite(duration) ? dvd_(param(EvalParamPitchTick), duration) : NULL;
+}
+
+/**
+ * Capture a duration in pitch time. Sample the pitch tick on the first
+ * evaluation and again after each reset. Later modulation still reaches
+ * the response and input, but leaves the capture length unchanged.
+ * A tick that yields no usable frames gives silence until the next reset.
+ */
+Func *convolve_seconds(double duration, Func *response, Func *input) { return convolve_hybrid_tick_create(convolve_duration_tick(duration), 256, response, input); }
+Func *convolve_direct_seconds(double duration, Func *response, Func *input) { return convolve_direct_tick_create(convolve_duration_tick(duration), response, input); }
+/** @brief Offline only. Reads ahead in whole blocks. See convolve_fft_create. */
+Func *convolve_fft_seconds(double duration, Func *response, Func *input) { return convolve_fft_tick_create(convolve_duration_tick(duration), response, input); }
+
 Func *reverb(Func *interval, Func *decay, Func *input) { return reverb_create(dvd(param(EvalParamSustainTick), interval), decay, input); }
 Func *reverb_(double interval, double decay, Func *input) { return reverb(const_(interval), const_(decay), input); }
 

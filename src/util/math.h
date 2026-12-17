@@ -2,10 +2,22 @@
 #define CSYNTH_MATH_H
 
 #include <complex.h>
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 
 #define PI 3.14159265358979323846264338327950288
+
+/** Nearest whole number of samples in one period, or zero for an unusable tick. */
+size_t math_period_samples(double tick)
+{
+    if (!(tick > 0))
+    {
+        return 0;
+    }
+    double samples = round(1.0 / tick);
+    return samples < (double)SIZE_MAX ? (size_t)samples : 0;
+}
 
 double math_sqrt_0to1(double base)
 {

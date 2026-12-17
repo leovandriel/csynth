@@ -3,6 +3,7 @@
 
 #include "../../core/func.h"
 #include "../../core/gen.h"
+#include "../../util/math.h"
 
 typedef struct
 {
@@ -12,6 +13,7 @@ typedef struct
 
 typedef struct
 {
+    bool started;
     size_t remaining;
     size_t capacity;
     size_t cursor;
@@ -25,6 +27,7 @@ static void convolve_direct_free(__U size_t count, void *context_)
     ConvolveDirectContext *context = context_;
     free_(context->history);
     free_(context->taps);
+    *context = (ConvolveDirectContext){0};
 }
 
 static csError convolve_direct_alloc(ConvolveDirectContext *context, size_t taps)
@@ -82,6 +85,46 @@ Func *convolve_direct_create(size_t length, Func *response, Func *input)
     }
     ConvolveDirectContext initial = {.remaining = length, .capacity = length};
     return func_create(convolve_direct_init, convolve_direct_eval, convolve_direct_free, NULL, sizeof(initial), &initial, FuncFlagNone, response, input);
+}
+
+static void convolve_direct_reset(void *context_, __U const void *initial)
+{
+    ConvolveDirectContext *context = context_;
+    context->started = false;
+    context->count = 0;
+    context->cursor = 0;
+}
+
+static double convolve_direct_tick_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+{
+    ConvolveDirectContext *context = context_;
+    if (!context->started)
+    {
+        size_t length = math_period_samples(gen_eval(args[0], eval));
+        if (length != context->capacity)
+        {
+            convolve_direct_free(0, context);
+            if (length && length <= SIZE_MAX / sizeof(ConvolveDirectTap))
+            {
+                context->capacity = length;
+                convolve_direct_alloc(context, length);
+            }
+        }
+        context->remaining = context->capacity;
+        context->started = true;
+    }
+    return context->capacity ? convolve_direct_eval(2, args + 1, eval, context) : 0;
+}
+
+/** Sample tick (periods per sample) once per reset to size the response. */
+Func *convolve_direct_tick_create(Func *tick, Func *response, Func *input)
+{
+    if (!tick || !response || !input)
+    {
+        return error_null(csErrorInvalidArgument);
+    }
+    Func *func = func_create(NULL, convolve_direct_tick_eval, convolve_direct_free, NULL, sizeof(ConvolveDirectContext), NULL, FuncFlagNone, tick, response, input);
+    return func_with_reset(func, convolve_direct_reset);
 }
 
 #endif // CSYNTH_CONVOLVE_DIRECT_H

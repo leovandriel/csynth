@@ -9,6 +9,7 @@ typedef struct
     size_t length;
     size_t block_size;
     size_t cursor;
+    bool started;
     bool ready;
     complex double *response;
     complex double *samples;
@@ -21,6 +22,7 @@ static void convolve_fft_free(__U size_t count, void *context_)
     free_(context->response);
     free_(context->samples);
     free_(context->tail);
+    *context = (ConvolveFftContext){0};
 }
 
 static csError convolve_fft_init(__U size_t count, __U Gen **args, void *context_)
@@ -113,6 +115,47 @@ Func *convolve_fft_create(size_t length, size_t block_size, Func *response, Func
     }
     ConvolveFftContext initial = {.length = length, .block_size = block_size};
     return func_create(convolve_fft_init, convolve_fft_eval, convolve_fft_free, NULL, sizeof(initial), &initial, FuncFlagNone, response, input);
+}
+
+static void convolve_fft_reset(void *context_, __U const void *initial)
+{
+    ConvolveFftContext *context = context_;
+    context->started = false;
+    context->ready = false;
+    context->cursor = 0;
+}
+
+static double convolve_fft_tick_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+{
+    ConvolveFftContext *context = context_;
+    if (!context->started)
+    {
+        size_t length = math_period_samples(gen_eval(args[0], eval));
+        size_t block = length ? fourier_next_power_of_two(length) : 0;
+        if (block != context->block_size)
+        {
+            convolve_fft_free(0, context);
+            if (block && block <= SIZE_MAX / sizeof(complex double) / 2)
+            {
+                context->block_size = block;
+                convolve_fft_init(0, NULL, context);
+            }
+        }
+        context->length = length;
+        context->started = true;
+    }
+    return context->block_size ? convolve_fft_eval(2, args + 1, eval, context) : 0;
+}
+
+/** Offline only. The first tick determines both capture length and FFT lookahead. */
+Func *convolve_fft_tick_create(Func *tick, Func *response, Func *input)
+{
+    if (!tick || !response || !input)
+    {
+        return error_null(csErrorInvalidArgument);
+    }
+    Func *func = func_create(NULL, convolve_fft_tick_eval, convolve_fft_free, NULL, sizeof(ConvolveFftContext), NULL, FuncFlagNone, tick, response, input);
+    return func_with_reset(func, convolve_fft_reset);
 }
 
 #endif // CSYNTH_CONVOLVE_FFT_H

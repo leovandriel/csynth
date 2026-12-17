@@ -2,8 +2,52 @@
 #include "../../../src/func/gen/impulse.h"
 #include "../../util/test.h"
 
+static void test_convolve_duration(void)
+{
+    // An impulse reproduces exactly the captured part of the response.
+    Func *response = const_(1);
+    Func *input = impulse_create();
+    Func *effects[] = {
+        convolve_direct_seconds(.01, response, input),
+        convolve_seconds(.01, response, input),
+        convolve_fft_seconds(.01, response, input),
+    };
+    size_t rates[] = {44100, 48000};
+    for (size_t r = 0; r < ARRAY_SIZE(rates); r++)
+    {
+        Sampler *sampler = sampler_create(rates[r], ARRAY_ARGS(effects));
+        assert_not_null(sampler);
+        // Reuse, grow and shrink the buffers. A stopped clock recovers on reset.
+        double speeds[] = {1, 1.5, .5, 2, 0, 1};
+        for (size_t n = 0; n < ARRAY_SIZE(speeds); n++)
+        {
+            double speed = speeds[n];
+            size_t length = speed ? (size_t)round(.01 * (double)rates[r] / speed) : 0;
+            for (size_t k = 0; k < ARRAY_SIZE(effects); k++)
+            {
+                Gen *gen = sampler->channels[k];
+                gen_reset(gen);
+                for (size_t i = 0; i < length + 2; i++)
+                {
+                    // A pitch change after the first sample must leave the window alone.
+                    sampler->eval.params[EvalParamPitchTick] = (i ? 3 : speed) * sampler->eval.wall_tick;
+                    double expected = i < length ? 1 : 0;
+                    assert_double_range(gen_eval(gen, &sampler->eval), expected - 1e-10, expected + 1e-10);
+                }
+            }
+        }
+        sampler_free(sampler);
+    }
+    logger_set_level(LoggerLevelMute);
+    assert_null(convolve_seconds(0, response, input));
+    assert_null(convolve_direct_seconds(-1, response, input));
+    assert_null(convolve_fft_seconds(NAN, response, input));
+    func_free();
+}
+
 void test_effects(void)
 {
+    test_convolve_duration();
     // A delayed impulse followed by echoes every two samples.
     Eval eval = {.compute_flag = true};
     eval.params[EvalParamTempoTick] = .125;

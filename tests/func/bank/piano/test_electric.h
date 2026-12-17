@@ -2,16 +2,16 @@
 #include "../../../../src/io/sampler.h"
 #include "../../../util/test.h"
 
-void test_electric(void)
+static void test_electric_rate(int rate)
 {
     Func *pitch = _(330);
     Func *notes[] = {electric_create(pitch, _(.4)), electric_create(pitch, _(.7)),
                      electric_create(pitch, _(1)), electric_create(pitch, _(0))};
-    Sampler *sampler = sampler_create(44100, ARRAY_ARGS(notes));
+    Sampler *sampler = sampler_create(rate, ARRAY_ARGS(notes));
     assert_not_null(sampler);
     double energy[3] = {0}, change[3] = {0};
     sample_t frame[ARRAY_SIZE(notes)], last[3] = {0};
-    for (int i = 0; i < 4410; i++)
+    for (int i = 0; i < rate / 10; i++)
     {
         sampler_sample(sampler, 1, frame);
         assert_long_equal(frame[3], 0);
@@ -28,4 +28,9 @@ void test_electric(void)
     assert(change[2] / energy[2] > change[0] / energy[0]);
     sampler_free(sampler);
     func_free();
+}
+
+void test_electric(void)
+{
+    test_sample_rates(test_electric_rate);
 }

@@ -23,36 +23,60 @@ typedef struct
     size_t sample_rate;
 } RecordContext;
 
+static csError record_header(RecordContext *context, size_t count)
+{
+    WavHeader header = {0};
+    csError error = wav_header_update(&header, context->frames, count, context->sample_rate);
+    return error ? error : wav_header_write_file(&header, context->file);
+}
+
+static csError record_init(size_t count, __U Gen **args, void *context_)
+{
+    RecordContext *context = context_;
+    return context->sample_rate ? record_header(context, count) : csErrorNone;
+}
+
 static double record_eval(size_t count, Gen **args, Eval *eval, void *context_)
 {
     RecordContext *context = (RecordContext *)context_;
+    // The wall clock first becomes available here. Keep one rate across resets.
+    if (!context->frames && !context->sample_rate)
+    {
+        context->sample_rate = eval ? math_period_samples(eval->wall_tick) : 0;
+        csError error = record_header(context, count);
+        if (error)
+        {
+            error_catch(error);
+            context->sample_rate = 0;
+        }
+    }
     double sum = 0.0;
     for (size_t channel = 0; channel < count; channel++)
     {
         double output = gen_eval(args[channel], eval);
+        sum += output;
+        if (!context->sample_rate)
+        {
+            continue;
+        }
         context->buffer[context->offset++] = sampler_quantize(output);
         if (context->offset == WRITER_BUFFER_SIZE)
         {
             fwrite(context->buffer, sizeof(sample_t), context->offset, context->file);
             context->offset = 0;
         }
-        sum += output;
     }
     context->frames++;
     return sum;
 }
 
-static csError record_init(size_t count, __U Gen **args, void *context_)
-{
-    RecordContext *context = (RecordContext *)context_;
-    WavHeader header = {0};
-    csError error = wav_header_update(&header, 1, count, context->sample_rate);
-    return error ? error : wav_header_write_file(&header, context->file);
-}
-
 static void record_free(size_t count, void *context_)
 {
     RecordContext *context = (RecordContext *)context_;
+    if (!context->sample_rate)
+    {
+        return;
+    }
     size_t write_count = fwrite(context->buffer, sizeof(sample_t), context->offset, context->file);
     if (write_count != context->offset)
     {
@@ -62,12 +86,7 @@ static void record_free(size_t count, void *context_)
     {
         error_catch(csErrorFileSeek);
     }
-    WavHeader header = {0};
-    csError error = wav_header_update(&header, context->frames, count, context->sample_rate);
-    if (!error)
-    {
-        error = wav_header_write_file(&header, context->file);
-    }
+    csError error = record_header(context, count);
     if (error != csErrorNone)
     {
         error_catch(error);
@@ -87,7 +106,7 @@ static void record_cleanup(void *initial_)
  * @brief Create a function that records samples to a WAV file handle.
  *
  * @param file Output FILE handle.
- * @param sample_rate Sample rate of the output file, e.g. 44100.
+ * @param sample_rate Output rate, or zero to use the first evaluation's wall tick.
  * @param count Number of channels.
  * @param args Input signals.
  * @return Func* Record function.

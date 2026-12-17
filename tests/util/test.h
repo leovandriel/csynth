@@ -121,6 +121,12 @@
         assert(_cond);                     \
     } while (0)
 
+void test_sample_rates(void (*check)(int rate))
+{
+    check(44100);
+    check(48000);
+}
+
 void print_assert_gen_equal(Gen *gen, Eval *eval)
 {
     fprintf(stdout, "\n");

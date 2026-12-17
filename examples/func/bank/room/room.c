@@ -6,7 +6,7 @@ static func channel(func clap, bool right)
 {
     // Change the size of the room while keeping the clap the same.
     func response = pitch(cycle(_(2), ONE, _(.5)), room(right));
-    return loop_(1.3, convolve(SAMPLE_RATE, response, clap));
+    return loop_(1.3, convolve_seconds(1, response, clap));
 }
 
 int main(void)

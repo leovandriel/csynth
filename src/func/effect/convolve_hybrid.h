@@ -23,6 +23,7 @@ static void convolve_hybrid_free(__U size_t count, void *context_)
     free_(context->responses);
     free_(context->inputs);
     free_(context->output);
+    *context = (ConvolveHybridContext){.block_size = context->block_size};
 }
 
 static csError convolve_hybrid_init(__U size_t count, __U Gen **args, void *context_)
@@ -146,6 +147,53 @@ Func *convolve_hybrid_create(size_t length, size_t block_size, Func *response, F
         .slots = slots,
     };
     return func_create(convolve_hybrid_init, convolve_hybrid_eval, convolve_hybrid_free, NULL, sizeof(initial), &initial, FuncFlagNone, response, input);
+}
+
+static void convolve_hybrid_reset(void *context_, const void *initial)
+{
+    ConvolveHybridContext *context = context_;
+    convolve_direct_reset(&context->direct, initial);
+    context->completed = 0;
+    context->head_taps = 0;
+}
+
+static double convolve_hybrid_tick_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+{
+    ConvolveHybridContext *context = context_;
+    if (!context->direct.started)
+    {
+        size_t length = math_period_samples(gen_eval(args[0], eval));
+        size_t block = context->block_size;
+        size_t slots = length ? 1 + (length - 1) / block : 0;
+        if (slots != context->slots)
+        {
+            convolve_hybrid_free(0, context);
+            if (slots && slots <= SIZE_MAX / sizeof(complex double) / 2 / block)
+            {
+                context->slots = slots;
+                context->direct.capacity = slots * block;
+                if (convolve_hybrid_init(0, NULL, context))
+                {
+                    context->slots = 0;
+                }
+            }
+        }
+        context->direct.remaining = length;
+        context->direct.started = true;
+    }
+    return context->slots ? convolve_hybrid_eval(2, args + 1, eval, context) : 0;
+}
+
+/** Sample tick once per reset. The partition size stays fixed in samples. */
+Func *convolve_hybrid_tick_create(Func *tick, size_t block_size, Func *response, Func *input)
+{
+    if (!tick || !fourier_is_power_of_two(block_size) || block_size > SIZE_MAX / sizeof(complex double) / 2 || !response || !input)
+    {
+        return error_null(csErrorInvalidArgument);
+    }
+    ConvolveHybridContext initial = {.block_size = block_size};
+    Func *func = func_create(NULL, convolve_hybrid_tick_eval, convolve_hybrid_free, NULL, sizeof(initial), &initial, FuncFlagNone, tick, response, input);
+    return func_with_reset(func, convolve_hybrid_reset);
 }
 
 #endif // CSYNTH_CONVOLVE_HYBRID_H

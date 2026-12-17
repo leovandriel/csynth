@@ -42,6 +42,12 @@ void test_math_gamma(void)
 
 void test_math(void)
 {
+    assert_long_equal(math_period_samples(1.0 / 48000), 48000);
+    assert_long_equal(math_period_samples(1.0 / 4.6), 5);
+    assert_long_equal(math_period_samples(0), 0);
+    assert_long_equal(math_period_samples(-1), 0);
+    assert_long_equal(math_period_samples(NAN), 0);
+    assert_long_equal(math_period_samples(DBL_MIN), 0);
     test_math_pow_int();
     test_math_sqrt_0to1();
     test_math_gamma();

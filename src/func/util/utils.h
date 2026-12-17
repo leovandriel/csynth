@@ -27,25 +27,18 @@ Func *wrap(wrap_callback callback, Func *input, void *context) { return wrap_cre
 Func *wrap_(wrap_callback callback, void *context) { return wrap(callback, timer(EvalParamPitchTick), context); }
 
 #define record_channels(_filename, _sample_rate, ...) (record_filename(_filename, _sample_rate, ARGS_FUNC(__VA_ARGS__)))
-/** @brief Shorthand for `record_create`, using SAMPLE_RATE and a mono channel.
- * */
-Func *record(const char *filename, Func *input) { return record_channels(filename, SAMPLE_RATE, input); }
-/** @brief Shorthand for `record_create`, using SAMPLE_RATE and
- * DEFAULT_WAV_FILENAME.*/
+/** Record at the sampler's wall rate, even under pitch or tempo changes. */
+Func *record(const char *filename, Func *input) { return record_channels(filename, 0, input); }
 Func *record_(Func *input) { return record(DEFAULT_WAV_FILENAME, input); }
-/** @brief Shorthand for `record_create`, using SAMPLE_RATE and two stereo
- * channels. */
-Func *record_stereo(const char *filename, Func *left, Func *right) { return record_channels(filename, SAMPLE_RATE, left, right); }
-/** @brief Shorthand for `record_create`, using SAMPLE_RATE and two stereo
- * channels with DEFAULT_WAV_FILENAME. */
+Func *record_stereo(const char *filename, Func *left, Func *right) { return record_channels(filename, 0, left, right); }
 Func *record_stereo_(Func *left, Func *right) { return record_stereo(DEFAULT_WAV_FILENAME, left, right); }
 
 /** @brief Shorthand for `dump_create` for 20 samples. */
 Func *log20(Func *input) { return dump_create(20, 1, input); }
 /** @brief Shorthand for `dump_create` for 1000 samples. */
 Func *log1k(Func *input) { return dump_create(1000, 1, input); }
-/** @brief Shorthand for `dump_create` for 10 samples every 100ms. */
-Func *log10sec(Func *input) { return dump_create(10, 4410, input); }
+/** @brief Log ten samples, one every 100 ms. */
+Func *log10sec(Func *input) { return dump_seconds(10, .1, input); }
 
 /** @brief Shorthand for `print_create`. */
 Func *print(const char *text, Func *input) { return print_create(text, input); }

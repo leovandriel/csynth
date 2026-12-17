@@ -6,7 +6,7 @@
 void test_player(void)
 {
     Func *inputs[] = {trigger_create('k', const_(.5)), const_(-.25)};
-    Sampler *sampler = sampler_create(SAMPLE_RATE, 2, inputs);
+    Sampler *sampler = sampler_create(48000, 2, inputs);
     sample_t samples[4] = {0};
     control_queue_start();
     assert_long_equal(player_callback(NULL, samples, 1, NULL, 0, sampler), paContinue);

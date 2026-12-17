@@ -8,7 +8,7 @@ static func channel(func keys, bool right)
 {
     // Alternate a dry impulse and a room response at a similar listening level.
     func response = cycle(impulse_create(), mul_(.81, room(right)));
-    return loop_(4.5, convolve(SAMPLE_RATE / 2, response, keys));
+    return loop_(4.5, convolve_seconds(.5, response, keys));
 }
 
 int main(void)

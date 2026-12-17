@@ -58,7 +58,7 @@ static func pulse(void)
 static func channel(func keys, func drums, func bass, bool right)
 {
     // Keep the bass dry and centered.
-    func room_sound = convolve(SAMPLE_RATE / 2, room(right), add(keys, drums));
+    func room_sound = convolve_seconds(.5, room(right), add(keys, drums));
     return add(mul_(.39, room_sound), mul_(.95, bass));
 }
 
