@@ -5,6 +5,7 @@
 #include "../../filter/filters.h"
 #include "../../gen/gens.h"
 #include "./kick_soft.h"
+#include "./snare/snare.h"
 
 /** @brief Play a soft kick with variable touch. */
 Func *kick_soft_touch(Func *touch)
@@ -35,12 +36,6 @@ Func *bdrum(void)
 Func *hihat(void)
 {
     return decay_(0.05, hpf_(20000, mul_(0.5, white())));
-}
-
-/** @brief Create a snare drum sound. */
-Func *snare(void)
-{
-    return decay_(0.05, mul_(0.25, white()));
 }
 
 #endif // CSYNTH_PERCUSSION_H

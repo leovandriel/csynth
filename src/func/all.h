@@ -8,6 +8,8 @@
 #include "./bank/bass/sub.h"
 #include "./bank/percussion/kick_soft.h"
 #include "./bank/percussion/percussion.h"
+#include "./bank/percussion/snare/snare.h"
+#include "./bank/percussion/snare/wires.h"
 #include "./bank/piano/electric.h"
 #include "./bank/piano/piano.h"
 #include "./bank/room/room.h"

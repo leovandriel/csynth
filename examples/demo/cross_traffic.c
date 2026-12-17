@@ -11,7 +11,7 @@ static func bar(const char *steps, func sound)
 int main(void)
 {
     func kick = loop_(2, bar(".     . .  .    ", bdrum()));
-    func clap = loop_(2, bar("    .       .  .", snare()));
+    func backbeat = loop_(2, bar("    .       .  .", snare_crisp()));
 
     // Soften every other offbeat and add a little pickup every fourth bar.
     func steady = bar("  .   .   .   . ", hihat());
@@ -23,7 +23,7 @@ int main(void)
     func notes = selector(' ', seq_loop_(.5, D2, F2, A2, C3), seq_loop_(.5, D2, C3, Bb2, G2));
     func pulse = loop_(2, bar(".  .  . . .   . ", decay_env_(.1)));
     func bass = mul(pulse, triangle(notes));
-    func kit = add(mute('1', kick), mute('2', clap), mute('3', hats));
+    func kit = add(mute('1', kick), mute('2', backbeat), mute('3', hats));
     func mix = add(mul_(.55, kit), mul_(.4, mute('4', bass)));
     return play_keyboard(mix);
 }

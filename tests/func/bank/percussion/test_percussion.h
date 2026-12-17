@@ -5,7 +5,7 @@
 static void test_percussion_rate(int rate)
 {
     // Every drum should have a clear attack and fade to silence within a second.
-    Func *drums[] = {bdrum(), kick_soft(), snare(), hihat()};
+    Func *drums[] = {bdrum(), kick_soft(), snare(), snare_tight(), snare_crisp(), snare_deep(), hihat()};
     Sampler *sampler = sampler_create(rate, ARRAY_ARGS(drums));
     assert_not_null(sampler);
     sample_t frame[ARRAY_SIZE(drums)];
