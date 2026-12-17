@@ -6,6 +6,7 @@
 #include "./bank/bass/bass.h"
 #include "./bank/bass/fingerstyle.h"
 #include "./bank/bass/sub.h"
+#include "./bank/percussion/kick_soft.h"
 #include "./bank/percussion/percussion.h"
 #include "./bank/piano/electric.h"
 #include "./bank/piano/piano.h"

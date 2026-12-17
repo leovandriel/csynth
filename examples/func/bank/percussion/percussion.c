@@ -4,7 +4,9 @@
 
 int main(void)
 {
-    func bar = seq_fix_(.25, bdrum(), hihat(), snare(), hihat(),
-                        bdrum(), bdrum(), snare(), hihat());
+    // Alternate the kick each bar while the hi-hat and snare keep time.
+    func kick = cycle(bdrum(), kick_soft());
+    func bar = seq_fix_(.25, kick, hihat(), snare(), hihat(),
+                        kick, kick, snare(), hihat());
     return play(loop_(2, bar));
 }
