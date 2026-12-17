@@ -1,6 +1,7 @@
 #ifndef CSYNTH_ALL_H
 #define CSYNTH_ALL_H
 
+// IWYU pragma: begin_exports
 #include "./bank/banks.h"
 #include "./bank/bass/fingerstyle.h"
 #include "./bank/piano.h"
@@ -92,5 +93,6 @@
 #include "./util/times.h"
 #include "./util/utils.h"
 #include "./util/wrap.h"
+// IWYU pragma: end_exports
 
 #endif // CSYNTH_ALL_H

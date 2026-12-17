@@ -19,7 +19,7 @@ Checks: >
     -cppcoreguidelines-avoid-magic-numbers,
     -cppcoreguidelines-avoid-non-const-global-variables,
     -cppcoreguidelines-macro-to-enum,
-    -bugprone-signed-bitwise,
+    -*-signed-bitwise,
     -cppcoreguidelines-init-variables,
     -llvm-else-after-return,
     -llvm-header-guard,

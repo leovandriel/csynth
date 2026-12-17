@@ -3,7 +3,6 @@
 #include "../../src/run/midi_run.h"
 #include "../../src/run/play.h"
 #include "../../src/run/screen_run.h"
-#include "../../src/util/func_tools.h"
 
 #define PITCH_SHIFT_SEMITONES (-12)
 
@@ -11,7 +10,6 @@ int main(void)
 {
     logger_set_level(LoggerLevelInfo);
     func lpf_knob = gauge("lpf", knob_ex_(1, 70, 20000, 1));
-    // func_print(lpf_knob);
     func hpf_knob = gauge("hpf", knob_ex_(1, 71, 1, 20000));
     func distortion_knob = gauge("distort", knob_(1, 72, 0, 2));
     func octaves_knob = gauge("octaves", knob_(1, 73, -10, 0));

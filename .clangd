@@ -1,0 +1,7 @@
+If:
+  PathMatch: .*\.h
+CompileFlags:
+  Add: [-x, c]
+Diagnostics:
+  # Aggregate headers expose includes to their callers.
+  UnusedIncludes: None
