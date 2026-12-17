@@ -18,6 +18,13 @@ static double uniform_eval(__U size_t count, __U Gen **args, __U Eval *eval, __U
     return random_uniform_range(&context->random, -1, 1);
 }
 
+/** @brief White noise with a repeatable sequence for each seed. */
+Func *uniform_seed_create(size_t seed)
+{
+    UniformContext initial = {.random = random_create(seed)};
+    return func_create(NULL, uniform_eval, NULL, NULL, sizeof(UniformContext), &initial, FuncFlagNone);
+}
+
 /**
  * @brief Create a function that outputs uniformly distributed pseudo random
  * values on interval [-1, 1], i.e. white noise.
@@ -35,10 +42,6 @@ static double uniform_eval(__U size_t count, __U Gen **args, __U Eval *eval, __U
  * @return Func* Uniform noise function that outputs values in the range [-1,
  * 1].
  */
-Func *uniform_create(void)
-{
-    UniformContext initial = {.random = random_create(0)};
-    return func_create(NULL, uniform_eval, NULL, NULL, sizeof(UniformContext), &initial, FuncFlagNone);
-}
+Func *uniform_create(void) { return uniform_seed_create(0); }
 
 #endif // CSYNTH_UNIFORM_H

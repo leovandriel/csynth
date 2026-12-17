@@ -56,6 +56,10 @@ Func *sqr(Func *input) { return pow_op(input, const_(0.5)); }
 Func *expo(Func *input) { return pow_op(const_(M_E), input); }
 /** @brief Creates an exponential function that outputs 2^input */
 Func *expo2(Func *input) { return pow_op(const_(2), input); }
+/** @brief Exponential decay from 1 to 1/e as input goes from zero to factor. */
+Func *decay_op(Func *factor, Func *input) { return expo(dvd(neg(input), factor)); }
+/** @brief Exponential decay with a constant time scale. */
+Func *decay_op_(double factor, Func *input) { return decay_op(const_(factor), input); }
 
 /** @brief Creates a sine function that outputs sin(input) */
 Func *sin_op(Func *input) { return sin_create(input); }

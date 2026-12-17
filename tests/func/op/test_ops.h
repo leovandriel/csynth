@@ -21,5 +21,11 @@ void test_ops(void)
         assert_double_equal(gen_eval(clipped, NULL), expected[i]);
     }
     gen_free(clipped);
+
+    Gen *decay = gen_create(decay_op_(.5, sum(_(.25))));
+    assert_double_equal(gen_eval(decay, NULL), 1);
+    assert_double_equal(gen_eval(decay, NULL), exp(-.5));
+    assert_double_equal(gen_eval(decay, NULL), exp(-1));
+    gen_free(decay);
     func_free();
 }

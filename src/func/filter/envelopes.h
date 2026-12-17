@@ -10,7 +10,7 @@
 #include "./adsr.h"
 
 /** @brief Create an exponential decay envelope function with a given decay factor */
-Func *decay_env(Func *factor) { return expo(dvd(neg(timer(EvalParamPitchTick)), factor)); }
+Func *decay_env(Func *factor) { return decay_op(factor, timer(EvalParamPitchTick)); }
 /** @brief Create an exponential decay envelope function with a constant decay factor */
 Func *decay_env_(double factor) { return decay_env(const_(factor)); }
 /** @brief Apply an exponential decay envelope to an input signal */

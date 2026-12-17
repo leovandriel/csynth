@@ -34,5 +34,14 @@ void test_uniform(void)
 {
     test_uniform_exact();
     test_uniform_range();
+
+    Gen *noise = gen_create(uniform_seed_create(42));
+    Gen *other = gen_create(uniform_seed_create(43));
+    double first = gen_eval(noise, NULL);
+    assert(first != gen_eval(other, NULL));
+    gen_reset(noise);
+    assert_double_equal(gen_eval(noise, NULL), first);
+    gen_free(noise);
+    gen_free(other);
     func_free();
 }
