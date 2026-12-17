@@ -1,5 +1,7 @@
-#include "../../src/run/midi_run.h"
+// Install the Pm_Read mock before midi_run.h pulls in midi.h.
 #include "../ui/test_midi.h"
+
+#include "../../src/run/midi_run.h"
 
 void test_midi_run(void)
 {
