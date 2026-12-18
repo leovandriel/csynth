@@ -15,6 +15,7 @@
 #include "./hpf.h"
 #include "./lpf.h"
 #include "./resonant.h"
+#include "./resonate.h"
 #include "./sample.h"
 #include "./slope.h"
 
@@ -74,6 +75,11 @@ Func *highshelf_(double frequency, double gain, Func *input) { return highshelf(
 Func *resonant(Func *frequency, Func *q_factor, Func *input) { return resonant_create(mul(param(EvalParamPitchTick), frequency), q_factor, input); }
 /** @brief Create a resonant filter with constant frequency and Q factor */
 Func *resonant_(double frequency, double q_factor, Func *input) { return resonant(const_(frequency), const_(q_factor), input); }
+
+/** @brief Ring at a frequency in Hz with a decay time in seconds. */
+Func *resonate(Func *frequency, Func *decay, Func *input) { return resonate_create(mul(param(EvalParamPitchTick), frequency), dvd(param(EvalParamSustainTick), decay), input); }
+/** @brief Ring at a fixed frequency with a fixed decay time. */
+Func *resonate_(double frequency, double decay, Func *input) { return resonate(const_(frequency), const_(decay), input); }
 
 /** @brief Create a dynamic range compressor with variable threshold, ratio, attack and release */
 Func *compressor(Func *threshold, Func *ratio, Func *attack, Func *release, Func *input) { return compressor_create(threshold, ratio, dvd(param(EvalParamSustainTick), attack), dvd(param(EvalParamSustainTick), release), input); }

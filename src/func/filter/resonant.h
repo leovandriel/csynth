@@ -12,7 +12,9 @@ static double resonant_eval(__U size_t count, Gen **args, Eval *eval, void *cont
     // A one-sample strike can arrive between coefficient updates after a reset.
     if (eval == NULL || eval->compute_flag || context->cb0 == 0)
     {
-        biquad_set_bandpass(context, tick, q, q);
+        double omega = 2 * M_PI * tick;
+        double alpha = sin(omega) / (2 * q);
+        biquad_set_bandpass(context, omega, alpha, q * alpha);
     }
     return biquad_process(context, input);
 }

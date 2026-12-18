@@ -57,6 +57,7 @@
 #include "./filter/hpf.h"
 #include "./filter/lpf.h"
 #include "./filter/resonant.h"
+#include "./filter/resonate.h"
 #include "./filter/sample.h"
 #include "./filter/slope.h"
 #include "./gen/const.h"

@@ -112,12 +112,10 @@ Func *highpass_create(Func *tick, Func *qfactor, Func *input)
     return func_create(NULL, highpass_eval, NULL, NULL, sizeof(BiquadContext), NULL, FuncFlagNone, tick, qfactor, input);
 }
 
-// Both bandpass and resonant use the same tuning and bandwidth.
-static void biquad_set_bandpass(BiquadContext *context, double tick, double qfactor, double peak_gain)
+// omega sets the center frequency, alpha the damping and b0 the input level.
+static void biquad_set_bandpass(BiquadContext *context, double omega, double alpha, double b0)
 {
-    double omega = 2 * M_PI * tick;
-    double alpha = sin(omega) / (2 * qfactor);
-    context->cb0 = peak_gain * alpha;
+    context->cb0 = b0;
     context->cb1 = 0;
     context->cb2 = -context->cb0;
     context->ca1 = -2 * cos(omega);
@@ -133,7 +131,9 @@ static double bandpass_eval(__U size_t count, Gen **args, Eval *eval, void *cont
     double input = gen_eval(args[2], eval);
     if (eval == NULL || eval->compute_flag)
     {
-        biquad_set_bandpass(context, tick, qfactor, 1);
+        double omega = 2 * M_PI * tick;
+        double alpha = sin(omega) / (2 * qfactor);
+        biquad_set_bandpass(context, omega, alpha, alpha);
     }
     return biquad_process(context, input);
 }
