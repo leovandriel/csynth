@@ -4,8 +4,8 @@
 
 int main(void)
 {
-    // Feed short bursts of noise through a resonant filter.
-    func burst = decay_(.06, white());
-    func ring = resonant_(1200, 4, burst);
-    return play(mul_(.12, loop_(.5, ring)));
+    // The same one-sample strike plays a different note on each reset.
+    func frequency = cycle(A4, Cs5, E5, A5, E5, Cs5);
+    func ring = resonant(frequency, _(110), impulse_create());
+    return play(mul_(7, loop_(.5, ring)));
 }
