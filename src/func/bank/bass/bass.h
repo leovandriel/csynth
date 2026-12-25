@@ -2,6 +2,7 @@
 #define CSYNTH_BASS_H
 
 #include "./fingerstyle.h"
+#include "./reese.h"
 #include "./sub.h"
 
 /** @brief Play a finger-plucked bass with variable touch and plucking position. */
@@ -21,6 +22,10 @@ Func *bass_fingerstyle(Func *frequency)
 {
     return bass_fingerstyle_at_(frequency, .7, .34);
 }
+
+/** @brief Play a sustained Reese bass with a moving or fixed filter cutoff in Hz. */
+Func *bass_reese(Func *frequency, Func *cutoff) { return reese_create(frequency, cutoff); }
+Func *bass_reese_(Func *frequency, double cutoff) { return bass_reese(frequency, _(cutoff)); }
 
 /** @brief Play a sub-bass note with variable harmonic color. */
 Func *bass_sub_color(Func *frequency, Func *color)

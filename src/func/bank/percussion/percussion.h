@@ -4,6 +4,8 @@
 #include "../../filter/envelopes.h"
 #include "../../filter/filters.h"
 #include "../../gen/gens.h"
+#include "./hihat.h"
+#include "./kick_punch.h"
 #include "./kick_soft.h"
 #include "./snare/snare.h"
 
@@ -24,6 +26,20 @@ Func *kick_soft(void)
 {
     return kick_soft_touch_(.7);
 }
+
+/** @brief A short, punchy kick. Touch ranges from 0 to 1. */
+Func *kick_punch_touch(Func *touch) { return kick_punch_create(touch); }
+Func *kick_punch_touch_(double touch) { return kick_punch_touch(_(touch)); }
+Func *kick_punch(void) { return kick_punch_touch_(.7); }
+
+/** @brief Closed and open hi-hats. A firmer strike brings out the high frequencies. */
+Func *hihat_closed_touch(Func *touch) { return hihat_create(touch, _(.022)); }
+Func *hihat_closed_touch_(double touch) { return hihat_closed_touch(_(touch)); }
+Func *hihat_closed(void) { return hihat_closed_touch_(.7); }
+
+Func *hihat_open_touch(Func *touch) { return hihat_create(touch, _(.135)); }
+Func *hihat_open_touch_(double touch) { return hihat_open_touch(_(touch)); }
+Func *hihat_open(void) { return hihat_open_touch_(.7); }
 
 /** @brief Create a kick drum sound.  */
 Func *bdrum(void)
