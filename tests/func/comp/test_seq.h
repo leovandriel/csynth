@@ -36,6 +36,16 @@ void test_seq_rel(void)
 
 void test_seq_seq(void)
 {
+    // Equality with the threshold breaks the quiet interval.
+    Func *first = seq_fix_create(ARGS_FUNC(_(1), _(.1), _(-.2), _(-.1), _(.1)));
+    Gen *quiet = gen_create(seq_silence_create(.2, ARGS_FUNC(_(.5), first, _(1))));
+    double expected[] = {.1, -.2, -.1, .1, 1};
+    for (size_t i = 0; i < ARRAY_SIZE(expected); i++)
+    {
+        assert_double_equal(gen_eval(quiet, NULL), expected[i]);
+    }
+    gen_free(quiet);
+
     Gen *gen = gen_create(seq_seq_create(ARGS_FUNC(impulse_create(), impulse_create())));
     assert_double_equal(gen_eval(gen, NULL), 1.0000000000000000);
     for (size_t i = 0; i < 10; i++)

@@ -16,7 +16,6 @@
 #define ARGS_COUNT(__type, ...) ARRAY_SIZE(ARRAY(__type, __VA_ARGS__))
 
 static const double FUNC_EPSILON = DBL_EPSILON * 2;
-static const double FUNC_AUDIBLE = 1e-3;
 
 static Func *func_list_global = NULL;
 

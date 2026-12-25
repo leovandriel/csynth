@@ -17,7 +17,12 @@
 
 #define seq_abs(...) (seq_abs_create(ARGS_FUNC(param(EvalParamTempoTick), __VA_ARGS__)))
 #define seq_rel(...) (seq_rel_create(ARGS_FUNC(param(EvalParamTempoTick), __VA_ARGS__)))
-#define seq_seq(...) (seq_seq_create(ARGS_FUNC(__VA_ARGS__)))
+
+/** Advance after a continuous quiet interval in sustain time. */
+#define seq_silence(__duration, __threshold, ...) seq_silence_create(__threshold, ARGS_FUNC(dvd(param(EvalParamSustainTick), __duration), __VA_ARGS__))
+#define seq_silence_(__duration, __threshold, ...) seq_silence(const_(__duration), __threshold, __VA_ARGS__)
+/** One millisecond below -60 dB. */
+#define seq_seq(...) seq_silence_(.001, .001, __VA_ARGS__)
 
 #define seq_fix(__duration, ...) (seq_fix_create(ARGS_FUNC(dvd(param(EvalParamTempoTick), __duration), __VA_ARGS__)))
 #define seq_fix_(__duration, ...) (seq_fix(const_(__duration), __VA_ARGS__))

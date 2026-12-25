@@ -4,8 +4,6 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 
-#define SEQ_SILENT_SAMPLE_COUNT 10
-
 /** @see seq_create */
 typedef struct
 {
@@ -13,8 +11,6 @@ typedef struct
     double time;
     /** @brief Index of the current function. */
     size_t index;
-    /** @brief Counter for silence detection. */
-    size_t counter;
 } SeqContext;
 
 static double seq_eval_abs(size_t count, Gen **args, Eval *eval, void *context_)
@@ -88,40 +84,56 @@ Func *seq_rel_create(size_t count, Func **args)
     return func_create_args(NULL, seq_eval_rel, NULL, NULL, sizeof(SeqContext), NULL, FuncFlagNone, count, args, "tick, input");
 }
 
+typedef struct
+{
+    size_t index;
+    double quiet;
+    double threshold;
+    size_t frames; // Zero selects the tick input.
+} SeqSilenceContext;
+
 static double seq_eval_seq(size_t count, Gen **args, Eval *eval, void *context_)
 {
-    SeqContext *context = (SeqContext *)context_;
+    SeqSilenceContext *context = context_;
+    double tick = context->frames ? 1 : gen_eval(args[0], eval);
     double output = gen_eval(args[context->index], eval);
-    if (output < FUNC_AUDIBLE && output > -FUNC_AUDIBLE)
+    if (context->index + 1 < count)
     {
-        context->counter++;
-    }
-    else
-    {
-        context->counter = 0;
-    }
-    if (context->counter >= SEQ_SILENT_SAMPLE_COUNT && context->index < count - 1)
-    {
-        context->index++;
-        context->counter = 0;
+        context->quiet = fabs(output) < context->threshold ? context->quiet + tick : 0;
+        if (context->quiet >= (context->frames ? (double)context->frames : 1))
+        {
+            context->index++;
+            context->quiet = 0;
+        }
     }
     return output;
 }
 
-/**
- * @brief Sequential composition of functions.
- *
- * Takes multiple input functions and composes these sequentially, each sampled
- * until silent for SEQ_SILENT_SAMPLE_COUNT samples.
- *
- * @param count Number of function arguments, i.e. the number of inputs.
- * @param args Array of function arguments
- * @return Func* Seq function
- */
-Func *seq_seq_create(size_t count, Func **args)
+/** First argument is the fraction of the required quiet period per sample.
+ * Advance after one uninterrupted period below the amplitude threshold. */
+Func *seq_silence_create(double threshold, size_t count, Func **args)
 {
-    return func_create_args(NULL, seq_eval_seq, NULL, NULL, sizeof(SeqContext), NULL, FuncFlagNone, count, args, "input");
+    if (count < 2 || !args || !args[0] || !(threshold > 0))
+    {
+        return error_null(csErrorInvalidArgument);
+    }
+    SeqSilenceContext initial = {.index = 1, .threshold = threshold};
+    return func_create_args(NULL, seq_eval_seq, NULL, NULL, sizeof(initial), &initial, FuncFlagNone, count, args, "tick, input");
 }
+
+/** Advance after a fixed number of quiet samples, even without an Eval. */
+Func *seq_silence_frames_create(size_t frames, double threshold, size_t count, Func **args)
+{
+    if (!frames || !(threshold > 0) || !count || !args)
+    {
+        return error_null(csErrorInvalidArgument);
+    }
+    SeqSilenceContext initial = {.threshold = threshold, .frames = frames};
+    return func_create_args(NULL, seq_eval_seq, NULL, NULL, sizeof(initial), &initial, FuncFlagNone, count, args, "input");
+}
+
+/** Original sample-count shorthand. */
+Func *seq_seq_create(size_t count, Func **args) { return seq_silence_frames_create(10, .001, count, args); }
 
 static double seq_eval_fix(size_t count, Gen **args, Eval *eval, void *context_)
 {
