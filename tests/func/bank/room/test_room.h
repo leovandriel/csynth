@@ -8,6 +8,7 @@ static void test_room_timing(size_t rate, double speed)
     eval.params[EvalParamPitchTick] = 1.0 / (double)rate;
     Gen *left = gen_create(pitch_(speed, room(false)));
     Gen *right = gen_create(pitch_(speed, room(true)));
+    Gen *clap = gen_create(pitch_(speed, in_room(true, impulse_create())));
     double tick = speed / (double)rate;
     size_t length = (size_t)round(.5 / tick);
     double tail = 0;
@@ -16,6 +17,7 @@ static void test_room_timing(size_t rate, double speed)
         double time = (double)i * tick;
         double l = gen_eval(left, &eval);
         double r = gen_eval(right, &eval);
+        assert(fabs(gen_eval(clap, &eval) - r) < 1e-10);
         if (i == 0)
         {
             assert_double_equal(l, 1);
@@ -37,6 +39,7 @@ static void test_room_timing(size_t rate, double speed)
         }
     }
     assert(tail > 0);
+    gen_free(clap);
     gen_free(left);
     gen_free(right);
     func_free();

@@ -31,7 +31,7 @@ static func harmony(bool right)
     func verse = seq_fix_(2 * BAR, fm, db, ab, eb);
     func bridge = seq_fix_(2 * BAR, bb, db, ab, turn);
     func chords = seq_fix_(PHRASE, verse, verse, verse, verse, bridge, verse, verse, verse, fm);
-    return convolve_seconds(.5, room(right), chords);
+    return in_room(right, chords);
 }
 
 // Answer the snare on the offbeats of 2, 3 and 4.

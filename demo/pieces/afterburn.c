@@ -285,7 +285,7 @@ static func backing(bool right)
 static func mix(bool right)
 {
     func track = add(mul_(.64, guitar(right)), mul_(.40, backing(right)));
-    return convolve_seconds(.5, room(right), track);
+    return in_room(right, track);
 }
 
 int main(void)
