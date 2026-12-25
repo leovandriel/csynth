@@ -78,8 +78,10 @@ Func *knob_ex(int channel, int control, Func *min, Func *max) { return exponent_
 /** @brief Shorthand for `knob_ex`, using double arguments. */
 Func *knob_ex_(int channel, int control, double min, double max) { return knob_ex(channel, control, const_(min), const_(max)); }
 
-/** @brief Shorthand for `key_create`. */
-Func *key(int channel, int pitch, Func *input) { return key_create(channel, pitch, input); }
+/** @brief Note velocity from zero to one, local to the current voice. */
+Func *velocity(void) { return param(EvalParamVelocity); }
+/** @brief Play a single key with velocity as gain. Use key_create for a custom response. */
+Func *key(int channel, int pitch, Func *input) { return key_create(channel, pitch, mul(velocity(), input)); }
 /** @brief Shorthand for `pad_create`. */
 Func *pad(int channel, int pad, Func *input) { return pad_create(channel, pad, input); }
 /** @brief Shorthand for `midi_value_create`, using pitch bend and pitch tick.
@@ -94,8 +96,10 @@ Func *keyboard(keyboard_control_func control, Func *input) { return keyboard_cre
 Func *keyboard_shift(keyboard_control_func control, Func *semitones, Func *input) { return keyboard(control, pitch_shift_ratio(semitones, const_(KEYBOARD_SEMITONES), input)); }
 /** @brief Shorthand for `keyboard_shift`, using double arguments. */
 Func *keyboard_shift_(keyboard_control_func control, double semitones, Func *input) { return keyboard_shift(control, const_(semitones), input); }
-/** @brief Shorthand for `keyboard_create`, using MIDI_KEYBOARD_NOTE_COUNT. */
-Func *midi_keyboard(int channel, Func *input) { return midi_keyboard_count(channel, KEYBOARD_SEMITONES, MIDI_KEYBOARD_NOTE_COUNT, input); }
+/** @brief Play an instrument that handles velocity itself. */
+Func *midi_keyboard_voice(int channel, Func *input) { return midi_keyboard_count(channel, KEYBOARD_SEMITONES, MIDI_KEYBOARD_NOTE_COUNT, input); }
+/** @brief Play each voice with velocity as gain. */
+Func *midi_keyboard(int channel, Func *input) { return midi_keyboard_voice(channel, mul(velocity(), input)); }
 /** @brief Shorthand for `midi_keyboard_count`, using pitch shift. */
 Func *midi_keyboard_shift(int channel, Func *semitones, Func *input) { return midi_keyboard(channel, pitch_shift_ratio(semitones, const_(KEYBOARD_SEMITONES), input)); }
 /** @brief Shorthand for `midi_keyboard_shift`, using double arguments. */

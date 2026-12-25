@@ -12,8 +12,8 @@ typedef struct
     ControlEventContext parent;
     /** @brief Key to trigger. */
     ControlEventKey key;
-    /** @brief Velocity of the key activation, i.e. gain. */
-    int velocity;
+    /** @brief Normalized velocity of the held note. */
+    double velocity;
     /** @brief Flag to indicate function reset. */
     bool reset;
 } KeyContext;
@@ -26,12 +26,20 @@ static double key_eval(__U size_t count, __U Gen **args, Eval *eval, void *conte
         gen_reset(args[0]);
         context->reset = false;
     }
-    if (context->velocity)
+    if (!context->velocity)
     {
-        double input = gen_eval(args[0], eval);
-        return input * (double)context->velocity / 64.0;
+        return 0;
     }
-    return 0.;
+    if (!eval)
+    {
+        Eval local = {.compute_flag = true, .params = {[EvalParamVelocity] = context->velocity}};
+        return gen_eval(args[0], &local);
+    }
+    double restore = eval->params[EvalParamVelocity];
+    eval->params[EvalParamVelocity] = context->velocity;
+    double input = gen_eval(args[0], eval);
+    eval->params[EvalParamVelocity] = restore;
+    return input;
 }
 
 static void key_handle_event(ControlEvent *event, void *context_)
@@ -44,7 +52,7 @@ static void key_handle_event(ControlEvent *event, void *context_)
     }
     else if (control_event_key_equal(event->key, context->key))
     {
-        context->velocity = event->key.midi.type == MidiTypeNoteOn ? event->key.midi.data2 : 0;
+        context->velocity = event->key.midi.type == MidiTypeNoteOn ? (double)event->key.midi.data2 / 127 : 0;
         context->reset = context->velocity != 0;
     }
 }
@@ -56,7 +64,8 @@ static csError key_init(__U size_t count, __U Gen **args, void *context_)
 }
 
 /**
- * @brief Trigger based on MIDI key press.
+ * @brief Gate a voice and expose its velocity through EvalParamVelocity.
+ * The voice chooses how to respond to velocity.
  *
  * @param channel The MIDI channel.
  * @param pitch The MIDI key pitch.

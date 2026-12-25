@@ -44,6 +44,14 @@ typedef struct
 static double midi_keyboard_eval(__U size_t count, __U Gen **args, Eval *eval, void *context_)
 {
     MidiKeyboardContext *context = (MidiKeyboardContext *)context_;
+    Eval local;
+    if (!eval)
+    {
+        local = (Eval){.compute_flag = true};
+        eval = &local;
+    }
+    double pitch = eval->params[EvalParamPitchTick];
+    double velocity = eval->params[EvalParamVelocity];
     double output = 0.;
     for (size_t i = 0; i < context->count; i++)
     {
@@ -53,18 +61,12 @@ static double midi_keyboard_eval(__U size_t count, __U Gen **args, Eval *eval, v
             gen_reset(key->voice);
             key->reset = false;
         }
-        if (eval != NULL)
-        {
-            double restore = eval->params[EvalParamPitchTick];
-            eval->params[EvalParamPitchTick] = restore * key->factor;
-            output += gen_eval(key->voice, eval) * key->velocity;
-            eval->params[EvalParamPitchTick] = restore;
-        }
-        else
-        {
-            output += gen_eval(key->voice, eval) * key->velocity;
-        }
+        eval->params[EvalParamPitchTick] = pitch * key->factor;
+        eval->params[EvalParamVelocity] = key->velocity;
+        output += gen_eval(key->voice, eval);
     }
+    eval->params[EvalParamPitchTick] = pitch;
+    eval->params[EvalParamVelocity] = velocity;
     return output;
 }
 
@@ -83,7 +85,7 @@ static void midi_keyboard_handle_event(ControlEvent *event, void *context_)
             context->keys[index] = (MidiKeyboardKey){
                 .voice = context->keys[index].voice,
                 .number = event->key.midi.data1,
-                .velocity = (double)event->key.midi.data2 / 64.0,
+                .velocity = (double)event->key.midi.data2 / 127.0,
                 .factor = exp2((double)event->key.midi.data1 / (double)context->semitones),
                 .reset = true,
             };
@@ -137,7 +139,8 @@ void midi_keyboard_free(__U size_t count, void *context_)
 
 /**
  * @brief A keyboard control function that maps a MIDI key to a pitch of a
- * single function.
+ * single function. Each voice receives its own normalized EvalParamVelocity
+ * and chooses how to use it.
  *
  * @param channel MIDI channel to listen to.
  * @param semitones Number of semitones in an octave.
@@ -169,7 +172,8 @@ Func *midi_keyboard_create(int channel, size_t semitones, size_t count, Func **i
 
 /**
  * @brief A keyboard control function that maps a MIDI key to a pitch of a
- * single function.
+ * single function. Each voice receives its own normalized EvalParamVelocity
+ * and chooses how to use it.
  *
  * @param channel MIDI channel to listen to.
  * @param semitones Number of semitones in an octave.
