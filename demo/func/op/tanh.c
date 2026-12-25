@@ -4,7 +4,7 @@
 
 int main(void)
 {
-    // tanh distortion
-    func note = tanh_op(sine(C4));
+    // Soft-clip each sample of the driven oscillator.
+    func note = tanh_fast(mul_(2, sine(C4)));
     return play(note);
 }

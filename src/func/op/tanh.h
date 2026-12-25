@@ -25,32 +25,34 @@ static double tanh_eval(__U size_t count, Gen **args, Eval *eval, __U void *cont
 }
 
 /**
- * @brief Create a function for the hyperbolic tangent function, i.e. tanh(x).
- *
- * This function creates a generator that computes the hyperbolic tangent of its
- * input. Due to the computational cost of the tanh() function, the result is
- * cached in the context and only recomputed when the compute_flag is set in the
- * evaluator.
- *
- * Common applications include:
- * - Soft clipping and saturation effects
- * - Neural network activation functions
- * - Smooth compression of signals
- * - Waveshaping and distortion
- *
- * The output range will always be (-1, 1):
- * - Output approaches +1 asymptotically as input increases
- * - Output approaches -1 asymptotically as input decreases
- * - Linear response near 0 with smooth compression at extremes
- * - Symmetric around origin: tanh(-x) = -tanh(x)
- *
- * @param angle Function whose output provides the input value. The hyperbolic
- *             tangent will be computed for each value.
- * @return Func* Hyperbolic tangent function.
+ * @brief Control rate. Read the input each sample and hold tanh(input)
+ * between compute ticks. Without an Eval, compute on every call.
  */
 Func *tanh_create(Func *angle)
 {
     return func_create(NULL, tanh_eval, NULL, NULL, sizeof(TanhContext), NULL, FuncFlagNone, angle);
+}
+
+static double tanh_fast_eval(__U size_t count, Gen **args, Eval *eval, __U void *context)
+{
+    double x = gen_eval(args[0], eval);
+    // This odd rational curve reaches ±1 with zero slope at ±3.
+    if (x >= 3)
+    {
+        return 1;
+    }
+    if (x <= -3)
+    {
+        return -1;
+    }
+    double square = x * x;
+    return x * (27 + square) / (27 + 9 * square);
+}
+
+/** @brief Audio rate. Approximate tanh on every sample for soft clipping. */
+Func *tanh_fast_create(Func *input)
+{
+    return func_create(NULL, tanh_fast_eval, NULL, NULL, 0, NULL, FuncFlagNone, input);
 }
 
 #endif // CSYNTH_TANH_H

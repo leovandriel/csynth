@@ -22,9 +22,9 @@
 #define ONE_ (1.0)
 #define ONE (const_(ONE_))
 
-/** @brief Create a sine wave oscillator with variable frequency */
+/** @brief Audio rate. Advance every sample and update frequency on compute ticks. */
 Func *sine(Func *frequency) { return sine_create(mul(param(EvalParamPitchTick), frequency)); }
-/** @brief Create a sine wave oscillator with constant frequency */
+/** @brief Audio rate. Sine oscillator with constant frequency. */
 Func *sine_(double frequency) { return sine(const_(frequency)); }
 /** @brief Create a sawtooth wave oscillator with variable frequency */
 Func *saw(Func *frequency) { return saw_create(mul(param(EvalParamPitchTick), frequency)); }

@@ -52,8 +52,8 @@ static double sine_eval(__U size_t count, Gen **args, Eval *eval, void *context_
 }
 
 /**
- * @brief Create a function that outputs an approximate sine wave using a
- * recursive algorithm.
+ * @brief Audio rate. Advance the sine recurrence on every sample and
+ * refresh its frequency coefficient on compute ticks.
  *
  * This implementation uses a second-order recurrence relation to generate sine
  * waves efficiently without calling sin() for each sample. The algorithm

@@ -44,7 +44,7 @@ Func *avg_create(size_t count, Func **inputs) { return mul_create(ARGS_FUNC(add_
 /** @brief Macro to create an average function with variable arguments */
 #define avg(...) (avg_create(ARGS_FUNC(__VA_ARGS__)))
 
-/** @brief Creates a power function that outputs base^exponent */
+/** @brief Control rate. Hold the power between compute ticks. */
 Func *pow_op(Func *base, Func *exponent) { return pow_create(base, exponent); }
 /** @brief Creates a power function with constant exponent */
 Func *pow_op_(double exponent, Func *input) { return pow_op(const_(exponent), input); }
@@ -61,10 +61,12 @@ Func *decay_op(Func *factor, Func *input) { return expo(dvd(neg(input), factor))
 /** @brief Exponential decay with a constant time scale. */
 Func *decay_op_(double factor, Func *input) { return decay_op(const_(factor), input); }
 
-/** @brief Creates a sine function that outputs sin(input) */
+/** @brief Control rate. Hold sin(input) between compute ticks. */
 Func *sin_op(Func *input) { return sin_create(input); }
-/** @brief Creates a hyperbolic tangent function that outputs tanh(input) */
+/** @brief Control rate. Hold tanh(input) between compute ticks. */
 Func *tanh_op(Func *input) { return tanh_create(input); }
+/** @brief Audio rate. Approximate tanh on every sample. */
+Func *tanh_fast(Func *input) { return tanh_fast_create(input); }
 /** @brief Creates a summation function that outputs the sum of all samples */
 Func *sum(Func *input) { return sum_create(input); }
 /** @brief Creates a product function that outputs the product of all samples */
