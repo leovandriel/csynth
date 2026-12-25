@@ -53,6 +53,29 @@ static void test_writer_round_trip(void)
     func_free();
 }
 
+static void test_writer_wide(void)
+{
+    enum { count = WRITER_BUFFER_SIZE + 1 };
+    Func *channels[count];
+    Func *silence = const_(0);
+    for (size_t i = 0; i < count; i++)
+    {
+        channels[i] = silence;
+    }
+    channels[count - 1] = const_(.5);
+    char bytes[sizeof(WavHeader) + 2 * count * sizeof(sample_t) + 1] = {0};
+    FILE *file = fmemopen_(bytes, sizeof(bytes), "w");
+    assert_not_null(file);
+    assert_long_equal(writer_write_channels_no_cleanup(1, file, 2, ARRAY_ARGS(channels)), csErrorNone);
+    assert_long_equal(fclose_(file), 0);
+    sample_t samples[2 * count];
+    memcpy(samples, bytes + sizeof(WavHeader), sizeof(samples));
+    assert_long_equal(samples[count - 1], 16384);
+    assert_long_equal(samples[count], 0);
+    assert_long_equal(samples[2 * count - 1], 16384);
+    func_free();
+}
+
 void test_writer(void)
 {
     Func *channels[] = {saw_create(const_create(0.1))};
@@ -83,11 +106,12 @@ void test_writer(void)
     assert_long_equal(data[9], -6553);
     test_writer_stereo();
     test_writer_round_trip();
+    test_writer_wide();
 
     logger_set_level(LoggerLevelMute);
     FILE *invalid = fmemopen_(buffer, sizeof(buffer), "w");
     assert_long_equal(writer_write_channels_no_cleanup(1, invalid, 44100, 0, NULL), csErrorWav);
-    assert_long_equal(writer_write_channels_no_cleanup(1, invalid, 44100, WRITER_BUFFER_SIZE + 1, NULL), csErrorInvalidArgument);
+    assert_long_equal(writer_write_channels_no_cleanup(1, invalid, 44100, 1, NULL), csErrorInvalidArgument);
     assert_long_equal(writer_write_channels_no_cleanup(NAN, invalid, 44100, 1, NULL), csErrorInvalidArgument);
     assert_long_equal(writer_write_channels_no_cleanup(-1, invalid, 44100, 1, NULL), csErrorInvalidArgument);
     assert_long_equal(ftell(invalid), 0);

@@ -70,7 +70,7 @@ csError writer_write_filename(PcmBuffer *buffer, const char *filename)
 csError writer_write_channels_no_cleanup(double duration, FILE *file, size_t sample_rate, size_t channel_count, Func **channels)
 {
     double frames = duration * (double)sample_rate + 0.5;
-    if (!(duration >= 0 && frames <= UINT32_MAX) || channel_count > WRITER_BUFFER_SIZE)
+    if (!(duration >= 0 && frames <= UINT32_MAX) || (channel_count && !channels))
     {
         return error_type(csErrorInvalidArgument);
     }
@@ -91,8 +91,15 @@ csError writer_write_channels_no_cleanup(double duration, FILE *file, size_t sam
     {
         return error_type(csErrorInit);
     }
-    sample_t buffer[WRITER_BUFFER_SIZE];
-    uint32_t buffer_samples = WRITER_BUFFER_SIZE / channel_count;
+    // Even a very wide interleaved frame must fit in one write.
+    size_t capacity = channel_count > WRITER_BUFFER_SIZE ? channel_count : WRITER_BUFFER_SIZE;
+    sample_t *buffer = malloc_(capacity * sizeof(*buffer));
+    if (!buffer)
+    {
+        sampler_free(sampler);
+        return error_type(csErrorMemoryAlloc);
+    }
+    size_t buffer_samples = capacity / channel_count;
     while (sample_count)
     {
         size_t samples = buffer_samples < sample_count ? buffer_samples : sample_count;
@@ -100,13 +107,14 @@ csError writer_write_channels_no_cleanup(double duration, FILE *file, size_t sam
         size_t count = fwrite(buffer, sizeof(sample_t), channel_count * samples, file);
         if (count != channel_count * samples)
         {
-            sampler_free(sampler);
-            return error_type(csErrorFileWrite);
+            error = error_type(csErrorFileWrite);
+            break;
         }
         sample_count -= samples;
     }
+    free_(buffer);
     sampler_free(sampler);
-    return csErrorNone;
+    return error;
 }
 
 csError writer_write_channels_file(double duration, FILE *file, size_t sample_rate, size_t count, Func **channels)
