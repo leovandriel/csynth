@@ -50,6 +50,11 @@ Func *highpass_(double frequency, double qfactor, Func *input) { return highpass
 Func *bandpass(Func *frequency, Func *qfactor, Func *input) { return bandpass_create(mul(param(EvalParamPitchTick), frequency), qfactor, input); }
 /** @brief Create a second-order band-pass filter with constant frequency and Q factor */
 Func *bandpass_(double frequency, double qfactor, Func *input) { return bandpass(const_(frequency), const_(qfactor), input); }
+
+/** @brief A band of white noise centered on frequency in Hz. Higher Q narrows the band. */
+Func *noise_band(Func *frequency, Func *qfactor) { return bandpass(frequency, qfactor, white()); }
+Func *noise_band_(double frequency, double qfactor) { return noise_band(_(frequency), _(qfactor)); }
+
 /** @brief Create a second-order notch filter with variable frequency and Q factor */
 Func *notch(Func *frequency, Func *qfactor, Func *input) { return notch_create(mul(param(EvalParamPitchTick), frequency), qfactor, input); }
 /** @brief Create a second-order notch filter with constant frequency and Q factor */

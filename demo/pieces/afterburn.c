@@ -247,7 +247,7 @@ static double lead_eval(__U size_t count, Gen **args, Eval *eval, void *context)
 
 static func guitar(bool right)
 {
-    func lead = func_create(NULL, lead_eval, NULL, NULL, sizeof(Lead), NULL, FuncFlagNone, bandpass_(2200, .65, white()));
+    func lead = func_create(NULL, lead_eval, NULL, NULL, sizeof(Lead), NULL, FuncFlagNone, noise_band_(2200, .65));
     func amp = highpass_(148, .73, lead);
     func cab = lowpass_(4100, .72, peak_(3100, 1.3, 1.21, peak_(1450, .85, .84, amp)));
     // Pull the echoes back a little as the runs get faster.

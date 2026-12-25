@@ -18,6 +18,10 @@ Func *decay(Func *factor, Func *input) { return mul(decay_env(factor), input); }
 /** @brief Apply an exponential decay envelope with constant factor to an input signal */
 Func *decay_(double factor, Func *input) { return decay(const_(factor), input); }
 
+/** @brief A ringing tone with frequency in Hz and exponential decay time in seconds. */
+Func *damped_sine(Func *frequency, Func *decay_time) { return decay(decay_time, sine(frequency)); }
+Func *damped_sine_(double frequency, double decay_time) { return damped_sine(_(frequency), _(decay_time)); }
+
 /** The decay falls from 1 toward 0, so the start value has full weight first. */
 Func *decay_from_env(Func *factor, Func *start, Func *end) { return lerp(end, start, decay_env(factor)); }
 /** @brief Create an exponential decay envelope that transitions between two constant values */

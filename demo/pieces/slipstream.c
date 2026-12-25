@@ -68,7 +68,7 @@ static func ride(func touch)
 static func lift(void)
 {
     // A band of noise rises toward each drop, then cuts out for the last beat.
-    func sweep = bandpass(lerp_(450, 6750, smooth_env_(0, 2 * BAR)), _(1.2), white());
+    func sweep = noise_band(glide_(0, 2 * BAR, _(450), _(6750)), _(1.2));
     return delay_(6 * BAR, rounded_(0, 1.65 * BAR, 1.7 * BAR, 1.75 * BAR, sweep));
 }
 
