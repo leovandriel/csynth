@@ -18,6 +18,7 @@
 #include "./bank/room/room.h"
 #include "./bank/room/studio.h"
 #include "./bank/strings/pluck.h"
+#include "./comp/accents.h"
 #include "./comp/choose.h"
 #include "./comp/comps.h"
 #include "./comp/cycle.h"

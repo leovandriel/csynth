@@ -3,6 +3,7 @@
 
 #include "../gen/param.h"
 #include "../op/ops.h"
+#include "./accents.h"
 #include "./choose.h"
 #include "./cycle.h"
 #include "./pattern.h"
@@ -28,6 +29,10 @@
 #define seq_fix_(__duration, ...) (seq_fix(const_(__duration), __VA_ARGS__))
 #define seq_loop(__duration, ...) (loop(mul_(ARGS_COUNT(Func *, __VA_ARGS__), __duration), seq_fix(__duration, __VA_ARGS__)))
 #define seq_loop_(__duration, ...) (seq_loop(const_(__duration), __VA_ARGS__))
+
+/** @brief Play a pattern of touch values, with one character per step. */
+Func *accents(const char *steps, Func *duration, accents_voice voice) { return accents_create(steps, dvd(param(EvalParamTempoTick), duration), voice); }
+Func *accents_(const char *steps, double duration, accents_voice voice) { return accents(steps, const_(duration), voice); }
 
 /** @brief Shorthand for `pattern_create`. */
 Func *pattern(const char *string, Func *duration, Func *timing, Func *input) { return pattern_create(string, dvd(param(EvalParamTempoTick), duration), timing, input); }
