@@ -8,7 +8,6 @@
 
 #define SAMPLE_RATE 44100 // 44.1 kHz
 #define DISPLAY_RATE 10   // 10 FPS
-#define CONTROL_RATE 100  // 100 FPS
 #define COMPUTE_RATE 200  // 200 Hz
 
 typedef int16_t sample_t;
@@ -71,7 +70,6 @@ Sampler *sampler_create(size_t sample_rate, size_t count, Func **inputs)
         .compute_time = 1.0,
         .compute_tick = COMPUTE_RATE * tick,
     };
-    eval.params[EvalParamControlTick] = CONTROL_RATE * tick;
     eval.params[EvalParamDisplayTick] = DISPLAY_RATE * tick;
     eval.params[EvalParamPitchTick] = tick;
     eval.params[EvalParamTempoTick] = tick;

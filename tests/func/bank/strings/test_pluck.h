@@ -10,13 +10,13 @@ void test_pluck(void)
     assert_double_equal(gen_eval(third, NULL), -1.0 / 3);
 
     // The second harmonic changes sign as the pluck crosses the midpoint.
-    Gen *second = gen_create(pluck_weight(2, param_create(EvalParamControlTick)));
+    Gen *second = gen_create(pluck_weight(2, param_create(EvalParamVelocity)));
     Eval eval = {.compute_flag = true};
-    eval.params[EvalParamControlTick] = 1.0 / 3;
+    eval.params[EvalParamVelocity] = 1.0 / 3;
     assert_double_equal(gen_eval(second, &eval), .5);
-    eval.params[EvalParamControlTick] = .5;
+    eval.params[EvalParamVelocity] = .5;
     assert_double_equal(gen_eval(second, &eval), 0);
-    eval.params[EvalParamControlTick] = 2.0 / 3;
+    eval.params[EvalParamVelocity] = 2.0 / 3;
     assert_double_equal(gen_eval(second, &eval), -.5);
     gen_free(fundamental);
     gen_free(third);

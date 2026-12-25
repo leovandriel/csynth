@@ -482,8 +482,7 @@ this, CSynth uses different evaluation rates:
 
 - `COMPUTE_RATE` sets how often the sampler raises `compute_flag` for
   expensive calculations like updating filter coefficients.
-- `CONTROL_RATE` and `DISPLAY_RATE` set the time increments available to
-  control and display functions.
+- `DISPLAY_RATE` sets the tick used by display functions such as `gauge`.
 
 ## Dependencies
 

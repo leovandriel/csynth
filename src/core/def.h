@@ -24,7 +24,6 @@ typedef enum
 typedef enum
 {
     EvalParamNone = 0,
-    EvalParamControlTick,
     EvalParamVelocity, // Note velocity in [0, 1] while evaluating a voice.
     EvalParamDisplayTick,
     EvalParamPitchTick,
