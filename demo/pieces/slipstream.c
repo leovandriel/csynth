@@ -34,42 +34,28 @@ static func harmony(bool right)
     return convolve_seconds(.5, room(right), chords);
 }
 
-// Let the upper harmonics soften while the octave below holds the note.
-static func lead(double step, func note, double length, double touch)
+// Answer the snare on the offbeats of 2, 3 and 4.
+// Two short chords and a longer one that lands across the bar line.
+static func stab(double step, func low, func high, double length, double touch)
 {
-    func vibrato = smooth_(.18, .52, mul_(.0045, sine_(5.1)));
-    func pitch = mul(note, add_(1, vibrato));
-    func body = add(triangle(pitch), mul_(.58, sine(mul_(.5, pitch))));
-    func edge = add(saw(mul_(.996, pitch)), saw(mul_(1.004, pitch)));
-    func cutoff = decay_from_env_(.17, 3300, 1430);
-    func tone = lowpass(cutoff, _(.84), tanh_fast(add(mul_(.68, body), mul_(.47, edge))));
-    return delay_(step * STEP, mul_(touch, adsr_(.026, .14, .74, .11, length * STEP, tone)));
+    func keys = add(piano_electric_touch_(high, touch), piano_electric_touch_(low, .72 * touch));
+    return delay_(step * STEP, smooth_(length * STEP, (length - .6) * STEP, decay_(.42, keys)));
 }
 
-static func slide(func from, func to)
+static func riff(func low, func high)
 {
-    return add(from, mul(sub(to, from), smooth_env_(0, .085)));
+    return add(stab(6, low, high, 1.8, .82),
+               stab(10, C5, Eb5, 1.8, .64),
+               stab(14, low, high, 4.8, .86));
 }
 
 static func melody(bool right)
 {
-    // The same pickup leads to two different answers over F minor and D flat.
-    func call = add(lead(3, Ab4, 2.8, .72), lead(6, slide(Bb4, C5), 9, .94),
-                    lead(15, Bb4, 2.6, .7), lead(17, Ab4, 5.2, .85), lead(24, G4, 4, .65));
-    func reply = add(lead(3, Ab4, 2.8, .72), lead(6, slide(Bb4, C5), 5.3, .93),
-                     lead(11, Eb5, 8, .87), lead(20, slide(Bb4, Ab4), 8.5, .81));
-    func climb = add(lead(1, G4, 2.8, .62), lead(4, Ab4, 2.4, .72), lead(6, C5, 5.6, .91),
-                     lead(12, Eb5, 2.7, .72), lead(15, slide(Eb5, F5), 9, .83), lead(25, Eb5, 3.5, .65));
-    func fall = add(lead(3, C5, 2.8, .68), lead(6, Bb4, 8, .91),
-                    lead(14, G4, 3.5, .73), lead(17, slide(G4, F4), 10, .84));
-    func theme = seq_fix_(2 * BAR, call, reply, climb, fall);
-    func variation = seq_fix_(2 * BAR, climb, call, reply, fall);
-    // Let the hook recede into the piano during the half-time break and outro.
-    func bridge = mul_(.74, lowpass_(1050, .7, call));
-    func outro = mul_(.78, lowpass_(1200, .7, fall));
-    func line = seq_fix_(PHRASE, ZERO, ZERO, theme, variation, bridge, ZERO, theme, outro);
-    func wide = reverb_(right ? .023 : .036, .18, line);
-    return reverb_(right ? 3 * STEP : 6 * STEP, right ? .24 : .15, wide);
+    func a = riff(Ab4, C5);
+    func b = riff(G4, Bb4);
+    func hook = seq_fix_(2 * BAR, a, a, a, b);
+    func line = seq_fix_(PHRASE, ZERO, ZERO, hook, ZERO, ZERO, ZERO, hook, ZERO);
+    return reverb_(right ? .038 : .024, .12, line);
 }
 
 static func ride(func touch)
@@ -128,7 +114,7 @@ static func channel(bool right)
     // The room and the unequal echoes stay above the dry rhythm section.
     func rhythm = add(kit, mul_(right ? .24 : .14, rides), mul_(.21, lifts));
     func bass = add(mul_(.52, low), mul_(.29, growl));
-    func music = add(mul_(.28, harmony(right)), mul_(.39, melody(right)));
+    func music = add(mul_(.28, harmony(right)), mul_(.26, melody(right)));
     func mix = add(rhythm, bass, music);
     return mul_(1.42, distortion_(.55, mul_(.56, mix)));
 }
