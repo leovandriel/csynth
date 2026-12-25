@@ -35,11 +35,11 @@ static func drums(bool right)
     func tick = accents_("6 835 73648 5 73", STEP, hihat_closed_touch);
     func lighter = accents_("5 73548 4 635   ", STEP, hihat_closed_touch);
     func hats = seq_fix_(BAR, tick, lighter, tick, lighter, tick, lighter, tick, lighter);
-    func open = smooth_(2 * STEP, 2 * STEP - .036, hihat_open_touch_(.8));
+    func open = fade_out_(2 * STEP, .036, hihat_open_touch_(.8));
     func offbeat = loop_(2 * BAR, delay_(BAR + 14 * STEP, open));
     func metal = add(mul_(right ? .76 : .47, hats), mul_(right ? .35 : .61, offbeat));
     func kit = add(mul_(.86, kicks(kick_punch_touch)), distortion_(.72, mul_(.92, snare)), metal);
-    return smooth_(PHRASE, PHRASE - .009, kit);
+    return fade_out_(PHRASE, .009, kit);
 }
 
 // The sub stays in the middle. Move the filter on the detuned octave above it.

@@ -4,7 +4,7 @@
 
 static func note(func frequency, double length)
 {
-    return smooth_(length, length - .06, bass_sub(frequency));
+    return fade_out_(length, .06, bass_sub(frequency));
 }
 
 static func bass_line(void)
@@ -41,7 +41,7 @@ static func piano(void)
                      delay_(7.875, piano_electric(A4)), delay_(8.625, piano_electric(F4)),
                      delay_(10.5, piano_electric(D4)), delay_(10.875, piano_electric(Cs4)),
                      delay_(12.375, piano_electric(D5)));
-    return smooth_(15, 13.35, add(keys, mul_(.64, notes)));
+    return fade_out_(15, 1.65, add(keys, mul_(.64, notes)));
 }
 
 static func pulse(void)
@@ -52,7 +52,7 @@ static func pulse(void)
     func offbeats = pattern_("  .   .   .   . ", .1875, 0, tick);
     func extra = pattern_("     .     . . .", .1875, 0, tick);
     func beat = add(mul_(.23, offbeats), mul_(.11, extra), delay_(1.5, mul_(.21, rim)));
-    return smooth_(12, 11.94, loop_(3, beat));
+    return fade_out_(12, .06, loop_(3, beat));
 }
 
 static func channel(func keys, func drums, func bass, bool right)

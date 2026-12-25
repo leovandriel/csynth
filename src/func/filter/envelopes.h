@@ -76,6 +76,19 @@ Func *smooth_(double edge0, double edge1, Func *input) { return smooth(const_(ed
 Func *glide(Func *start, Func *end, Func *from, Func *to) { return lerp(from, to, smooth_env(start, end)); }
 Func *glide_(double start, double end, Func *from, Func *to) { return glide(const_(start), const_(end), from, to); }
 
+/** Fade in from the start of the sound. */
+Func *fade_in(Func *duration, Func *input) { return smooth(ZERO, duration, input); }
+Func *fade_in_(double duration, Func *input) { return fade_in(const_(duration), input); }
+
+/** Fade out over the last duration seconds before end, in pitch time. */
+Func *fade_out(Func *end, Func *duration, Func *input)
+{
+    Func *time = sub(timer(EvalParamPitchTick), end);
+    Func *fade = smooth_op(neg(duration), ZERO, time);
+    return mul(sub(ONE, fade), input);
+}
+Func *fade_out_(double end, double duration, Func *input) { return fade_out(const_(end), const_(duration), input); }
+
 /** @brief Create a rounded envelope with four edge times for smooth transitions */
 Func *rounded_env(Func *edge0, Func *edge1, Func *edge2, Func *edge3) { return mul(smooth_env(edge0, edge1), smooth_env(edge3, edge2)); }
 /** @brief Create a rounded envelope with four constant edge times */

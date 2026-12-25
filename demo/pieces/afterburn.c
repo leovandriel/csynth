@@ -257,11 +257,11 @@ static func guitar(bool right)
 
 static func bar(func root, bool right)
 {
-    func bass = loop_(2 * beat, smooth_(2 * beat, 1.94 * beat, bass_fingerstyle(root)));
+    func bass = loop_(2 * beat, fade_out_(2 * beat, .06 * beat, bass_fingerstyle(root)));
     func fifth = mul_(right ? 2.994 : 3.008, root);
     func chord = add(sine(mul_(2, root)), sine(fifth), sine(mul_(4, root)));
     func rhythm = decay_(2, lowpass_(2100, .7, distortion_(1.45, chord)));
-    return smooth_(4 * beat, 3.96 * beat, add(mul_(.83, bass), mul_(.32, rhythm)));
+    return fade_out_(4 * beat, .04 * beat, add(mul_(.83, bass), mul_(.32, rhythm)));
 }
 
 static func backing(bool right)
@@ -278,8 +278,8 @@ static func backing(bool right)
     func snare = pattern_("  .   . ", beat / 2, 0, snare_deep_touch_(.9));
     func hat = decay_(.062, highpass_(6800, .7, white()));
     func kit = add(loop_(8 * beat, kick), loop_(4 * beat, snare), mul_(.14, loop_(beat / 2, hat)));
-    func band = add(chords, smooth_(108.3 * beat, 108.1 * beat, mul_(.8, kit)));
-    return delay_(pickup * beat, smooth_(112 * beat, 109 * beat, band));
+    func band = add(chords, fade_out_(108.3 * beat, .2 * beat, mul_(.8, kit)));
+    return delay_(pickup * beat, fade_out_(112 * beat, 3 * beat, band));
 }
 
 static func mix(bool right)

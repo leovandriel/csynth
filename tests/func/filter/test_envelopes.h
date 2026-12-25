@@ -13,6 +13,21 @@ void test_envelopes(void)
     }
     gen_free(slide);
 
+    Gen *faded = gen_create(fade_out_(.625, .25, fade_in_(.25, _(.5))));
+    double gains[] = {0, .25, .5, .5, .25, 0, 0};
+    for (size_t i = 0; i < ARRAY_SIZE(gains); i++)
+    {
+        assert_double_equal(gen_eval(faded, &eval), gains[i]);
+    }
+    gen_reset(faded);
+    assert_double_equal(gen_eval(faded, &eval), 0);
+    gen_free(faded);
+
+    Gen *cut = gen_create(fade_out_(.125, 0, ONE));
+    assert_double_equal(gen_eval(cut, &eval), 1);
+    assert_double_equal(gen_eval(cut, &eval), 0);
+    gen_free(cut);
+
     Gen *gate = gen_create(rect_(.25, .5, _(.75)));
     double expected[] = {0, 0, .75, .75, .75, 0};
     for (size_t i = 0; i < ARRAY_SIZE(expected); i++)

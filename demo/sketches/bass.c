@@ -4,7 +4,7 @@
 
 static func note(func frequency, double touch, double length)
 {
-    return smooth_(length, length - .055, bass_fingerstyle_at_(frequency, touch, .34));
+    return fade_out_(length, .055, bass_fingerstyle_at_(frequency, touch, .34));
 }
 
 int main(void)

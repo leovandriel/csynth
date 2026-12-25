@@ -32,5 +32,5 @@ int main(void)
 
     func tremolo = add_(.9, mul_(.05, sine_(4.2)));
     func keys = mul(tremolo, add(chords, melody));
-    return play_time(16, mul_(.55, smooth_(16, 14, keys)));
+    return play_time(16, mul_(.55, fade_out_(16, 2, keys)));
 }

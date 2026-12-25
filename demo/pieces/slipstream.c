@@ -17,7 +17,7 @@ static func chord(bool right, func root, func a, func b, func c, func d)
     func pad = add(triangle(a), triangle(c), saw(b), saw(d));
     func drift = kr_range_(.997, 1.003, sine_(right ? .42 : .31));
     func swell = rounded_(0, BAR, 1.5 * BAR, 2 * BAR, pitch(drift, pad));
-    return smooth_(2 * BAR, 2 * BAR - .08, add(keys, mul_(.38, lowpass_(960, .7, swell))));
+    return fade_out_(2 * BAR, .08, add(keys, mul_(.38, lowpass_(960, .7, swell))));
 }
 
 static func harmony(bool right)
@@ -39,7 +39,7 @@ static func harmony(bool right)
 static func stab(double step, func low, func high, double length, double touch)
 {
     func keys = add(piano_electric_touch_(high, touch), piano_electric_touch_(low, .72 * touch));
-    return delay_(step * STEP, smooth_(length * STEP, (length - .6) * STEP, decay_(.42, keys)));
+    return delay_(step * STEP, fade_out_(length * STEP, .6 * STEP, decay_(.42, keys)));
 }
 
 static func riff(func low, func high)
@@ -97,18 +97,18 @@ static func channel(bool right)
     func distant = lowpass_(1050, .8, beat);
     func intro = rounded_(3 * BAR, 6 * BAR, 7.6 * BAR, 7.75 * BAR, distant);
     func halftime = loop_(BAR, add(kick_soft(), delay_(BAR / 2, snare_deep())));
-    func pause = smooth_(7 * BAR, 6 * BAR, mul_(.62, halftime));
-    func outro = smooth_(6 * BAR, 3 * BAR, beat);
+    func pause = fade_out_(7 * BAR, BAR, mul_(.62, halftime));
+    func outro = fade_out_(6 * BAR, 3 * BAR, beat);
     func kit = seq_fix_(PHRASE, intro, beat, beat, beat, pause, beat, beat, outro);
     func cymbal = accents_("7 4   5 6 4   5 ", STEP, ride);
-    func shimmer = loop_(BAR, smooth_(BAR, BAR - .04, cymbal));
+    func shimmer = loop_(BAR, fade_out_(BAR, .04, cymbal));
     func rides = seq_fix_(PHRASE, ZERO, ZERO, ZERO, shimmer, ZERO, delay_(4 * BAR, shimmer), shimmer, ZERO);
     func lifts = seq_fix_(PHRASE, lift(), ZERO, ZERO, ZERO, lift(), ZERO, ZERO, ZERO);
 
     func sub = bass_line(false);
-    func low = seq_fix_(PHRASE, ZERO, sub, sub, sub, ZERO, second_drop(false), sub, smooth_(4 * BAR, BAR, sub));
+    func low = seq_fix_(PHRASE, ZERO, sub, sub, sub, ZERO, second_drop(false), sub, fade_out_(4 * BAR, 3 * BAR, sub));
     func reese = bass_line(true);
-    func swell = smooth_(0, PHRASE, reese);
+    func swell = fade_in_(PHRASE, reese);
     func growl = seq_fix_(PHRASE, ZERO, ZERO, swell, reese, ZERO, second_drop(true), reese, ZERO);
 
     // The room and the unequal echoes stay above the dry rhythm section.
