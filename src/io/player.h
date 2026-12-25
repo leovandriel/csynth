@@ -6,6 +6,7 @@
 
 #include "../event/control_queue.h"
 #include "../util/logger.h"
+#include "./monitor.h"
 #include "./sampler.h"
 
 typedef struct
@@ -17,7 +18,9 @@ typedef struct
 static int player_callback(__U const void *input, void *output_, size_t count, __U const PaStreamCallbackTimeInfo *info, __U PaStreamCallbackFlags flags, void *data)
 {
     control_queue_drain();
-    sampler_sample((Sampler *)data, count, (int16_t *)output_);
+    Sampler *sampler = data;
+    sampler_sample(sampler, count, output_);
+    monitor_write(output_, count, sampler->count);
     return paContinue;
 }
 
