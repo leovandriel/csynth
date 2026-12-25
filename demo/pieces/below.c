@@ -48,10 +48,9 @@ static func pulse(void)
 {
     // Sixteenth notes at 80 bpm.
     func tick = decay_(.022, hpf_(6500, white()));
-    func rim = add(decay_(.018, sine_(478)), decay_(.009, sine_(917)), decay_(.058, bandpass_(2300, .85, white())));
     func offbeats = pattern_("  .   .   .   . ", .1875, 0, tick);
     func extra = pattern_("     .     . . .", .1875, 0, tick);
-    func beat = add(mul_(.23, offbeats), mul_(.11, extra), delay_(1.5, mul_(.21, rim)));
+    func beat = add(mul_(.23, offbeats), mul_(.11, extra), delay_(1.5, rim()));
     return fade_out_(12, .06, loop_(3, beat));
 }
 

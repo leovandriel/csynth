@@ -58,13 +58,6 @@ static func melody(bool right)
     return reverb_(right ? .038 : .024, .12, line);
 }
 
-static func ride(func touch)
-{
-    func ping = add(sine_(821), mul_(.42, sine_(1277)));
-    func wash = add(bandpass_(4230, 8, white()), bandpass_(7950, 5, white()));
-    return mul(touch, add(mul_(.22, decay_(.09, ping)), decay_(.16, wash)));
-}
-
 static func lift(void)
 {
     // A band of noise rises toward each drop, then cuts out for the last beat.
@@ -100,7 +93,7 @@ static func channel(bool right)
     func pause = fade_out_(7 * BAR, BAR, mul_(.62, halftime));
     func outro = fade_out_(6 * BAR, 3 * BAR, beat);
     func kit = seq_fix_(PHRASE, intro, beat, beat, beat, pause, beat, beat, outro);
-    func cymbal = accents_("7 4   5 6 4   5 ", STEP, ride);
+    func cymbal = accents_("7 4   5 6 4   5 ", STEP, ride_touch);
     func shimmer = loop_(BAR, fade_out_(BAR, .04, cymbal));
     func rides = seq_fix_(PHRASE, ZERO, ZERO, ZERO, shimmer, ZERO, delay_(4 * BAR, shimmer), shimmer, ZERO);
     func lifts = seq_fix_(PHRASE, lift(), ZERO, ZERO, ZERO, lift(), ZERO, ZERO, ZERO);

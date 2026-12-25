@@ -11,6 +11,8 @@
 #include "./bank/percussion/kick_punch.h"
 #include "./bank/percussion/kick_soft.h"
 #include "./bank/percussion/percussion.h"
+#include "./bank/percussion/ride.h"
+#include "./bank/percussion/rim.h"
 #include "./bank/percussion/snare/snare.h"
 #include "./bank/percussion/snare/wires.h"
 #include "./bank/piano/electric.h"

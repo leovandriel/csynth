@@ -7,6 +7,8 @@
 #include "./hihat.h"
 #include "./kick_punch.h"
 #include "./kick_soft.h"
+#include "./ride.h"
+#include "./rim.h"
 #include "./snare/snare.h"
 
 /** @brief Play a soft kick with variable touch. */
@@ -40,6 +42,16 @@ Func *hihat_closed(void) { return hihat_closed_touch_(.7); }
 Func *hihat_open_touch(Func *touch) { return hihat_create(touch, _(.135)); }
 Func *hihat_open_touch_(double touch) { return hihat_open_touch(_(touch)); }
 Func *hihat_open(void) { return hihat_open_touch_(.7); }
+
+/** @brief A ride cymbal with a bright ping over a longer wash of noise. */
+Func *ride_touch(Func *touch) { return ride_create(touch); }
+Func *ride_touch_(double touch) { return ride_touch(_(touch)); }
+Func *ride(void) { return ride_touch_(.7); }
+
+/** @brief A rim hit with two short resonances and a noisy tail. */
+Func *rim_touch(Func *touch) { return rim_create(touch); }
+Func *rim_touch_(double touch) { return rim_touch(_(touch)); }
+Func *rim(void) { return rim_touch_(.7); }
 
 /** @brief Create a kick drum sound.  */
 Func *bdrum(void)
