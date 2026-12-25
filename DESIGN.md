@@ -20,9 +20,10 @@
   sound or control how a composition unfolds.
 
 - **Build from fundamental operations.** Look for the smallest parts that
-  have meaning on their own. Combine them to express richer behavior.
-  Let experience reveal which parts are worth sharing. Keep an algorithm
-  whole when splitting it would obscure how it works.
+  have meaning on their own. Keep the sample-by-sample math in carefully
+  chosen primitives. Compose functions freely into shorthands, instruments
+  and whole pieces. The way the functions fit together should show how
+  the sound is made.
 
 - **Welcome different interpretations.** Make room for many versions of
   the same instrument, from a few simple operations to a detailed model.
