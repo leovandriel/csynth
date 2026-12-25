@@ -10,7 +10,7 @@ static func note(func frequency, double length)
 static func bass_line(void)
 {
     // Slide down from A to D before the last chord.
-    func slide = add(A1, mul_(D1_ - A1_, smooth_env_(.17, .43)));
+    func slide = glide_(.17, .43, A1, D1);
     return seq_abs(
         _(0), note(D1, 1.36),
         _(1.875), note(D1, .32),

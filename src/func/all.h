@@ -82,6 +82,7 @@
 #include "./gen/wav.h"
 #include "./op/add.h"
 #include "./op/inv.h"
+#include "./op/lerp.h"
 #include "./op/max.h"
 #include "./op/min.h"
 #include "./op/mul.h"

@@ -49,7 +49,7 @@ static func bass_note(func pitch, double steps, bool upper)
     func tone;
     if (upper)
     {
-        func cutoff = add_(240, mul_(1250, smooth_env_(0, end)));
+        func cutoff = lerp_(240, 1490, smooth_env_(0, end));
         tone = bass_reese(mul_(2, pitch), cutoff);
     }
     else
@@ -61,7 +61,7 @@ static func bass_note(func pitch, double steps, bool upper)
 
 static func bass_pair(func root, func fifth, func pickup, bool upper, bool late)
 {
-    func slide = add(root, mul(sub(pickup, root), smooth_env_(5 * STEP, 7 * STEP)));
+    func slide = glide_(5 * STEP, 7 * STEP, root, pickup);
     return seq_abs(
         _(0), bass_note(root, 8, upper),
         _((late ? 10 : 9) * STEP), bass_note(fifth, 2.75, upper),

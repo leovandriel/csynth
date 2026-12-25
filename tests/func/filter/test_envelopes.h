@@ -5,6 +5,14 @@ void test_envelopes(void)
 {
     Eval eval = {.compute_flag = true};
     eval.params[EvalParamPitchTick] = .125;
+    Gen *slide = gen_create(glide_(.125, .625, _(8), _(0)));
+    double pitches[] = {8, 8, 6.75, 4, 1.25, 0, 0};
+    for (size_t i = 0; i < ARRAY_SIZE(pitches); i++)
+    {
+        assert_double_equal(gen_eval(slide, &eval), pitches[i]);
+    }
+    gen_free(slide);
+
     Gen *gate = gen_create(rect_(.25, .5, _(.75)));
     double expected[] = {0, 0, .75, .75, .75, 0};
     for (size_t i = 0; i < ARRAY_SIZE(expected); i++)

@@ -68,7 +68,7 @@ static func ride(func touch)
 static func lift(void)
 {
     // A band of noise rises toward each drop, then cuts out for the last beat.
-    func sweep = bandpass(add_(450, mul_(6300, smooth_env_(0, 2 * BAR))), _(1.2), white());
+    func sweep = bandpass(lerp_(450, 6750, smooth_env_(0, 2 * BAR)), _(1.2), white());
     return delay_(6 * BAR, rounded_(0, 1.65 * BAR, 1.7 * BAR, 1.75 * BAR, sweep));
 }
 
@@ -76,7 +76,7 @@ static func lift(void)
 // Answer with two short notes and an octave dive into the next bar.
 static func dive(func root, func approach, bool upper)
 {
-    func slide = mul(root, add_(1, smooth_env_(4 * STEP, STEP)));
+    func slide = mul(root, lerp_(2, 1, smooth_env_(STEP, 4 * STEP)));
     return seq_abs(
         _(2 * STEP), bass_note(root, 3, upper),
         _(6 * STEP), bass_note(root, 3.5, upper),

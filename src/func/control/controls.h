@@ -81,7 +81,7 @@ Func *knob_slew(int channel, int control, double seconds)
 /** Map a smoothed controller linearly at audio rate. */
 Func *knob_time(int channel, int control, Func *min, Func *max, double seconds)
 {
-    return linear_op(ONE, min, max, knob_slew(channel, control, seconds));
+    return lerp(min, max, knob_slew(channel, control, seconds));
 }
 
 Func *knob(int channel, int control, Func *min, Func *max) { return knob_time(channel, control, min, max, .02); }

@@ -162,12 +162,6 @@ typedef struct
     double time, phase, pluck;
 } Lead;
 
-static double ease(double x)
-{
-    x = fmin(1, fmax(0, x));
-    return x * x * (3 - 2 * x);
-}
-
 // A pluck and a pickup at different points on the string each color the sound.
 // The upper partials drift sharp and die out first.
 static double string_sample(double p, double t, double pitch, double position)
@@ -210,15 +204,15 @@ static double lead_eval(__U size_t count, Gen **args, Eval *eval, void *context)
     {
         travel = 2 * beat;
     }
-    double pitch = note.from + (note.to - note.from) * ease(t / travel);
+    double pitch = math_lerp(note.from, note.to, math_smoothstep(t / travel));
     double vibrato = sin(2 * PI * ((5.3 + .46 * cos(note.at)) * t + .31 * t * t));
     double width = .007 + .002 * sin(2 * note.at);
-    pitch *= 1 + width * ease((t - .32) / .46) * vibrato + .006 * exp(-t / .025);
+    pitch *= 1 + width * math_smoothstep((t - .32) / .46) * vibrato + .006 * exp(-t / .025);
     // Let the last note slide away as the string goes quiet.
     bool ending = lead->index + 2 == ARRAY_SIZE(solo);
     if (ending)
     {
-        pitch *= 1 - .36 * ease(1 - left / .32);
+        pitch *= 1 - .36 * math_smoothstep(1 - left / .32);
     }
     // Move the touch point without picking again. Each harmonic follows the bend.
     if (note.harmonics)
@@ -236,19 +230,19 @@ static double lead_eval(__U size_t count, Gen **args, Eval *eval, void *context)
     double position = .192 + .036 * cos(note.at);
     double string = string_sample(lead->phase - lead->pluck, note.harmonics ? .55 * t : t, pitch, position);
     double pick = note.glide ? 0 : .8 * gen_eval(args[0], eval) * exp(-t / .012);
-    double attack = note.glide ? .72 : ease(t / .002);
+    double attack = note.glide ? .72 : math_smoothstep(t / .002);
     // Tapping gives a fresh attack without the scrape of the pick.
     if (note.glide && note.from == note.to)
     {
-        attack = .91 * ease(t / note.glide);
+        attack = .91 * math_smoothstep(t / note.glide);
     }
     // Let the string ring until just before the next pick stroke.
     double fade = next.to ? .006 : .085;
-    double release = next.glide ? 1 : ease(left / (ending ? .55 : fade));
+    double release = next.glide ? 1 : math_smoothstep(left / (ending ? .55 : fade));
     double raw = attack * release * (string + pick);
     double tone = .69 * tanh(5.7 * raw) + .24 * raw;
-    double treble = .25 * ease((pitch - B5_) / (E6_ - B5_));
-    return tone * (1 - treble - .11 * ease((pitch - E6_) / (G6_ - E6_)));
+    double treble = .25 * math_smoothstep((pitch - B5_) / (E6_ - B5_));
+    return tone * (1 - treble - .11 * math_smoothstep((pitch - E6_) / (G6_ - E6_)));
 }
 
 static func guitar(bool right)

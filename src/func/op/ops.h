@@ -6,6 +6,7 @@
 #include "../gen/const.h"
 #include "./add.h"
 #include "./inv.h"
+#include "./lerp.h"
 #include "./max.h"
 #include "./min.h"
 #include "./mul.h"
@@ -94,8 +95,12 @@ Func *smooth_op(Func *edge0, Func *edge1, Func *input) { return smooth_create(ed
 /** @brief Creates a smooth step function with constant edge values */
 Func *smooth_op_(double edge0, double edge1, Func *input) { return smooth_op(const_(edge0), const_(edge1), input); }
 
+/** Audio rate. Amount 0 gives left, 1 gives right. Values outside this range extrapolate. */
+Func *lerp(Func *left, Func *right, Func *amount) { return lerp_create(left, right, amount); }
+Func *lerp_(double left, double right, Func *amount) { return lerp(const_(left), const_(right), amount); }
+
 /** @brief Creates a linear interpolation function between left and right over span */
-Func *linear_op(Func *span, Func *left, Func *right, Func *input) { return add(left, mul(sub(right, left), dvd(input, span))); }
+Func *linear_op(Func *span, Func *left, Func *right, Func *input) { return lerp(left, right, dvd(input, span)); }
 /** @brief Creates a linear interpolation function with constant parameters */
 Func *linear_op_(double span, double left, double right, Func *input) { return linear_op(const_(span), const_(left), const_(right), input); }
 /** @brief Creates an exponential interpolation function between left and right over span */
@@ -116,7 +121,7 @@ Func *kr_scale(Func *factor, Func *input) { return mul(factor, kr(input)); }
 /** @brief Scales input by constant after converting to unipolar range */
 Func *kr_scale_(double factor, Func *input) { return kr_scale(const_(factor), input); }
 /** @brief Maps input to range [min,max] after converting to unipolar */
-Func *kr_range(Func *min, Func *max, Func *input) { return add(min, mul(sub(max, min), kr(input))); }
+Func *kr_range(Func *min, Func *max, Func *input) { return lerp(min, max, kr(input)); }
 /** @brief Maps input to constant range [min,max] after converting to unipolar */
 Func *kr_range_(double min, double max, Func *input) { return kr_range(const_(min), const_(max), input); }
 

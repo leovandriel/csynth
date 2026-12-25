@@ -18,8 +18,8 @@ Func *decay(Func *factor, Func *input) { return mul(decay_env(factor), input); }
 /** @brief Apply an exponential decay envelope with constant factor to an input signal */
 Func *decay_(double factor, Func *input) { return decay(const_(factor), input); }
 
-/** @brief Create an exponential decay envelope that transitions between two values */
-Func *decay_from_env(Func *factor, Func *left, Func *right) { return add(mul(decay_env(factor), sub(left, right)), right); }
+/** The decay falls from 1 toward 0, so the start value has full weight first. */
+Func *decay_from_env(Func *factor, Func *start, Func *end) { return lerp(end, start, decay_env(factor)); }
 /** @brief Create an exponential decay envelope that transitions between two constant values */
 Func *decay_from_env_(double factor, double left, double right) { return decay_from_env(const_(factor), const_(left), const_(right)); }
 /** @brief Apply a transitioning exponential decay envelope to an input signal */
@@ -71,6 +71,10 @@ Func *smooth_env_(double edge0, double edge1) { return smooth_env(const_(edge0),
 Func *smooth(Func *edge0, Func *edge1, Func *input) { return mul(smooth_env(edge0, edge1), input); }
 /** @brief Apply a smooth envelope with constant edge times to an input signal */
 Func *smooth_(double edge0, double edge1, Func *input) { return smooth(const_(edge0), const_(edge1), input); }
+
+/** Glide between two signals, following the endpoints before and after the transition. */
+Func *glide(Func *start, Func *end, Func *from, Func *to) { return lerp(from, to, smooth_env(start, end)); }
+Func *glide_(double start, double end, Func *from, Func *to) { return glide(const_(start), const_(end), from, to); }
 
 /** @brief Create a rounded envelope with four edge times for smooth transitions */
 Func *rounded_env(Func *edge0, Func *edge1, Func *edge2, Func *edge3) { return mul(smooth_env(edge0, edge1), smooth_env(edge3, edge2)); }

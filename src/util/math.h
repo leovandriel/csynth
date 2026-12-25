@@ -66,4 +66,17 @@ double math_clamp(double value, double min, double max)
     return value <= max ? (value >= min ? value : min) : max;
 }
 
+/** Interpolate from left to right. Allow extrapolation outside [0, 1]. */
+double math_lerp(double left, double right, double amount)
+{
+    return left + (right - left) * amount;
+}
+
+/** Ease from zero to one with a flat slope at both ends. */
+double math_smoothstep(double x)
+{
+    x = math_clamp(x, 0, 1);
+    return x * x * (3 - 2 * x);
+}
+
 #endif // CSYNTH_MATH_H

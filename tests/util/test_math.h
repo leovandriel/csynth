@@ -48,6 +48,10 @@ void test_math(void)
     assert_long_equal(math_period_samples(-1), 0);
     assert_long_equal(math_period_samples(NAN), 0);
     assert_long_equal(math_period_samples(DBL_MIN), 0);
+    assert_double_equal(math_lerp(4, 2, .25), 3.5);
+    assert_double_equal(math_smoothstep(-1), 0);
+    assert_double_equal(math_smoothstep(.25), .15625);
+    assert_double_equal(math_smoothstep(2), 1);
     test_math_pow_int();
     test_math_sqrt_0to1();
     test_math_gamma();
