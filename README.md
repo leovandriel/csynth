@@ -3,8 +3,8 @@
 _A simple synth in C._
 
 CSynth is a collection of functions for making music in C. The idea is to
-write music much like you'd write a script, model sounds with math, and
-leave musical structure entirely up to you.<br clear="right">
+write music much like you'd write a script, using simple mathematical
+functions to build sounds, instruments and compositions.<br clear="right">
 
 ## Usage
 
