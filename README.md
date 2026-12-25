@@ -24,7 +24,8 @@ The following example writes to `output/beep.wav`.
 ./examples/demo/beep_wav.c
 ```
 
-Next, emulate a basic keyboard using the keys `z s x d c v …`.
+Play electric piano with `z s x d c v …`. Press `Space` to switch between
+piano and saw synth. Use `q w e` for kick, snare and hi-hat, and `Esc` to quit.
 
 ```shell
 ./examples/demo/keyboard.c
