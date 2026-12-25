@@ -3,6 +3,9 @@
 
 void test_random(void)
 {
+    // A seed wrapping the initial state to zero must still yield a live stream.
+    Random wrapped = random_create((size_t)0 - RAND_STATE_INIT);
+    assert(random_unsigned_long(&wrapped) != 0);
     Random random = random_create(0);
     assert_long_equal(random_unsigned_long(&random), 1152992998833853505UL);
     assert_long_equal(random_unsigned_long(&random), 11177516664432764457UL);

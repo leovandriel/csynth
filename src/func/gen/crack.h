@@ -35,20 +35,23 @@ static double crack_eval(__U size_t count, Gen **args, Eval *eval, __U void *con
  * - Generating sparse random impulses
  *
  * The random values and timing use a dedicated random number generator
- * initialized with seed 0, so the pattern will be consistent between runs but
+ * initialized with the given seed, so the pattern will be consistent between runs but
  * independent of other random generators.
  *
  * @param tick Function controlling probability of crackle. Should output values
  *            in range [0, 1]. Higher values create more frequent crackles: -
  *            0.0: Silent (no crackles) - 0.1: Sparse occasional crackles - 0.5:
  *            Moderate density - 1.0: Maximum density (random noise)
+ * @param seed Seed for a repeatable sequence.
  * @return Func* Crackle function that outputs random values or zero based on
  * probability.
  */
-Func *crack_create(Func *tick)
+Func *crack_seed_create(size_t seed, Func *tick)
 {
-    CrackContext initial = {.random = random_create(0)};
+    CrackContext initial = {.random = random_create(seed)};
     return func_create(NULL, crack_eval, NULL, NULL, sizeof(CrackContext), &initial, FuncFlagNone, tick);
 }
+
+Func *crack_create(Func *tick) { return crack_seed_create(0, tick); }
 
 #endif // CSYNTH_CRACK_H

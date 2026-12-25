@@ -28,7 +28,9 @@ Random random_global = {.state = RAND_STATE_INIT};
  */
 Random random_create(size_t seed)
 {
-    return (Random){.state = seed + RAND_STATE_INIT};
+    // Xorshift cannot leave the all-zero state.
+    size_t state = seed + RAND_STATE_INIT;
+    return (Random){.state = state ? state : RAND_STATE_INIT};
 }
 
 static size_t random_next(size_t reg)

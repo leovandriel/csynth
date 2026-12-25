@@ -85,13 +85,16 @@ static void karplus_strong_free(__U size_t count, void *context_)
  * @param decay_tick Function that controls the decay time of the string. Higher
  *                   values create faster decay. The decay factor is calculated
  *                   as: 0.5 * 2^(-decay_tick * buffer_size)
+ * @param seed Seed for a repeatable sequence.
  * @return Func* Karplus-Strong function that outputs plucked string sounds.
  */
-Func *karplus_strong_create(Func *pitch_tick, Func *decay_tick)
+Func *karplus_strong_seed_create(size_t seed, Func *pitch_tick, Func *decay_tick)
 {
-    KarplusStrongContext initial = {.random = random_create(0)};
+    KarplusStrongContext initial = {.random = random_create(seed)};
     Func *func = func_create(karplus_strong_init, karplus_strong_eval, karplus_strong_free, NULL, sizeof(KarplusStrongContext), &initial, FuncFlagNone, pitch_tick, decay_tick);
     return func_with_reset(func, karplus_strong_reset);
 }
+
+Func *karplus_strong_create(Func *pitch_tick, Func *decay_tick) { return karplus_strong_seed_create(0, pitch_tick, decay_tick); }
 
 #endif // CSYNTH_KARPLUS_STRONG_H

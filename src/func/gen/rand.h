@@ -5,9 +5,16 @@
 #include "../../core/gen.h"
 #include "../../util/random.h"
 
-static double rand_eval(__U size_t count, __U Gen **args, __U Eval *eval, __U void *context_)
+static double rand_eval(__U size_t count, __U Gen **args, __U Eval *eval, void *context_)
 {
-    return random_uniform(&random_global);
+    return random_uniform(context_ ? (Random *)context_ : &random_global);
+}
+
+/** A private, repeatable stream of values in [0, 1]. */
+Func *rand_seed_create(size_t seed)
+{
+    Random initial = random_create(seed);
+    return func_create(NULL, rand_eval, NULL, NULL, sizeof(initial), &initial, FuncFlagNone);
 }
 
 /**

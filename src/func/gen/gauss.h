@@ -35,7 +35,7 @@ static double gauss_eval(__U size_t count, __U Gen **args, __U Eval *eval, __U v
  * - 99.7% of values fall within ±3.0
  *
  * Each call returns a new random value using a dedicated random number
- * generator initialized with seed 0. The values are independent of previous
+ * generator initialized with the given seed. The values are independent of previous
  * outputs.
  *
  * Common uses include:
@@ -44,13 +44,16 @@ static double gauss_eval(__U size_t count, __U Gen **args, __U Eval *eval, __U v
  * - Simulating random fluctuations
  * - Creating "pink noise" when filtered
  *
+ * @param seed Seed for a repeatable sequence.
  * @return Func* Gaussian noise function that outputs normally distributed
  * values.
  */
-Func *gauss_create(void)
+Func *gauss_seed_create(size_t seed)
 {
-    GaussContext initial = {.random = random_create(0)};
+    GaussContext initial = {.random = random_create(seed)};
     return func_create(NULL, gauss_eval, NULL, NULL, sizeof(GaussContext), &initial, FuncFlagNone);
 }
+
+Func *gauss_create(void) { return gauss_seed_create(0); }
 
 #endif // CSYNTH_GAUSS_H

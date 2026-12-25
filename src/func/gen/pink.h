@@ -47,13 +47,16 @@ static double pink_eval(__U size_t count, __U Gen **args, __U Eval *eval, __U vo
  * matches the spectral properties of pink noise while being computationally
  * efficient.
  *
+ * @param seed Seed for a repeatable sequence.
  * @return Func* Pink noise function that outputs values roughly in the range
  * [-1, 1].
  */
-Func *pink_create(void)
+Func *pink_seed_create(size_t seed)
 {
-    PinkContext initial = {.random = random_create(0)};
+    PinkContext initial = {.random = random_create(seed)};
     return func_create(NULL, pink_eval, NULL, NULL, sizeof(PinkContext), &initial, FuncFlagNone);
 }
+
+Func *pink_create(void) { return pink_seed_create(0); }
 
 #endif // CSYNTH_PINK_H
