@@ -393,6 +393,19 @@ cleans things up before exiting the program. It comes in a few variants:
     play_channels(4, (func[]){sine(A4), sine(B4), sine(C4), sine(D4)});
 ```
 
+To see the output as you play, include [viz.h](src/run/viz.h), link with
+`-lSDL2` and add `viz()` to the play call.
+
+```c
+    play(song, viz());
+    play_stereo(left, right, time_run(15), viz());
+```
+
+Try `./demo/live/viz.c`. Press Tab in the window to switch between the
+spectrogram and oscilloscope. Closing the window leaves playback running.
+Press Esc in the window or the terminal to stop playback. Terminal Esc
+and Ctrl+C still work after the window closes.
+
 Instead of playing the audio, we can also write it to a WAV file using
 [writer.h](src/io/writer.h).
 
@@ -501,7 +514,7 @@ The optional dependencies are for audio playback, MIDI input and visualization.
 - [PortMidi](https://github.com/PortMidi/portmidi) for MIDI input
   ([midi_run.h](src/run/midi_run.h))
 - [SDL2](https://www.libsdl.org/) for visualization windows
-  ([screen_run.h](src/run/screen_run.h))
+  ([viz.h](src/run/viz.h) and [screen_run.h](src/run/screen_run.h))
 
 These dependencies are only included in the relevant device I/O headers and
 examples. The rest of the codebase remains dependency-free and can be used

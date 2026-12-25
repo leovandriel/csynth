@@ -3,7 +3,11 @@
 
 #include <signal.h>
 #include <stdio.h>
+
+// Keep the B0 baud rate from shadowing the B0 note.
+#pragma push_macro("B0")
 #include <termios.h>
+#pragma pop_macro("B0")
 
 #include "../core/def.h"
 
