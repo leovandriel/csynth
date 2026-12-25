@@ -48,6 +48,23 @@ static void test_convolve_duration(void)
 void test_effects(void)
 {
     test_convolve_duration();
+    // Detune choices belong to each voice. Other random draws cannot affect them.
+    Func *voices = unison_seed(7, 3, _(.1), param(EvalParamPitchTick));
+    Gen *a = gen_create(voices);
+    Gen *b = gen_create(voices);
+    Eval clock = {0};
+    clock.params[EvalParamPitchTick] = 1;
+    for (int i = 0; i < 8; i++)
+    {
+        double sample = gen_eval(a, &clock);
+        random_uniform(&random_global);
+        assert_double_equal(gen_eval(b, &clock), sample);
+        assert(sample > 1 && sample < 1.1);
+        gen_reset(a);
+        gen_reset(b);
+    }
+    gen_free(a);
+    gen_free(b);
     // A delayed impulse followed by echoes every two samples.
     Eval eval = {.compute_flag = true};
     eval.params[EvalParamTempoTick] = .125;
