@@ -1,5 +1,6 @@
 #include "../../src/func/gen/const.h"
 #include "../../src/func/gen/saw.h"
+#include "../../src/func/gen/wav.h"
 #include "../../src/func/op/sum.h"
 #include "../../src/io/writer.h"
 #include "../util/test.h"
@@ -31,11 +32,25 @@ static void test_writer_stereo(void)
     for (int i = 0; i < frames; i++)
     {
         double time = (double)i / frames;
-        assert_long_equal(reader_sample(&pcm, time, 0), i * 4);
-        assert_long_equal(reader_sample(&pcm, time, 1), -8192);
+        assert_long_equal(reader_sample(&pcm, time, 0), i * 8);
+        assert_long_equal(reader_sample(&pcm, time, 1), -16384);
     }
     assert_long_equal(reader_sample(&pcm, 1, 1), 0);
     reader_free(&pcm);
+}
+
+static void test_writer_round_trip(void)
+{
+    sample_t samples[] = {INT16_MIN, -1, 0, 1, INT16_MAX};
+    PcmBuffer pcm = {.samples = samples, .sample_count = ARRAY_SIZE(samples), .channel_count = 1, .sample_rate = 48000};
+    char bytes[sizeof(WavHeader) + sizeof(samples) + 1] = {0};
+    FILE *file = fmemopen_(bytes, sizeof(bytes), "w");
+    assert_not_null(file);
+    Func *signal = wav_create(pcm, false, 0, const_(1.0 / 48000));
+    assert_long_equal(writer_write_channels_no_cleanup(5.0 / 48000, file, 48000, ARGS_FUNC(signal)), csErrorNone);
+    assert_long_equal(fclose_(file), 0);
+    assert_long_equal(memcmp(bytes + sizeof(WavHeader), samples, sizeof(samples)), 0);
+    func_free();
 }
 
 void test_writer(void)
@@ -57,16 +72,17 @@ void test_writer(void)
     assert_long_equal(sample_rate, 10);
     sample_t *data = (sample_t *)(buffer + sizeof(header));
     assert_long_equal(data[0], 0);
-    assert_long_equal(data[1], 3276);
-    assert_long_equal(data[2], 6553);
-    assert_long_equal(data[3], 9830);
-    assert_long_equal(data[4], 13107);
-    assert_long_equal(data[5], 16384);
-    assert_long_equal(data[6], -13107);
-    assert_long_equal(data[7], -9830);
-    assert_long_equal(data[8], -6553);
-    assert_long_equal(data[9], -3276);
+    assert_long_equal(data[1], 6553);
+    assert_long_equal(data[2], 13107);
+    assert_long_equal(data[3], 19660);
+    assert_long_equal(data[4], 26214);
+    assert_long_equal(data[5], 32767);
+    assert_long_equal(data[6], -26214);
+    assert_long_equal(data[7], -19660);
+    assert_long_equal(data[8], -13107);
+    assert_long_equal(data[9], -6553);
     test_writer_stereo();
+    test_writer_round_trip();
 
     logger_set_level(LoggerLevelMute);
     FILE *invalid = fmemopen_(buffer, sizeof(buffer), "w");

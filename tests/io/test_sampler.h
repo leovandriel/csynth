@@ -6,7 +6,12 @@
 void test_sampler(void)
 {
     assert_long_equal(sampler_quantize(0), 0);
-    assert_long_equal(sampler_quantize(1), 16384);
+    assert_long_equal(sampler_quantize(1), INT16_MAX);
+    // Every signed PCM value should survive a trip through a signal.
+    for (int i = INT16_MIN; i <= INT16_MAX; i++)
+    {
+        assert_long_equal(sampler_quantize((double)i / 0x8000), i);
+    }
     assert_long_equal(sampler_quantize(3), INT16_MAX);
     assert_long_equal(sampler_quantize(-3), INT16_MIN);
 
@@ -19,12 +24,12 @@ void test_sampler(void)
     sampler_sample(sampler, 4, buffer);
     assert_long_equal(buffer[0], 0);
     assert_long_equal(buffer[1], 0);
-    assert_long_equal(buffer[2], 3276);
-    assert_long_equal(buffer[3], 6553);
-    assert_long_equal(buffer[4], 6553);
-    assert_long_equal(buffer[5], 13107);
-    assert_long_equal(buffer[6], 9830);
-    assert_long_equal(buffer[7], -13107);
+    assert_long_equal(buffer[2], 6553);
+    assert_long_equal(buffer[3], 13107);
+    assert_long_equal(buffer[4], 13107);
+    assert_long_equal(buffer[5], 26214);
+    assert_long_equal(buffer[6], 19660);
+    assert_long_equal(buffer[7], -26214);
 
     // Splitting the same audio into uneven blocks must not restart either channel.
     Sampler *split = sampler_create(10, 2, inputs);

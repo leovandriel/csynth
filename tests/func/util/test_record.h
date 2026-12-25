@@ -28,11 +28,11 @@ void test_record(void)
     assert_long_equal(sample_rate, 10);
     sample_t *data = (sample_t *)(buffer + sizeof(header));
     assert_long_equal(data[0], 0);
-    assert_long_equal(data[1], 1638);
-    assert_long_equal(data[2], 3276);
-    assert_long_equal(data[3], 4915);
+    assert_long_equal(data[1], 3276);
+    assert_long_equal(data[2], 6553);
+    assert_long_equal(data[3], 9830);
     assert_long_equal(data[4], 0);
-    assert_long_equal(data[5], 1638);
+    assert_long_equal(data[5], 3276);
     func_free();
 
     // Four stereo frames take 16 bytes of 16-bit PCM.
@@ -52,7 +52,7 @@ void test_record(void)
     assert_long_equal(sample_count, 4);
     assert_long_equal(channel_count, 2);
     assert_long_equal(sample_rate, 44100);
-    sample_t expected[] = {8192, -4096, 8192, -4096, 8192, -4096, 8192, -4096};
+    sample_t expected[] = {16384, -8192, 16384, -8192, 16384, -8192, 16384, -8192};
     assert_long_equal(memcmp(stereo + sizeof(header), expected, sizeof(expected)), 0);
 
     // Recording follows the output clock even inside pitch and tempo changes.
@@ -62,6 +62,7 @@ void test_record(void)
     Func *recorder = record_create(file, 0, ARGS_FUNC(const_(.5), const_(-.25)));
     Sampler *sampler = sampler_create(48000, ARGS_FUNC(tempo_(.5, pitch_(3, recorder))));
     assert_not_null(sampler);
+    sampler->gain = .5; // Monitor gain must not affect the recorded signal.
     sample_t samples[4];
     sampler_sample(sampler, 2, samples);
     gen_reset(sampler->channels[0]);

@@ -10,7 +10,6 @@
 #define DISPLAY_RATE 10   // 10 FPS
 #define CONTROL_RATE 100  // 100 FPS
 #define COMPUTE_RATE 200  // 200 Hz
-#define VOLUME_MULTIPLIER 0.5
 
 typedef int16_t sample_t;
 
@@ -25,6 +24,8 @@ typedef struct
     size_t count;
     /** @brief Sampling context passed into generator */
     Eval eval;
+    /** @brief Linear gain applied only at the output, before quantization. */
+    double gain;
 } Sampler;
 
 /**
@@ -79,13 +80,14 @@ Sampler *sampler_create(size_t sample_rate, size_t count, Func **inputs)
         .channels = channels,
         .count = count,
         .eval = eval,
+        .gain = 1,
     };
     return sampler;
 }
 
 sample_t sampler_quantize(double output)
 {
-    return (sample_t)math_clamp(output * VOLUME_MULTIPLIER * 0x8000, -0x8000, 0x7FFF);
+    return (sample_t)math_clamp(output * 0x8000, -0x8000, 0x7FFF);
 }
 
 void sampler_eval_next(Eval *eval)
@@ -112,7 +114,7 @@ void sampler_sample(Sampler *sampler, size_t frame_count, sample_t *buffer)
         for (size_t index = 0; index < sampler->count; index++)
         {
             double output = gen_eval(sampler->channels[index], &sampler->eval);
-            *(buffer++) = sampler_quantize(output);
+            *(buffer++) = sampler_quantize(output * sampler->gain);
         }
     }
 }
