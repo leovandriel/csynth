@@ -13,18 +13,20 @@ typedef struct
     double decay;
     /** @brief Current level, subject decay. */
     double level;
+    /** @brief Stop evaluating the input below this level. */
+    double threshold;
 } FinishContext;
 
 static double finish_eval(__U size_t count, __U Gen **args, Eval *eval, void *context_)
 {
     FinishContext *context = (FinishContext *)context_;
-    if (context->level < FUNC_AUDIBLE)
+    if (context->level < context->threshold)
     {
         return 0.0;
     }
     double tick = gen_eval(args[0], eval);
     double input = gen_eval(args[1], eval);
-    if (eval == NULL || eval->compute_flag)
+    if (!context->decay || eval == NULL || eval->compute_flag)
     {
         context->decay = exp2(tick);
     }
@@ -36,18 +38,22 @@ static double finish_eval(__U size_t count, __U Gen **args, Eval *eval, void *co
  * @brief Create a function that permanently snaps to zero if extended silence
  * is detected. The function tracks the maximum absolute value of the input
  * signal over time, applying exponential decay to this level. When the level
- * falls below FUNC_AUDIBLE, the output is permanently set to zero. This helps
+ * falls below the threshold, the output is permanently set to zero. This helps
  * optimize CPU usage by silencing inactive voices.
  *
  * @param tick Periods per sample, controls how quickly the level decays.
+ * @param threshold Cutoff for the decaying peak level.
  * @param input Input signal to monitor and potentially silence.
  * @return Func* Finish function that monitors and silences based on input
  * level.
  */
-Func *finish_create(Func *tick, Func *input)
+Func *finish_threshold_create(Func *tick, double threshold, Func *input)
 {
-    FinishContext initial = {.level = 1.0};
+    FinishContext initial = {.level = 1.0, .threshold = threshold};
     return func_create(NULL, finish_eval, NULL, NULL, sizeof(FinishContext), &initial, FuncFlagNone, tick, input);
 }
+
+/** Finish at -60 dB by default. */
+Func *finish_create(Func *tick, Func *input) { return finish_threshold_create(tick, .001, input); }
 
 #endif // CSYNTH_FINISH_H

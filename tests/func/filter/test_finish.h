@@ -42,6 +42,15 @@ void test_finish_hit(void)
 
 void test_finish(void)
 {
+    // A voice can start between compute ticks. Stop it at its own threshold.
+    Eval eval = {0};
+    Gen *gen = gen_create(finish_threshold_create(_(1), .4, _(.1)));
+    assert_double_equal(gen_eval(gen, &eval), .05);
+    assert_double_equal(gen_eval(gen, &eval), .025);
+    assert_double_equal(gen_eval(gen, &eval), 0);
+    gen_reset(gen);
+    assert_double_equal(gen_eval(gen, &eval), .05);
+    gen_free(gen);
     test_finish_miss();
     test_finish_hit();
     func_free();
