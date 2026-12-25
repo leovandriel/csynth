@@ -357,9 +357,13 @@ add a controlled unison effect:
     return play_midi(synth);
 ```
 
-The [knob_](./src/func/control/controls.h) function listens for controller
-events on channel 1 and number 70 and maps it to a range of 0.0 and 0.02. No
-more fiddling with numbers in code!
+Here [knob_](./src/func/control/controls.h) maps controller 70 on channel 1
+to the range 0 to 0.02. By default, a full turn takes 20 ms to smooth out,
+regardless of note pitch. Smaller moves take proportionally less time.
+Use `knob_time(1, 70, _(0), _(.02), .05)` for a 50 ms sweep. A duration of
+zero or less disables smoothing. `knob_ex_time` maps each controller
+value to an exponential target between two positive endpoints, then
+ramps linearly to that target.
 
 In the above example, you might need to use a different channel or control
 number. To get an overview of available MIDI devices and mapping of every key,

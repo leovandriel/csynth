@@ -66,16 +66,34 @@ Func *replay_(Func *input) { return replay(DEFAULT_REC_FILENAME, input); }
 /** @brief Shorthand for `actuate_create`. */
 Func *actuate(int key) { return actuate_create(key); }
 
-/** @brief Shorthand for `midi_value_create`, based on MIDI controller, using
- * slope limiter. */
-Func *knob_smooth(int channel, int control, Func *derivative) { return slope(derivative, midi_value_create(MidiTypeController, channel, control)); }
-/** @brief Shorthand for `knob_smooth`, using linear interpolation. */
-Func *knob(int channel, int control, Func *min, Func *max) { return linear_op(const_(1), min, max, knob_smooth(channel, control, const_(1))); }
-/** @brief Shorthand for `knob_smooth`, using double arguments. */
+/** Limit normalized knob movement to derivative units per second of wall time. */
+Func *knob_smooth(int channel, int control, Func *derivative)
+{
+    return slope_create(mul(param_wall_tick(), derivative), midi_value_create(MidiTypeController, channel, control));
+}
+
+/** Seconds for a full turn. Nonpositive durations disable smoothing. */
+Func *knob_slew(int channel, int control, double seconds)
+{
+    return seconds > 0 ? knob_smooth(channel, control, const_(1 / seconds)) : midi_value_create(MidiTypeController, channel, control);
+}
+
+/** Map a smoothed controller linearly at audio rate. */
+Func *knob_time(int channel, int control, Func *min, Func *max, double seconds)
+{
+    return linear_op(ONE, min, max, knob_slew(channel, control, seconds));
+}
+
+Func *knob(int channel, int control, Func *min, Func *max) { return knob_time(channel, control, min, max, .02); }
 Func *knob_(int channel, int control, double min, double max) { return knob(channel, control, const_(min), const_(max)); }
-/** @brief Shorthand for `knob_smooth`, using exponential interpolation. */
-Func *knob_ex(int channel, int control, Func *min, Func *max) { return exponent_op(const_(1), min, max, knob_smooth(channel, control, const_(1))); }
-/** @brief Shorthand for `knob_ex`, using double arguments. */
+
+/** Map each controller change exponentially and ramp to the target at audio rate. */
+Func *knob_ex_time(int channel, int control, Func *min, Func *max, double seconds)
+{
+    return midi_value_ex_create(channel, control, min, max, seconds);
+}
+
+Func *knob_ex(int channel, int control, Func *min, Func *max) { return knob_ex_time(channel, control, min, max, .02); }
 Func *knob_ex_(int channel, int control, double min, double max) { return knob_ex(channel, control, const_(min), const_(max)); }
 
 /** @brief Note velocity from zero to one, local to the current voice. */

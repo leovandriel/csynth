@@ -47,4 +47,12 @@ Func *param_create(EvalParam param)
 /** @brief Shorthand for `param_create`. */
 Func *param(EvalParam param) { return param_create(param); }
 
+static double param_wall_tick_eval(__U size_t count, __U Gen **args, Eval *eval, __U void *context)
+{
+    return eval ? eval->wall_tick : 0;
+}
+
+/** Seconds per output sample, independent of pitch and tempo. */
+Func *param_wall_tick(void) { return func_create(NULL, param_wall_tick_eval, NULL, NULL, 0, NULL, FuncFlagNone); }
+
 #endif // CSYNTH_PARAM_H
