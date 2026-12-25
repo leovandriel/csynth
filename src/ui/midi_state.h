@@ -15,8 +15,8 @@ typedef struct
     uint8_t noteOn[MIDI_CHANNEL_COUNT * MIDI_NOTE_COUNT];
     /** @brief Polyphonic pressure state for each note on each channel. */
     uint8_t polyphonicPressure[MIDI_CHANNEL_COUNT * MIDI_NOTE_COUNT];
-    /** @brief Controller state for each controller on each channel. */
-    uint8_t controller[MIDI_CHANNEL_COUNT * MIDI_NOTE_COUNT];
+    /** @brief Controller values normalized once on delivery for audio-rate reads. */
+    double controller[MIDI_CHANNEL_COUNT * MIDI_NOTE_COUNT];
     /** @brief Program change state for each channel. */
     uint8_t programChange[MIDI_CHANNEL_COUNT];
     /** @brief Channel pressure state for each channel. */
@@ -46,7 +46,7 @@ double midi_state_get(MidiType type, uint8_t channel, uint8_t data1)
     case MidiTypePolyphonicPressure:
         return (double)midi_state_global.polyphonicPressure[channel * MIDI_NOTE_COUNT + data1] / 127.0;
     case MidiTypeController:
-        return (double)midi_state_global.controller[channel * MIDI_NOTE_COUNT + data1] / 127.0;
+        return midi_state_global.controller[channel * MIDI_NOTE_COUNT + data1];
     case MidiTypeProgramChange:
         return (double)midi_state_global.programChange[channel] / 127.0;
     case MidiTypeChannelPressure:
@@ -73,7 +73,7 @@ void midi_state_set(MidiType type, uint8_t channel, uint8_t data1, uint8_t data2
         midi_state_global.polyphonicPressure[channel * MIDI_NOTE_COUNT + data1] = data2;
         break;
     case MidiTypeController:
-        midi_state_global.controller[channel * MIDI_NOTE_COUNT + data1] = data2;
+        midi_state_global.controller[channel * MIDI_NOTE_COUNT + data1] = (double)data2 / 127.0;
         break;
     case MidiTypeProgramChange:
         midi_state_global.programChange[channel] = data1;

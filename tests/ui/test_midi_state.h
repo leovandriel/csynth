@@ -11,6 +11,15 @@ void test_midi_state(void)
     assert_double_equal(midi_state_get(MidiTypeNoteOn, 15, 127), 0);
     assert_double_equal(midi_state_get(MidiTypePolyphonicPressure, 15, 127), 47.0 / 127);
 
+    // A full turn on one channel leaves the same controller on another unchanged.
+    midi_state_set(MidiTypeController, 0, 70, 32);
+    for (int value = 0; value <= 127; value++)
+    {
+        midi_state_set(MidiTypeController, 15, 70, value);
+        assert_double_equal(midi_state_get(MidiTypeController, 15, 70), (double)value / 127);
+    }
+    assert_double_equal(midi_state_get(MidiTypeController, 0, 70), 32.0 / 127);
+
     midi_state_set(MidiTypeProgramChange, 0, 3, 0);
     midi_state_set(MidiTypeChannelPressure, 0, 67, 0);
     assert_double_equal(midi_state_get(MidiTypeProgramChange, 0, 0), 3.0 / 127);
