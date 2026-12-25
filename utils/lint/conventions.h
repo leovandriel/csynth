@@ -73,10 +73,10 @@ static int valid_declaration(const char *line, const char *name)
 }
 
 // A utility's directory is part of its executable name. For instance,
-// utils/inspect/wav.c builds bin/inspect_wav and examples/func/gen/wav.c builds bin/wav.
+// utils/inspect/wav.c builds bin/inspect_wav and demo/func/gen/wav.c builds bin/wav.
 static int valid_binary(const char *path, const char *line)
 {
-    if (!has_suffix(path, ".c") || !strncmp(path, "./examples/demo/", strlen("./examples/demo/")))
+    if (!has_suffix(path, ".c"))
     {
         return 1;
     }
@@ -85,8 +85,12 @@ static int valid_binary(const char *path, const char *line)
     {
         name = path + strlen("./utils/");
     }
-    char output[PATH_MAX + 8];
-    snprintf(output, sizeof(output), "bin/%.*s ", (int)strlen(name) - 2, name);
+    // Live instruments and sketches can use demo_ to avoid name collisions.
+    int allow_prefix = !strncmp(path, "./demo/live/", strlen("./demo/live/")) ||
+                       !strncmp(path, "./demo/sketches/", strlen("./demo/sketches/"));
+    const char *prefix = allow_prefix && strstr(line, "-o bin/demo_") ? "demo_" : "";
+    char output[PATH_MAX + 16];
+    snprintf(output, sizeof(output), "bin/%s%.*s ", prefix, (int)strlen(name) - 2, name);
     for (char *p = output + 4; *p; p++)
     {
         if (*p == '/')

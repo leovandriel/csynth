@@ -59,7 +59,7 @@ int main(int argc, char **argv)
         perror("/dev/null");
         return 1;
     }
-    int status = for_each_match("./examples/func", ".c", argc == 2 ? argv[1] : "", check_example);
+    int status = for_each_match("./demo/func", ".c", argc == 2 ? argv[1] : "", check_example);
     if (!status && !examples_run)
     {
         fprintf(stderr, "No examples found for pattern: %s\n", argc == 2 ? argv[1] : "");

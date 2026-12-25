@@ -5,7 +5,7 @@
 int main(void)
 {
     // play meow keyboard
-    func note = keyboard_shift_(trigger, 0, wav("examples/meow.wav"));
+    func note = keyboard_shift_(trigger, 0, wav("demo/func/gen/meow.wav"));
     log_info("keyboard keys: %s", KEYBOARD_KEYS);
     return play_keyboard(note);
 }

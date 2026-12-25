@@ -75,7 +75,7 @@ static int check_source(char *path)
         return 0;
     }
     char example[PATH_MAX + 16];
-    snprintf(example, sizeof(example), "examples/%.*s.c", (int)strlen(relative) - 2, relative);
+    snprintf(example, sizeof(example), "demo/%.*s.c", (int)strlen(relative) - 2, relative);
     if (access(example, F_OK))
     {
         fprintf(stderr, "\nExample missing: %s (because %s)\n", example, path);

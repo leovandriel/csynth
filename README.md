@@ -8,11 +8,11 @@ leave musical structure entirely up to you.<br clear="right">
 
 ## Usage
 
-To get started, check out the [examples](examples) folder. Each C file is
-executable. Try running `beep.c` from the repository root.
+Each C file in [demo](demo) is executable. Try running `beep.c` from the
+repository root.
 
 ```shell
-./examples/demo/beep.c
+./demo/tutorial/beep.c
 ```
 
 This requires GCC (or Clang) and [PortAudio](https://www.portaudio.com/).
@@ -21,20 +21,20 @@ with [writer.h](src/io/writer.h) and `play(..)` with `write_mono(..)`.
 The following example writes to `output/beep.wav`.
 
 ```shell
-./examples/demo/beep_wav.c
+./demo/tutorial/beep_wav.c
 ```
 
 Play electric piano with `z s x d c v …`. Press `Space` to switch between
 piano and saw synth. Use `q w e` for kick, snare and hi-hat, and `Esc` to quit.
 
 ```shell
-./examples/demo/keyboard.c
+./demo/live/keyboard.c
 ```
 
 Or, if you have a MIDI keyboard, try this demo (requires PortMidi and SDL2).
 
 ```shell
-./examples/demo/midi.c
+./demo/live/midi.c
 ```
 
 ## Tutorial
@@ -60,7 +60,7 @@ Save this as `song.c` in the repository root and run
 Or run the included example.
 
 ```shell
-./examples/tutorial.c
+./demo/tutorial/tone.c
 ```
 
 Taking a closer look, there are three pieces here: the `A4` constant represents
@@ -119,11 +119,15 @@ Or, to make it more compact:
 ```
 
 This should sound like
-[tutorial.mp3](examples/tutorial.mp3).
+[tutorial.mp3](demo/tutorial/tutorial.mp3).
 
-To see more of what you can do with CSynth, take a look in
-[examples/demo](examples/demo). To learn more about available functions, take a
-look in [src/func](src/func) and [examples/func](examples/func).
+## Demos
+
+- [tutorial](demo/tutorial) follows the steps above and shows how to write a WAV file.
+- [func](demo/func) mirrors [src/func](src/func) with a runnable example for each function header.
+- [live](demo/live) lets you play instruments with your computer keyboard or a MIDI controller.
+- [sketches](demo/sketches) explores ideas like guitar strumming and stereo panning.
+- [pieces](demo/pieces) contains complete compositions such as [Window Seat](demo/pieces/window_seat.c).
 
 If you run into audio issues, run the following to get an overview of all audio
 devices:
@@ -258,9 +262,9 @@ each time around?
 ```
 
 Every 0.3 seconds the loop starts the pluck again and
-[cycle](examples/func/comp/cycle.c) moves on to the next note.
+[cycle](demo/func/comp/cycle.c) moves on to the next note.
 The first three notes are always D, A and F. For the fourth,
-[choose](examples/func/comp/choose.c) picks a note at random.
+[choose](demo/func/comp/choose.c) picks a note at random.
 
 ## UI
 
@@ -366,7 +370,7 @@ knob, or pad, run:
 ```
 
 To learn more about how to use MIDI, take a look at the
-[midi_keyboard](./examples/func/control/midi_keyboard.c) example. To see all
+[midi_keyboard](./demo/func/control/midi_keyboard.c) example. To see all
 available controls, see [controls](./src/func/control/). To learn more about how
 MIDI is implemented, see [midi.h](./src/ui/midi.h).
 
@@ -514,7 +518,7 @@ Available utilities for development:
 - `./utils/inspect/midi.c` to inspect MIDI devices
 - `./utils/inspect/terminal.c` to inspect terminal keys
 - `./utils/inspect/wav.c info output/beep.wav` to inspect a WAV file
-- `./utils/reload.c examples/demo/beep.c` to rebuild and run on save
+- `./utils/reload.c demo/tutorial/beep.c` to rebuild and run on save
 
 Before submitting a PR, please run `./utils/format.c` and `./utils/test.c`.
 
