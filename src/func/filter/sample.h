@@ -5,7 +5,7 @@
 #include "../../core/gen.h"
 #include "../../util/random.h"
 
-/** @see sample */
+/** @see sample_create */
 typedef struct
 {
     /** @brief Sampled value, for constant output. */
@@ -35,7 +35,8 @@ static double sample_eval(__U size_t count, __U Gen **args, __U Eval *eval, void
  *
  * Can be used to sample a control signal at a specific point in time, like
  * capturing a random detune value when a note is pressed, or freezing an LFO at
- * a particular phase. The sampled value persists until the function is reset.
+ * a particular phase. Reset releases the held value but leaves the input
+ * where it stopped. Repeated resets without evaluation consume no values.
  *
  * @param input Input function to sample from. Common inputs include: - Random
  *              generators for per-note variation - LFOs to capture specific

@@ -19,6 +19,9 @@
 #include "./sample.h"
 #include "./slope.h"
 
+/** @brief Hold the next value of input each time the sound starts. */
+Func *sample(Func *input) { return sample_create(input); }
+
 /** @brief Pass through input signal unchanged, ignoring additional arguments */
 Func *pass(Func *input, ...) { return input; }
 /** @brief Create a zero signal, ignoring additional arguments */

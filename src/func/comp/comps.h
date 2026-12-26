@@ -1,18 +1,37 @@
 #ifndef CSYNTH_COMPS_H
 #define CSYNTH_COMPS_H
 
+#include "../filter/sample.h"
 #include "../gen/param.h"
+#include "../gen/rand.h"
 #include "../op/ops.h"
 #include "./accents.h"
-#include "./choose.h"
-#include "./cycle.h"
 #include "./pattern.h"
+#include "./pick.h"
 #include "./seq.h"
 
-/** @brief Advance through the inputs each time the sound restarts. */
+/** @brief Indices wrap in either direction. An empty selection plays silence. */
+#define pick(__index, ...) (pick_create(__index, ARGS_FUNC(__VA_ARGS__)))
+
+/** Start at the first input. Each played note reads one step for the next note.
+ * Zero repeats the current input. Negative steps move backwards. */
+Func *cycle_by_create(Func *step, size_t count, Func **inputs)
+{
+    return pick_create(sample_create(sum(step)), count, inputs);
+}
+
+Func *cycle_create(size_t count, Func **inputs) { return cycle_by_create(_(1), count, inputs); }
+#define cycle_by(__step, ...) (cycle_by_create(__step, ARGS_FUNC(__VA_ARGS__)))
 #define cycle(...) (cycle_create(ARGS_FUNC(__VA_ARGS__)))
 
-/** @brief Hold one random input until reset. Each generator has its own repeatable sequence. */
+/** Draw once per played note. Repeats are allowed. */
+Func *choose_create(size_t seed, size_t count, Func **inputs)
+{
+    Func *draw = mul_((double)count, rand_seed_create(seed));
+    // When the random source returns 1, keep the last input instead of wrapping.
+    Func *index = min_((double)count - 1, draw);
+    return pick_create(sample_create(index), count, inputs);
+}
 #define choose_seed(__seed, ...) (choose_create(__seed, ARGS_FUNC(__VA_ARGS__)))
 #define choose(...) choose_seed(0, __VA_ARGS__)
 

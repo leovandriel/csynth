@@ -36,8 +36,24 @@ void test_cycle(void)
     }
     gen_free(nested);
 
+    // Steps are sampled once per played note, and affect the following note.
+    Gen *walk = gen_create(cycle_by(pick(sum(_(1)), _(0), _(-1), _(2)), _(1), _(2), _(3)));
+    double path[] = {1, 1, 3, 2, 2, 1, 3};
+    for (size_t i = 0; i < ARRAY_SIZE(path); i++)
+    {
+        gen_reset(walk);
+        assert_double_equal(gen_eval(walk, NULL), path[i]);
+        assert_double_equal(gen_eval(walk, NULL), path[i]);
+        gen_reset(walk);
+    }
+    gen_free(walk);
+
+    Gen *empty = gen_create(cycle());
+    assert_double_equal(gen_eval(empty, NULL), 0);
+    gen_free(empty);
+
     logger_set_level(LoggerLevelMute);
-    assert_null(cycle_create(0, NULL));
-    assert_null(cycle(_(1), NULL));
+    assert_null(gen_create(cycle_by(NULL, _(1))));
+    assert_null(gen_create(cycle(_(1), NULL)));
     func_free();
 }

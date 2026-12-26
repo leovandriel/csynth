@@ -15,11 +15,13 @@ void test_choose(void)
     bool different = false;
     bool seen[3] = {false};
 
+    Random draws = random_create(42);
     // A reset before the first sample must not skip a draw.
     gen_reset(right);
     for (int i = 0; i < 32; i++)
     {
         double note = gen_eval(left, NULL);
+        assert_double_equal(note, 1 + floor(3 * random_uniform(&draws)));
         assert(note == 1 || note == 2 || note == 3);
         seen[(size_t)note - 1] = true;
         assert_double_equal(gen_eval(left, NULL), note);
@@ -50,8 +52,11 @@ void test_choose(void)
     assert_double_equal(gen_eval(single, NULL), 0);
     gen_free(single);
 
+    Gen *empty = gen_create(choose());
+    assert_double_equal(gen_eval(empty, NULL), 0);
+    gen_free(empty);
+
     logger_set_level(LoggerLevelMute);
-    assert_null(choose_create(0, 0, NULL));
-    assert_null(choose(NULL, _(1)));
+    assert_null(gen_create(choose(NULL, _(1))));
     func_free();
 }
