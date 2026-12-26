@@ -7,6 +7,10 @@
   well for a single sound, a scored performance or a process that evolves
   indefinitely. Pitch, meter and repetition are choices a program can make.
 
+- **Leave room for experimentation.** Give unusual inputs their natural
+  meaning wherever possible. Let the composer decide which results are
+  musically interesting.
+
 - **Keep the common case brief.** A few lines of ordinary C should be
   enough to hear an idea. Put sensible defaults in shorthand functions
   so the underlying operations remain general.
@@ -24,6 +28,11 @@
   chosen primitives. Compose functions freely into shorthands, instruments
   and whole pieces. The way the functions fit together should show how
   the sound is made.
+
+- **Write shorthands like compositions.** A musician who knows a little C
+  should be able to read the definition of a shorthand or instrument,
+  see how the parts fit together and try changing one. Handle errors in
+  the underlying operations so the music stays easy to follow.
 
 - **Welcome different interpretations.** Make room for many versions of
   the same instrument, from a few simple operations to a detailed model.
