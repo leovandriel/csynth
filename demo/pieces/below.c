@@ -27,20 +27,27 @@ static func bass_line(void)
 
 static func chord(func a, func b, func c)
 {
-    return add(piano_electric_touch_(a, .44), delay_(.04, piano_electric_touch_(b, .46)),
-               delay_(.065, piano_electric_touch_(c, .49)));
+    return mix_abs(
+        ZERO, piano_electric_touch_(a, .44),
+        _(.04), piano_electric_touch_(b, .46),
+        _(.065), piano_electric_touch_(c, .49));
 }
 
 static func piano(void)
 {
-    func keys = add(chord(F3, C4, E4), delay_(3, chord(A3, C4, D4)),
-                    delay_(6, chord(Bb3, D4, F4)), delay_(9, chord(G3, Cs4, E4)),
-                    delay_(12, chord(F3, A3, E4)));
-    func notes = add(delay_(1.125, piano_electric(A4)), delay_(2.625, piano_electric(F4)),
-                     delay_(4.875, piano_electric(E4)), delay_(5.25, piano_electric(G4)),
-                     delay_(7.875, piano_electric(A4)), delay_(8.625, piano_electric(F4)),
-                     delay_(10.5, piano_electric(D4)), delay_(10.875, piano_electric(Cs4)),
-                     delay_(12.375, piano_electric(D5)));
+    func keys = mix_fix_(3,
+                         chord(F3, C4, E4), chord(A3, C4, D4), chord(Bb3, D4, F4),
+                         chord(G3, Cs4, E4), chord(F3, A3, E4));
+    func notes = mix_abs(
+        _(1.125), piano_electric(A4),
+        _(2.625), piano_electric(F4),
+        _(4.875), piano_electric(E4),
+        _(5.25), piano_electric(G4),
+        _(7.875), piano_electric(A4),
+        _(8.625), piano_electric(F4),
+        _(10.5), piano_electric(D4),
+        _(10.875), piano_electric(Cs4),
+        _(12.375), piano_electric(D5));
     return fade_out_(15, 1.65, add(keys, mul_(.64, notes)));
 }
 

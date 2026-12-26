@@ -16,12 +16,12 @@ static func chord(func bass, func low, func mid, func high)
 
 int main(void)
 {
-    func chords = add(
-        chord(D2, Fs3, Cs4, E4),
-        delay_(2.4, chord(B2, D3, A3, Cs4)),
-        delay_(4.8, chord(E2, G3, D4, Fs4)),
-        delay_(7.2, chord(A2, G3, Cs4, Fs4)),
-        delay_(9.6, chord(D2, Fs3, B3, E4)));
+    func chords = mix_fix_(2.4,
+                           chord(D2, Fs3, Cs4, E4),
+                           chord(B2, D3, A3, Cs4),
+                           chord(E2, G3, D4, Fs4),
+                           chord(A2, G3, Cs4, Fs4),
+                           chord(D2, Fs3, B3, E4));
 
     func melody = add(
         note(1.2, A4, .92), note(1.8, Fs4, .58), note(2.1, E4, .67),

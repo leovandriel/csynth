@@ -24,6 +24,7 @@
 #include "./bank/strings/waveguide.h"
 #include "./comp/accents.h"
 #include "./comp/comps.h"
+#include "./comp/mix.h"
 #include "./comp/pattern.h"
 #include "./comp/pick.h"
 #include "./comp/seq.h"

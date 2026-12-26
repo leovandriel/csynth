@@ -6,6 +6,7 @@
 #include "../gen/rand.h"
 #include "../op/ops.h"
 #include "./accents.h"
+#include "./mix.h"
 #include "./pattern.h"
 #include "./pick.h"
 #include "./seq.h"
@@ -34,6 +35,11 @@ Func *choose_create(size_t seed, size_t count, Func **inputs)
 }
 #define choose_seed(__seed, ...) (choose_create(__seed, ARGS_FUNC(__VA_ARGS__)))
 #define choose(...) choose_seed(0, __VA_ARGS__)
+
+/** Overlapping counterparts to seq_abs and seq_fix. Times are in tempo seconds. */
+#define mix_abs(...) (mix_abs_create(param(EvalParamTempoTick), ARGS_FUNC(__VA_ARGS__)))
+#define mix_fix(__interval, ...) (mix_fix_create(param(EvalParamTempoTick), __interval, ARGS_FUNC(__VA_ARGS__)))
+#define mix_fix_(__interval, ...) (mix_fix(const_(__interval), __VA_ARGS__))
 
 #define seq_abs(...) (seq_abs_create(ARGS_FUNC(param(EvalParamTempoTick), __VA_ARGS__)))
 #define seq_rel(...) (seq_rel_create(ARGS_FUNC(param(EvalParamTempoTick), __VA_ARGS__)))
