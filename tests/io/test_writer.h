@@ -1,3 +1,6 @@
+#include <sys/stat.h>
+#include <unistd.h>
+
 #include "../../src/func/gen/const.h"
 #include "../../src/func/gen/saw.h"
 #include "../../src/func/gen/wav.h"
@@ -55,7 +58,10 @@ static void test_writer_round_trip(void)
 
 static void test_writer_wide(void)
 {
-    enum { count = WRITER_BUFFER_SIZE + 1 };
+    enum
+    {
+        count = WRITER_BUFFER_SIZE + 1
+    };
     Func *channels[count];
     Func *silence = const_(0);
     for (size_t i = 0; i < count; i++)
@@ -74,6 +80,43 @@ static void test_writer_wide(void)
     assert_long_equal(samples[count], 0);
     assert_long_equal(samples[2 * count - 1], 16384);
     func_free();
+}
+
+static void test_writer_replace(void)
+{
+    char filename[] = "output/render-XXXXXX";
+    int fd = mkstemp(filename);
+    assert(fd >= 0);
+    struct stat original;
+    assert_long_equal(fstat(fd, &original), 0);
+    assert_long_equal(close(fd), 0);
+
+    // A regular file cannot be a parent directory. Retry with the same graph.
+    char bad_path[sizeof(filename) + sizeof("/take.wav")];
+    snprintf(bad_path, sizeof(bad_path), "%s/take.wav", filename);
+    Func *note = _(.5);
+    assert_long_equal(write_mono(1, bad_path, note), csErrorFileOpen);
+    assert_long_equal(func_list_size(), 1);
+    assert_long_equal(writer_write_channels_filename(1, filename, 2, ARGS_FUNC(note)), csErrorNone);
+    struct stat info;
+    assert_long_equal(stat(filename, &info), 0);
+    assert_long_equal(info.st_ino, original.st_ino);
+    assert_long_equal(info.st_mode, original.st_mode);
+    assert_long_equal(write_mono(1, filename, NULL), csErrorInit);
+    PcmBuffer invalid = {.sample_count = 1};
+    assert_long_equal(writer_write_filename(&invalid, filename), csErrorInvalidArgument);
+
+    PcmBuffer saved = {0};
+    assert_long_equal(reader_read_filename(&saved, filename), csErrorNone);
+    assert_long_equal(saved.sample_count, 2);
+    assert_long_equal(saved.samples[0], 16384);
+    saved.samples[0] = -1;
+    assert_long_equal(writer_write_filename(&saved, filename), csErrorNone);
+    reader_free(&saved);
+    assert_long_equal(reader_read_filename(&saved, filename), csErrorNone);
+    assert_long_equal(saved.samples[0], -1);
+    reader_free(&saved);
+    assert_long_equal(remove(filename), 0);
 }
 
 void test_writer(void)
@@ -116,4 +159,6 @@ void test_writer(void)
     assert_long_equal(writer_write_channels_no_cleanup(-1, invalid, 44100, 1, NULL), csErrorInvalidArgument);
     assert_long_equal(ftell(invalid), 0);
     assert_long_equal(fclose_(invalid), 0);
+    func_free();
+    test_writer_replace();
 }

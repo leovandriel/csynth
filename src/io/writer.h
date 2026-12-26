@@ -11,7 +11,31 @@
 
 #define WRITER_BUFFER_SIZE 4096
 
-csError writer_write_file(PcmBuffer *buffer, FILE *file)
+// Open the destination only after validation and sampler setup have succeeded.
+// A caller-supplied stream stays open.
+static csError writer_begin(FILE **file, const char *filename, WavHeader *header)
+{
+    if (filename)
+    {
+        *file = fopen_(filename, "wb");
+        if (!*file)
+        {
+            return error_type_message(csErrorFileOpen, "Unable to open file: %s", filename);
+        }
+    }
+    return *file ? wav_header_write_file(header, *file) : error_type(csErrorInvalidArgument);
+}
+
+static csError writer_finish(FILE *file, const char *filename, csError error)
+{
+    if (filename && file && fclose_(file) == EOF && !error)
+    {
+        return error_type(csErrorFileClose);
+    }
+    return error;
+}
+
+static csError writer_pcm(PcmBuffer *buffer, FILE *file, const char *filename)
 {
     if (buffer->sample_count && !buffer->samples)
     {
@@ -23,51 +47,19 @@ csError writer_write_file(PcmBuffer *buffer, FILE *file)
     {
         return error;
     }
-    error = wav_header_write_file(&header, file);
-    if (error != csErrorNone)
-    {
-        return error;
-    }
+    error = writer_begin(&file, filename, &header);
     size_t count = buffer->sample_count * buffer->channel_count;
-    size_t sample_count = count ? fwrite(buffer->samples, sizeof(sample_t), count, file) : 0;
-    if (sample_count != count)
+    if (!error && count && fwrite(buffer->samples, sizeof(sample_t), count, file) != count)
     {
-        return error_type(csErrorFileWrite);
+        error = error_type(csErrorFileWrite);
     }
-    return csErrorNone;
+    return writer_finish(file, filename, error);
 }
 
-csError writer_write_filename(PcmBuffer *buffer, const char *filename)
-{
-    FILE *file = fopen_(filename, "wb");
-    if (file == NULL)
-    {
-        return error_type_message(csErrorFileOpen, "Unable to open file: %s", filename);
-    }
-    csError error = writer_write_file(buffer, file);
-    if (error != csErrorNone)
-    {
-        fclose_(file);
-        return error;
-    }
-    if (fclose_(file) == EOF)
-    {
-        return error_type(csErrorFileClose);
-    }
-    return csErrorNone;
-}
+csError writer_write_file(PcmBuffer *buffer, FILE *file) { return writer_pcm(buffer, file, NULL); }
+csError writer_write_filename(PcmBuffer *buffer, const char *filename) { return writer_pcm(buffer, NULL, filename); }
 
-/**
- * @brief Samples a function and writes the result to a WAV file.
- *
- * @param duration Seconds to sample.
- * @param file File handle to write to.
- * @param sample_rate Samples per second, e.g. 44100.
- * @param channel_count Number of channels.
- * @param channels Array of functions to sample.
- * @return csError Error code, zero on success.
- */
-csError writer_write_channels_no_cleanup(double duration, FILE *file, size_t sample_rate, size_t channel_count, Func **channels)
+static csError writer_channels(double duration, FILE *file, const char *filename, size_t sample_rate, size_t channel_count, Func **channels)
 {
     double frames = duration * (double)sample_rate + 0.5;
     if (!(duration >= 0 && frames <= UINT32_MAX) || (channel_count && !channels))
@@ -78,11 +70,6 @@ csError writer_write_channels_no_cleanup(double duration, FILE *file, size_t sam
     WavHeader header = {0};
     csError error = wav_header_update(&header, sample_count, channel_count, sample_rate);
     if (error)
-    {
-        return error;
-    }
-    error = wav_header_write_file(&header, file);
-    if (error != csErrorNone)
     {
         return error;
     }
@@ -100,7 +87,8 @@ csError writer_write_channels_no_cleanup(double duration, FILE *file, size_t sam
         return error_type(csErrorMemoryAlloc);
     }
     size_t buffer_samples = capacity / channel_count;
-    while (sample_count)
+    error = writer_begin(&file, filename, &header);
+    while (!error && sample_count)
     {
         size_t samples = buffer_samples < sample_count ? buffer_samples : sample_count;
         sampler_sample(sampler, samples, buffer);
@@ -114,7 +102,13 @@ csError writer_write_channels_no_cleanup(double duration, FILE *file, size_t sam
     }
     free_(buffer);
     sampler_free(sampler);
-    return error;
+    return writer_finish(file, filename, error);
+}
+
+/** Sample duration seconds into a caller-owned stream and keep the composition. */
+csError writer_write_channels_no_cleanup(double duration, FILE *file, size_t sample_rate, size_t channel_count, Func **channels)
+{
+    return writer_channels(duration, file, NULL, sample_rate, channel_count, channels);
 }
 
 csError writer_write_channels_file(double duration, FILE *file, size_t sample_rate, size_t count, Func **channels)
@@ -126,22 +120,13 @@ csError writer_write_channels_file(double duration, FILE *file, size_t sample_ra
 
 csError writer_write_channels_filename(double duration, const char *filename, size_t sample_rate, size_t channel_count, Func **channels)
 {
-    FILE *file = fopen_(filename, "wb");
-    if (file == NULL)
+    csError error = writer_channels(duration, NULL, filename, sample_rate, channel_count, channels);
+    // On open failure the caller can retry with another filename.
+    if (error != csErrorFileOpen)
     {
-        return error_type_message(csErrorFileOpen, "Unable to open file: %s", filename);
+        cleanup_all();
     }
-    csError error = writer_write_channels_file(duration, file, sample_rate, channel_count, channels);
-    if (error != csErrorNone)
-    {
-        fclose_(file);
-        return error;
-    }
-    if (fclose_(file) == EOF)
-    {
-        return error_type(csErrorFileClose);
-    }
-    return csErrorNone;
+    return error;
 }
 
 csError write_channels(double duration, const char *filename, size_t count, Func **channels) { return writer_write_channels_filename(duration, filename, SAMPLE_RATE, count, channels); } /* writer_ */
