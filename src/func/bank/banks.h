@@ -7,5 +7,6 @@
 #include "./room/room.h"
 #include "./strings/electric_string.h"
 #include "./strings/pluck.h"
+#include "./strings/waveguide.h"
 
 #endif // CSYNTH_BANKS_H
