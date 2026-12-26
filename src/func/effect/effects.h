@@ -43,7 +43,7 @@ Func *reverb_(double interval, double decay, Func *input) { return reverb(const_
 Func *loop(Func *duration, Func *input) { return loop_create(dvd(param(EvalParamTempoTick), duration), input); }
 Func *loop_(double duration, Func *input) { return loop(const_(duration), input); }
 
-Func *delay(Func *duration, Func *input) { return delay_create(dvd(param(EvalParamTempoTick), duration), input); }
+Func *delay(Func *duration, Func *input) { return delay_duration_create(param(EvalParamTempoTick), duration, input); }
 Func *delay_(double duration, Func *input) { return duration == 0 ? input : delay(const_(duration), input); }
 
 Func *skip(Func *duration, Func *input) { return delay(neg(duration), input); }

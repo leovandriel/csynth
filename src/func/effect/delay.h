@@ -5,6 +5,8 @@
 
 #include "../../core/func.h"
 #include "../../core/gen.h"
+#include "../gen/const.h"
+#include "../op/inv.h"
 
 /** @see delay_create */
 typedef struct
@@ -18,9 +20,17 @@ static double delay_eval(__U size_t count, Gen **args, Eval *eval, void *context
     DelayContext *context = (DelayContext *)context_;
     if (context->time >= 1)
     {
-        return gen_eval(args[1], eval);
+        return gen_eval(args[2], eval);
     }
+    // A zero duration starts immediately, even when the clock is stopped.
     double tick = gen_eval(args[0], eval);
+    double duration = gen_eval(args[1], eval);
+    if (duration == 0)
+    {
+        context->time = 1;
+        return gen_eval(args[2], eval);
+    }
+    tick *= inv_value(duration);
     if (tick >= 0)
     {
         context->time += tick;
@@ -42,18 +52,24 @@ static double delay_eval(__U size_t count, Gen **args, Eval *eval, void *context
     }
     for (size_t i = 0; i < (size_t)frames; i++)
     {
-        gen_eval(args[1], eval);
+        gen_eval(args[2], eval);
     }
     if (eval)
     {
         eval->compute_flag = compute;
     }
     context->time = 1;
-    return gen_eval(args[1], eval);
+    return gen_eval(args[2], eval);
+}
+
+/** A duration in units of the supplied clock. Zero starts immediately. */
+Func *delay_duration_create(Func *tick, Func *duration, Func *input)
+{
+    return func_create(NULL, delay_eval, NULL, NULL, sizeof(DelayContext), NULL, FuncFlagNone, tick, duration, input);
 }
 
 /**
- * @brief Create function to delay the sampling of an input function.
+ * @brief Create a function to delay the sampling of an input function.
  *
  * Until the duration function is reached, the output will be 0. After that, the
  * input function will be sampled. Negative delay will skip the first samples,
@@ -66,7 +82,7 @@ static double delay_eval(__U size_t count, Gen **args, Eval *eval, void *context
  */
 Func *delay_create(Func *tick, Func *input)
 {
-    return func_create(NULL, delay_eval, NULL, NULL, sizeof(DelayContext), NULL, FuncFlagNone, tick, input);
+    return delay_duration_create(tick, const_create(1), input);
 }
 
 #endif // CSYNTH_DELAY_H

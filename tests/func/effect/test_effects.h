@@ -97,9 +97,37 @@ void test_effects(void)
     assert_double_equal(gen_eval(gen, &eval), .25);
     gen_free(gen);
 
-    gen = gen_create(skip_(0, impulse_create()));
+    Func *immediate[] = {delay_(0, impulse_create()), delay(ZERO, impulse_create()), skip_(0, impulse_create()), skip(ZERO, impulse_create())};
+    for (size_t i = 0; i < ARRAY_SIZE(immediate); i++)
+    {
+        gen = gen_create(immediate[i]);
+        assert_double_equal(gen_eval(gen, &eval), 1);
+        assert_double_equal(gen_eval(gen, &eval), 0);
+        gen_reset(gen);
+        assert_double_equal(gen_eval(gen, &eval), 1);
+        gen_free(gen);
+    }
+
+    gen = gen_create(delay_(.01, impulse_create()));
+    eval.params[EvalParamTempoTick] = 0;
+    assert_double_equal(gen_eval(gen, &eval), 0);
+    eval.params[EvalParamTempoTick] = .125;
+    assert_double_equal(gen_eval(gen, &eval), 0);
     assert_double_equal(gen_eval(gen, &eval), 1);
     gen_free(gen);
+
+    // Nonzero delays retain the timing of the original tick * inv(duration).
+    eval.params[EvalParamTempoTick] = 1.0 / 44100;
+    Func *duration = _(5.0 / 44100);
+    Gen *reference = gen_create(delay_create(dvd(param(EvalParamTempoTick), duration), impulse_create()));
+    gen = gen_create(delay(duration, impulse_create()));
+    for (int i = 0; i < 8; i++)
+    {
+        assert_double_equal(gen_eval(gen, &eval), gen_eval(reference, &eval));
+    }
+    gen_free(gen);
+    gen_free(reference);
+    eval.params[EvalParamTempoTick] = .125;
 
     // Starting between coefficient updates must still advance the oscillator.
     eval.compute_flag = false;

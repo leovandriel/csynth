@@ -4,14 +4,18 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 
-static double inv_eval(__U size_t count, Gen **args, Eval *eval, __U void *context)
+static double inv_value(double input)
 {
-    double input = gen_eval(args[0], eval);
     if (input < FUNC_EPSILON && input > -FUNC_EPSILON)
     {
         input = input >= 0 ? FUNC_EPSILON : -FUNC_EPSILON;
     }
     return 1.0 / input;
+}
+
+static double inv_eval(__U size_t count, Gen **args, Eval *eval, __U void *context)
+{
+    return inv_value(gen_eval(args[0], eval));
 }
 
 /**
