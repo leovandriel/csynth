@@ -16,7 +16,7 @@ Func *sub_bass_create(Func *frequency, Func *color)
     Func *upper = add(mul_(.4, sine(mul_(2, pitch))), mul_(.23, sine(mul_(3, pitch))));
     Func *wave = add(sine(pitch), mul(color, upper));
     Func *tone = distortion(mul_(.6, color), wave);
-    return smooth_(0, .001, decay_(.76, tone));
+    return fade_in_(.001, decay_(.76, tone));
 }
 
 #endif // CSYNTH_SUB_H

@@ -69,7 +69,7 @@ static func lift(void)
 // Answer with two short notes and an octave dive into the next bar.
 static func dive(func root, func approach, bool upper)
 {
-    func slide = mul(root, lerp_(2, 1, smooth_env_(STEP, 4 * STEP)));
+    func slide = mul(root, glide_(STEP, 4 * STEP, _(2), ONE));
     return seq_abs(
         _(2 * STEP), bass_note(root, 3, upper),
         _(6 * STEP), bass_note(root, 3.5, upper),

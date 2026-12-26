@@ -49,7 +49,7 @@ static func bass_note(func pitch, double steps, bool upper)
     func tone;
     if (upper)
     {
-        func cutoff = lerp_(240, 1490, smooth_env_(0, end));
+        func cutoff = glide_(0, end, _(240), _(1490));
         tone = bass_reese(mul_(2, pitch), cutoff);
     }
     else

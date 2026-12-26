@@ -16,7 +16,7 @@ Func *snare(void)
 /** @brief A high, tight snare with a short rattle. */
 Func *snare_tight_create(Func *touch)
 {
-    Func *body = decay_(.030, sine(decay_from_env_(.009, 277, 209)));
+    Func *body = damped_sine(decay_from_env_(.009, 277, 209), _(.030));
     Func *ring = damped_sine_(365, .017);
     Func *head = add(body, mul_(.55, ring));
     Func *stick = damped_noise_band_(1860, 1.7, .007);
@@ -27,7 +27,7 @@ Func *snare_tight_create(Func *touch)
 /** @brief A crisp snare with a bright attack. */
 Func *snare_crisp_create(Func *touch)
 {
-    Func *body = decay_(.042, sine(decay_from_env_(.01, 258, 185)));
+    Func *body = damped_sine(decay_from_env_(.01, 258, 185), _(.042));
     Func *ring = damped_sine_(326, .026);
     Func *head = add(body, mul_(.6, ring));
     Func *stick = damped_noise_band_(1450, 1.4, .01);
@@ -38,7 +38,7 @@ Func *snare_crisp_create(Func *touch)
 /** @brief A lower, deeper snare that rings longer. */
 Func *snare_deep_create(Func *touch)
 {
-    Func *body = decay_(.059, sine(decay_from_env_(.01, 207, 152)));
+    Func *body = damped_sine(decay_from_env_(.01, 207, 152), _(.059));
     Func *ring = damped_sine_(260, .044);
     Func *head = add(body, mul_(.55, ring));
     Func *stick = damped_noise_band_(960, 2, .012);

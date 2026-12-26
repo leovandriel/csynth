@@ -57,7 +57,7 @@ Func *rim(void) { return rim_touch_(.7); }
 Func *bdrum(void)
 {
     Func *freq = linear_env_(1, 60, 30);
-    return decay_(0.05, sine(freq));
+    return damped_sine(freq, _(0.05));
 }
 
 /** @brief Create a hihat sound. */

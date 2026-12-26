@@ -12,14 +12,14 @@ Func *electric_create(Func *frequency, Func *touch)
     // as simpler operations useful in other instruments.
 
     // The fundamental outlasts the slightly sharp octave.
-    Func *body = decay_(1.25, sine(frequency));
-    Func *octave = decay_(.56, sine(mul_(2.006, frequency)));
+    Func *body = damped_sine(frequency, _(1.25));
+    Func *octave = damped_sine(mul_(2.006, frequency), _(.56));
     Func *tap = decay_(.018, lpf_(1800, white()));
 
     // A firmer strike brings out the octave and the tap.
     Func *tine = add(mul_(.38, octave), mul_(.16, tap));
     Func *tone = add(body, mul(touch, tine));
-    return mul(touch, smooth_(0, .003, distortion_(.35, tone)));
+    return mul(touch, fade_in_(.003, distortion_(.35, tone)));
 }
 
 #endif // CSYNTH_ELECTRIC_H
