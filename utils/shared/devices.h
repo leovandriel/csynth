@@ -36,6 +36,7 @@ static struct
         (const char *[]){
             "./src/io/player.h",
             "./src/run/player_run.h",
+            "./src/run/perf.h",
             "./src/run/play.h",
             "./src/run/play_keyboard.h",
             "./src/run/midi_run.h",
@@ -43,6 +44,7 @@ static struct
             "./src/run/viz.h",
             "./tests/io/test_player.h",
             "./tests/run/test_player_run.h",
+            "./tests/run/test_perf.h",
             "./tests/run/test_midi_run.h",
             "./tests/run/test_screen_run.h",
             "./tests/run/test_viz.h",

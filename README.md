@@ -406,6 +406,25 @@ spectrogram and oscilloscope. Closing the window leaves playback running.
 Press Esc in the window or the terminal to stop playback. Terminal Esc
 and Ctrl+C still work after the window closes.
 
+To measure playback, include [perf.h](src/run/perf.h) and use
+`play_perf` or `play_perf_stereo`. Both accept the same optional run loops
+as `play` and `play_stereo`.
+
+```c
+    play_perf(song);
+    play_perf_stereo(left, right, time_run(15), viz());
+```
+
+The terminal updates once per second. On exit, stderr gets a summary of
+the whole performance, including the first and last blocks. Redirect
+stderr to keep just the summary.
+
+Load is the time spent rendering divided by the duration of the audio.
+The report also shows the longest callback, how many callbacks took longer
+than their block of audio, how often PortAudio flagged an output underflow,
+and the average number of generator evaluations per frame across all channels.
+A slow block can use up some buffered audio without causing an underflow.
+
 Instead of playing the audio, we can also write it to a WAV file using
 [writer.h](src/io/writer.h).
 

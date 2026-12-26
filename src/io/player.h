@@ -50,8 +50,7 @@ csError player_play_pause(PaStream *stream)
     return csErrorNone;
 }
 
-/** @brief Play channels with PortAudio output. */
-csError player_open_gain(Player *player, size_t sample_rate, double gain, size_t count, Func **channels)
+static csError player_open_callback(Player *player, size_t sample_rate, double gain, size_t count, Func **channels, PaStreamCallback *callback, void *data)
 {
     if (control_queue_active)
     {
@@ -91,7 +90,7 @@ csError player_open_gain(Player *player, size_t sample_rate, double gain, size_t
     player->sampler->gain = gain;
     log_info("Sampler created: %zu funcs, %zu gens, %zu handlers", func_list_size(), sampler_gen_count(player->sampler), event_list_size());
     player->stream = NULL;
-    pa_error = Pa_OpenStream(&player->stream, NULL, &params, (int)sample_rate, paFramesPerBufferUnspecified, paNoFlag, player_callback, player->sampler);
+    pa_error = Pa_OpenStream(&player->stream, NULL, &params, (int)sample_rate, paFramesPerBufferUnspecified, paNoFlag, callback ? callback : player_callback, callback ? data : player->sampler);
     if (pa_error != paNoError)
     {
         sampler_free(player->sampler);
@@ -120,10 +119,18 @@ csError player_open_gain(Player *player, size_t sample_rate, double gain, size_t
     return csErrorNone;
 }
 
+/** @brief Play channels with PortAudio output. */
+csError player_open_gain(Player *player, size_t sample_rate, double gain, size_t count, Func **channels)
+{
+    return player_open_callback(player, sample_rate, gain, count, channels, NULL, NULL);
+}
+
 /** Leave headroom for mixing during live playback. */
+#define PLAYER_GAIN .5
+
 csError player_open(Player *player, size_t sample_rate, size_t count, Func **channels)
 {
-    return player_open_gain(player, sample_rate, .5, count, channels);
+    return player_open_gain(player, sample_rate, PLAYER_GAIN, count, channels);
 }
 
 csError player_close(Player *player)
