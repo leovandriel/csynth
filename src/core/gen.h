@@ -101,7 +101,7 @@ Gen *gen_create(Func *func)
         if (error)
         {
             gen_dispose(gen, false);
-            return error_null(error);
+            return error_null_message(error, "Unable to initialize %s (%s)", func->name ? func->name : "unnamed function", error_message(error));
         }
         if (gen->reset)
         {

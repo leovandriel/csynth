@@ -24,7 +24,7 @@ static csError interrupt_run_init(__U void *context)
         interrupt_run_requested = 0;
         if (sigaction(SIGINT, &action, &interrupt_run_previous) != 0)
         {
-            return csErrorInit;
+            return error_type_message(csErrorInit, "Unable to install interrupt handler");
         }
     }
     interrupt_run_users++;

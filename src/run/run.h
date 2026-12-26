@@ -64,7 +64,7 @@ csError run_loop_run(size_t count, RunLoop *loops)
         if (error != csErrorNone)
         {
             run_loop_free(count, loops, i);
-            return error_type_message(error, "Unable to initialize run loop: %s", error_message(error));
+            return error_type_message(error, "Unable to initialize run loop %zu (%s)", i + 1, error_message(error));
         }
     }
     csRunOrError result = {.run = csContinue};

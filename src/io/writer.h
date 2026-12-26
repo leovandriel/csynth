@@ -76,7 +76,7 @@ static csError writer_channels(double duration, FILE *file, const char *filename
     Sampler *sampler = sampler_create(sample_rate, channel_count, channels);
     if (!sampler)
     {
-        return error_type(csErrorInit);
+        return error_type_message(csErrorInit, "Unable to create sampler for WAV output");
     }
     // Even a very wide interleaved frame must fit in one write.
     size_t capacity = channel_count > WRITER_BUFFER_SIZE ? channel_count : WRITER_BUFFER_SIZE;

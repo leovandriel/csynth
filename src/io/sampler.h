@@ -60,7 +60,7 @@ Sampler *sampler_create(size_t sample_rate, size_t count, Func **inputs)
             }
             free_(channels);
             free_(sampler);
-            return NULL;
+            return error_null_message(csErrorInit, "Unable to build channel %zu", index + 1);
         }
         channels[index] = channel;
     }

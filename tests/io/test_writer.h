@@ -2,6 +2,7 @@
 #include <unistd.h>
 
 #include "../../src/func/gen/const.h"
+#include "../../src/func/gen/rand.h"
 #include "../../src/func/gen/saw.h"
 #include "../../src/func/gen/wav.h"
 #include "../../src/func/op/sum.h"
@@ -157,6 +158,24 @@ void test_writer(void)
     assert_long_equal(writer_write_channels_no_cleanup(1, invalid, 44100, 1, NULL), csErrorInvalidArgument);
     assert_long_equal(writer_write_channels_no_cleanup(NAN, invalid, 44100, 1, NULL), csErrorInvalidArgument);
     assert_long_equal(writer_write_channels_no_cleanup(-1, invalid, 44100, 1, NULL), csErrorInvalidArgument);
+
+    // Keep the cause and the path to the failed output channel.
+    char messages[1024] = {0};
+    FILE *log = fmemopen_(messages, sizeof(messages), "w");
+    assert_not_null(log);
+    logger_set_file(log);
+    logger_set_level(LoggerLevelError);
+    assert_long_equal(writer_write_channels_no_cleanup(1, invalid, 44100, ARGS_FUNC(_(1), rand_roll_create(0, 0))), csErrorInit);
+    logger_set_level(LoggerLevelMute);
+    logger_set_file(NULL);
+    assert_long_equal(fclose_(log), 0);
+    const char *cause = strstr(messages, "roll needs at least one side");
+    assert_not_null(cause);
+    const char *missing = strstr(cause, "Missing function");
+    assert_not_null(missing);
+    const char *channel = strstr(missing, "channel 2");
+    assert_not_null(channel);
+    assert_not_null(strstr(channel, "sampler for WAV output"));
     assert_long_equal(ftell(invalid), 0);
     assert_long_equal(fclose_(invalid), 0);
     func_free();

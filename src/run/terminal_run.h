@@ -25,7 +25,7 @@ csError terminal_run_init(void *context)
     if (!terminal_configure(1, &run->term))
     {
         interrupt_run_free(NULL);
-        return csErrorInit;
+        return error_type_message(csErrorInit, "Unable to configure terminal input");
     }
     run->start = time_sec();
     return csErrorNone;

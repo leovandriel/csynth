@@ -86,7 +86,7 @@ csError player_open_gain(Player *player, size_t sample_rate, double gain, size_t
     if (player->sampler == NULL)
     {
         Pa_Terminate();
-        return error_type_message(csErrorInit, "Unable to create sampler");
+        return error_type_message(csErrorInit, "Unable to create sampler for playback");
     }
     player->sampler->gain = gain;
     log_info("Sampler created: %zu funcs, %zu gens, %zu handlers", func_list_size(), sampler_gen_count(player->sampler), event_list_size());
