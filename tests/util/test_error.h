@@ -16,6 +16,7 @@ bool test_error_format(__U FILE *file, LoggerLevel level, __U const char *source
 
 void test_error(void)
 {
+    assert_string_equal(error_message(csErrorInvalidArgument), "invalid argument");
     logger_set_format(test_error_format);
     assert_long_equal(test_error_count_global, 0);
     assert_long_equal(error_type_message(csErrorSome, "unable to allocate memory"), csErrorSome);

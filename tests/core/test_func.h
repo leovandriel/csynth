@@ -59,8 +59,19 @@ void test_full(void)
     func_free();
 }
 
+static void test_reserved_inputs(void)
+{
+    Func *func = func_create_args(NULL, test_eval_callback, NULL, NULL, 0, NULL, FuncFlagNone, 2, NULL, "a, b");
+    assert_not_null(func);
+    assert_long_equal(func->count, 2);
+    assert_null(func->args[0]);
+    assert_null(func->args[1]);
+    func_free();
+}
+
 void test_func(void)
 {
     test_empty();
     test_full();
+    test_reserved_inputs();
 }

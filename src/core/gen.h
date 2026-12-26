@@ -38,6 +38,10 @@ void gen_free(Gen *gen)
 
 Gen *gen_create(Func *func)
 {
+    if (!func)
+    {
+        return error_null_message(csErrorInvalidArgument, "Missing function");
+    }
     size_t count = func->count;
     Gen *gen = calloc_(1, sizeof(Gen));
     if (!gen)
@@ -84,14 +88,11 @@ Gen *gen_create(Func *func)
     }
     for (size_t i = 0; i < count; i++)
     {
-        if (func->args[i])
+        gen->args[i] = gen_create(func->args[i]);
+        if (!gen->args[i])
         {
-            gen->args[i] = gen_create(func->args[i]);
-            if (!gen->args[i])
-            {
-                gen_dispose(gen, false);
-                return NULL;
-            }
+            gen_dispose(gen, false);
+            return NULL;
         }
     }
     if (func->init_cb)
@@ -134,10 +135,7 @@ void gen_reset(Gen *gen)
     {
         for (size_t i = 0; i < gen->count; i++)
         {
-            if (gen->args[i] != NULL)
-            {
-                gen_reset(gen->args[i]);
-            }
+            gen_reset(gen->args[i]);
         }
     }
     if ((func->flags & FuncFlagSkipReset) == 0)
@@ -165,10 +163,7 @@ size_t gen_count(Gen *gen)
     size_t sum = 1;
     for (size_t i = 0; i < gen->count; i++)
     {
-        if (gen->args[i] != NULL)
-        {
-            sum += gen_count(gen->args[i]);
-        }
+        sum += gen_count(gen->args[i]);
     }
     return sum;
 }

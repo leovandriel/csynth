@@ -40,6 +40,8 @@ const char *error_message(csError type)
         return "some error";
     case csErrorMemoryAlloc:
         return "unable to allocate memory";
+    case csErrorInvalidArgument:
+        return "invalid argument";
     case csErrorFiniteValue:
         return "value is not a finite";
     case csErrorFileOpen:

@@ -65,7 +65,8 @@ static Func *func_list_global = NULL;
  * @param context The initial value of the context.
  * @param flags Flags that control the behavior of the function.
  * @param count The number of inputs.
- * @param inputs The inputs to the function.
+ * @param inputs Inputs to copy, or NULL to reserve slots. Fill every slot
+ * before calling gen_create. Use a zero signal for an intentional rest.
  * @param arg_names The names of the arguments.
  * @return The function output.
  */
@@ -106,13 +107,16 @@ Func *func_create_name(const char *name, init_callback init_cb, eval_callback ev
     Func **args = NULL;
     if (count > 0)
     {
-        args = (Func **)malloc_(count * sizeof(Func *));
+        args = inputs ? malloc_(count * sizeof(*args)) : calloc_(count, sizeof(*args));
         if (args == NULL)
         {
             free_(initial);
             return error_null(csErrorMemoryAlloc);
         }
-        memcpy(args, inputs, count * sizeof(Func *));
+        if (inputs)
+        {
+            memcpy(args, inputs, count * sizeof(*args));
+        }
     }
     Func *func = (Func *)malloc_(sizeof(Func));
     if (func == NULL)
