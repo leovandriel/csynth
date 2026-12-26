@@ -122,7 +122,7 @@ double gen_eval(Gen *gen, Eval *eval)
 #ifdef GEN_DEBUG
     if (!isfinite(output))
     {
-        error_catch_message(csErrorFiniteValue, "Function output not finite: %f", output);
+        error_catch_message(csErrorFiniteValue, "%s produced %g", func->name ? func->name : "Unnamed function", output);
     }
 #endif
     return output;

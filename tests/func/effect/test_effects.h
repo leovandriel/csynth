@@ -48,6 +48,14 @@ static void test_convolve_duration(void)
 void test_effects(void)
 {
     test_convolve_duration();
+    Func *empty[] = {unison_create(0, ONE), unison_(0, .1, ONE), octaves_(0, .1, ONE)};
+    for (size_t i = 0; i < ARRAY_SIZE(empty); i++)
+    {
+        Gen *silent = gen_create(empty[i]);
+        assert_double_equal(gen_eval(silent, NULL), 0);
+        gen_free(silent);
+    }
+
     // Detune choices belong to each voice. Other random draws cannot affect them.
     Func *voices = unison_seed(7, 3, _(.1), param(EvalParamPitchTick));
     Gen *a = gen_create(voices);

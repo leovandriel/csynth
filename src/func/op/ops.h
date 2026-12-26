@@ -40,8 +40,14 @@ Func *inv(Func *input) { return inv_create(input); }
 Func *dvd(Func *lhs, Func *rhs) { return mul(lhs, inv(rhs)); }
 /** @brief Creates a division function that outputs lhs/rhs */
 Func *dvd_(Func *lhs, double rhs) { return dvd(lhs, const_(rhs)); }
-/** @brief Creates an average function that outputs the mean of multiple inputs */
-Func *avg_create(size_t count, Func **inputs) { return mul_create(ARGS_FUNC(add_create(count, inputs), const_(1.0 / (double)count))); }
+
+/** Scale a sum by its voice count. An empty sum already plays silence. */
+static Func *avg_sum(Func *sum)
+{
+    return sum && sum->count ? mul(sum, const_(1.0 / (double)sum->count)) : sum;
+}
+
+Func *avg_create(size_t count, Func **inputs) { return avg_sum(add_create(count, inputs)); }
 /** @brief Macro to create an average function with variable arguments */
 #define avg(...) (avg_create(ARGS_FUNC(__VA_ARGS__)))
 

@@ -1,11 +1,7 @@
 #ifndef CSYNTH_UNISON_H
 #define CSYNTH_UNISON_H
 
-#include "../../core/func.h"
-#include "../../core/gen.h"
-#include "../gen/const.h"
-#include "../op/add.h"
-#include "../op/mul.h"
+#include "../op/ops.h"
 
 /**
  * @brief Create a function that generates unison by averaging copies of input
@@ -19,18 +15,15 @@
  */
 Func *unison_create(size_t count, Func *input)
 {
-    Func **array = (Func **)malloc_(count * sizeof(Func *));
-    if (array == NULL)
+    Func *voices = add_create(count, NULL);
+    if (voices)
     {
-        return error_null(csErrorMemoryAlloc);
+        for (size_t i = 0; i < count; i++)
+        {
+            voices->args[i] = input;
+        }
     }
-    for (size_t i = 0; i < count; i++)
-    {
-        array[i] = input;
-    }
-    Func *output = mul_create(ARGS_FUNC(add_create(count, array), const_(1.0 / count)));
-    free_(array);
-    return output;
+    return avg_sum(voices);
 }
 
 #endif // CSYNTH_UNISON_H

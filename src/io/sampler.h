@@ -85,6 +85,10 @@ Sampler *sampler_create(size_t sample_rate, size_t count, Func **inputs)
 
 sample_t sampler_quantize(double output)
 {
+    if (!isfinite(output))
+    {
+        return 0;
+    }
     return (sample_t)math_clamp(output * 0x8000, -0x8000, 0x7FFF);
 }
 

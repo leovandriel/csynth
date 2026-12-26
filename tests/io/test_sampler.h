@@ -5,6 +5,9 @@
 
 void test_sampler(void)
 {
+    assert_long_equal(sampler_quantize(NAN), 0);
+    assert_long_equal(sampler_quantize(INFINITY), 0);
+    assert_long_equal(sampler_quantize(-INFINITY), 0);
     assert_long_equal(sampler_quantize(0), 0);
     assert_long_equal(sampler_quantize(1), INT16_MAX);
     // Every signed PCM value should survive a trip through a signal.

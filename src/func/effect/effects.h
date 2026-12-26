@@ -55,24 +55,17 @@ Func *detune_(double derange, Func *tune, Func *input) { return detune(const_(de
 /** Give each voice its own repeatable detune sequence across note resets. */
 Func *unison_seed(size_t seed, size_t count, Func *derange, Func *input)
 {
-    if (!count || count > SIZE_MAX / sizeof(Func *))
+    Func *voices = add_create(count, NULL);
+    if (voices)
     {
-        return error_null(csErrorInvalidArgument);
+        Random seeds = random_create(seed);
+        for (size_t i = 0; i < count; i++)
+        {
+            Func *tune = sample_create(rand_seed_create(random_unsigned_long(&seeds)));
+            voices->args[i] = detune(derange, tune, input);
+        }
     }
-    Func **voices = malloc_(count * sizeof(Func *));
-    if (!voices)
-    {
-        return error_null(csErrorMemoryAlloc);
-    }
-    Random seeds = random_create(seed);
-    for (size_t i = 0; i < count; i++)
-    {
-        Func *tune = sample_create(rand_seed_create(random_unsigned_long(&seeds)));
-        voices[i] = detune(derange, tune, input);
-    }
-    Func *output = avg_create(count, voices);
-    free_(voices);
-    return output;
+    return avg_sum(voices);
 }
 
 Func *unison(size_t count, Func *derange, Func *input) { return unison_seed(0, count, derange, input); }

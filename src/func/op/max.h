@@ -1,18 +1,16 @@
 #ifndef CSYNTH_MAX_H
 #define CSYNTH_MAX_H
 
-#include <float.h>
-
 #include "../../core/func.h"
 #include "../../core/gen.h"
 
 static double max_eval(size_t count, Gen **args, Eval *eval, __U void *context)
 {
-    double max = -FLT_MAX;
-    for (size_t i = 0; i < count; i++)
+    double max = count ? gen_eval(args[0], eval) : 0;
+    for (size_t i = 1; i < count; i++)
     {
         double input = gen_eval(args[i], eval);
-        if (max < input)
+        if (isnan(input) || max < input)
         {
             max = input;
         }
@@ -38,7 +36,7 @@ static double max_eval(size_t count, Gen **args, Eval *eval, __U void *context)
  * function. For normalized audio signals in [-1, 1], the output will also stay
  * within that range.
  *
- * @param count Number of input functions to compare. Must be greater than 0.
+ * @param count Number of input functions to compare. An empty list yields zero. NaN propagates.
  * @param args Array of input functions to find maximum across. Must contain
  *            count elements. Each function will be evaluated once per sample.
  * @return Func* Maximum function that outputs the largest value across all

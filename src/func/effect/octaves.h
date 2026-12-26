@@ -19,15 +19,15 @@
  */
 Func *octaves_create(int range, Func *gain, Func *input)
 {
-    size_t count = abs(range);
+    size_t count = range < 0 ? -(size_t)range : (size_t)range;
     if (count == 1)
     {
         return input;
     }
-    Func **array = (Func **)malloc_(count * sizeof(Func *));
-    if (array == NULL)
+    Func *voices = add_create(count, NULL);
+    if (!voices)
     {
-        return error_null(csErrorMemoryAlloc);
+        return error_null_message(csErrorInit, "Unable to stack %zu octaves", count);
     }
     double sign = range < 0 ? -1.0 : 1.0;
     for (size_t i = 0; i < count; i++)
@@ -36,11 +36,9 @@ Func *octaves_create(int range, Func *gain, Func *input)
         double pitch_factor = exp2((double)i * sign);
         Func *gain_ = pow_create(const_(M_E), mul_create(ARGS_FUNC(const_(gain_factor), gain)));
         Func *input_ = scale_create(EvalParamPitchTick, const_(pitch_factor), input);
-        array[i] = mul_create(ARGS_FUNC(gain_, input_));
+        voices->args[i] = mul_create(ARGS_FUNC(gain_, input_));
     }
-    Func *output = add_create(count, array);
-    free_(array);
-    return output;
+    return voices;
 }
 
 #endif // CSYNTH_OCTAVES_H
