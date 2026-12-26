@@ -53,6 +53,10 @@ Func *wav(const char *filename) { return wav_filename(filename, 0, param_create(
 /** @brief Create a WAV file player with default filename */
 Func *wav_(void) { return wav(DEFAULT_WAV_FILENAME); }
 
+/** @brief Roll a zero-based die on every sample. */
+Func *roll_seed(size_t seed, size_t sides) { return rand_roll_create(seed, sides); }
+Func *roll(size_t sides) { return roll_seed(0, sides); }
+
 /** @brief Create a white noise generator */
 Func *white(void) { return uniform_create(); }
 /** @brief Create a pink noise generator */

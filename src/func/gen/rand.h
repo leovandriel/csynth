@@ -10,6 +10,29 @@ static double rand_eval(__U size_t count, __U Gen **args, __U Eval *eval, void *
     return random_uniform(context_ ? (Random *)context_ : &random_global);
 }
 
+typedef struct
+{
+    Random random;
+    size_t sides;
+} RandRollContext;
+
+static double rand_roll_eval(__U size_t count, __U Gen **args, __U Eval *eval, void *context_)
+{
+    RandRollContext *context = context_;
+    return (double)(random_unsigned_long(&context->random) % context->sides);
+}
+
+/** A repeatable stream of integer indices from zero through sides - 1. */
+Func *rand_roll_create(size_t seed, size_t sides)
+{
+    if (!sides)
+    {
+        return error_null_message(csErrorInvalidArgument, "roll needs at least one side");
+    }
+    RandRollContext initial = {.random = random_create(seed), .sides = sides};
+    return func_create(NULL, rand_roll_eval, NULL, NULL, sizeof(initial), &initial, FuncFlagNone);
+}
+
 /** A private, repeatable stream of values in [0, 1]. */
 Func *rand_seed_create(size_t seed)
 {

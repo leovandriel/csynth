@@ -32,7 +32,21 @@ void test_rand_range(void)
 
 void test_rand(void)
 {
+    Gen *die = gen_create(rand_roll_create(96, 4));
+    for (int pass = 0; pass < 2; pass++)
+    {
+        Random draws = random_create(96);
+        for (int i = 0; i < 32; i++)
+        {
+            assert_double_equal(gen_eval(die, NULL), (double)(random_unsigned_long(&draws) % 4));
+        }
+        gen_reset(die);
+    }
+    gen_free(die);
+
     test_rand_exact();
     test_rand_range();
+    logger_set_level(LoggerLevelMute);
+    assert_null(rand_roll_create(42, 0));
     func_free();
 }
