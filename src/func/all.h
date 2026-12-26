@@ -73,6 +73,7 @@
 #include "./gen/karplus_strong.h"
 #include "./gen/notes.h"
 #include "./gen/param.h"
+#include "./gen/partials.h"
 #include "./gen/pink.h"
 #include "./gen/rand.h"
 #include "./gen/saw.h"

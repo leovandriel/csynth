@@ -2,11 +2,13 @@
 #define CSYNTH_GENS_H
 
 #include "../op/ops.h"
+#include "../util/times.h"
 #include "./const.h"
 #include "./crack.h"
 #include "./gauss.h"
 #include "./karplus_strong.h"
 #include "./param.h"
+#include "./partials.h"
 #include "./pink.h"
 #include "./rand.h"
 #include "./saw.h"
@@ -21,6 +23,21 @@
 
 #define ONE_ (1.0)
 #define ONE (const_(ONE_))
+
+/** Accumulate pitch in radians at audio rate. Keep full turns for fractional ratios. */
+Func *phase(Func *frequency)
+{
+    return sum(mul(_(2 * PI), frequency, param(EvalParamPitchTick)));
+}
+
+/** Rebuild the spectrum when any of the trailing controls changes. */
+#define partials_at(__frequency, __count, __shape, ...) (partials_at_create(__count, __shape, ARGS_FUNC(phase(__frequency), timer(EvalParamSustainTick), __VA_ARGS__)))
+
+/** Play a fixed spectrum. The table is copied when the function is built. */
+Func *partials(Func *frequency, size_t count, const Partial *parts)
+{
+    return partials_create(phase(frequency), timer(EvalParamSustainTick), count, parts);
+}
 
 /** @brief Audio rate. Advance every sample and update frequency on compute ticks. */
 Func *sine(Func *frequency) { return sine_create(mul(param(EvalParamPitchTick), frequency)); }
