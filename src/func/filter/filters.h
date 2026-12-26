@@ -10,6 +10,7 @@
 #include "./chorus.h"
 #include "./compressor.h"
 #include "./distortion.h"
+#include "./envelopes.h"
 #include "./finish.h"
 #include "./gamma.h"
 #include "./hpf.h"
@@ -57,6 +58,10 @@ Func *bandpass_(double frequency, double qfactor, Func *input) { return bandpass
 /** @brief A band of white noise centered on frequency in Hz. Higher Q narrows the band. */
 Func *noise_band(Func *frequency, Func *qfactor) { return bandpass(frequency, qfactor, white()); }
 Func *noise_band_(double frequency, double qfactor) { return noise_band(_(frequency), _(qfactor)); }
+
+/** A burst of filtered noise with an exponential decay in seconds. */
+Func *damped_noise_band(Func *frequency, Func *qfactor, Func *decay_time) { return decay(decay_time, noise_band(frequency, qfactor)); }
+Func *damped_noise_band_(double frequency, double qfactor, double decay_time) { return damped_noise_band(_(frequency), _(qfactor), _(decay_time)); }
 
 /** @brief Create a second-order notch filter with variable frequency and Q factor */
 Func *notch(Func *frequency, Func *qfactor, Func *input) { return notch_create(mul(param(EvalParamPitchTick), frequency), qfactor, input); }

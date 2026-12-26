@@ -19,7 +19,7 @@ Func *snare_tight_create(Func *touch)
     Func *body = decay_(.030, sine(decay_from_env_(.009, 277, 209)));
     Func *ring = damped_sine_(365, .017);
     Func *head = add(body, mul_(.55, ring));
-    Func *stick = decay_(.007, noise_band_(1860, 1.7));
+    Func *stick = damped_noise_band_(1860, 1.7, .007);
     Func *wires = decay_(.033, wires_(4600, .9, head));
     return mul(touch, add(mul_(.25, head), stick, mul(_(1.45), touch, wires)));
 }
@@ -30,7 +30,7 @@ Func *snare_crisp_create(Func *touch)
     Func *body = decay_(.042, sine(decay_from_env_(.01, 258, 185)));
     Func *ring = damped_sine_(326, .026);
     Func *head = add(body, mul_(.6, ring));
-    Func *stick = decay_(.01, noise_band_(1450, 1.4));
+    Func *stick = damped_noise_band_(1450, 1.4, .01);
     Func *wires = decay_(.058, wires_(3900, .9, head));
     return mul(touch, add(mul_(.21, head), mul_(.8, stick), mul(_(1.3), touch, wires)));
 }
@@ -41,7 +41,7 @@ Func *snare_deep_create(Func *touch)
     Func *body = decay_(.059, sine(decay_from_env_(.01, 207, 152)));
     Func *ring = damped_sine_(260, .044);
     Func *head = add(body, mul_(.55, ring));
-    Func *stick = decay_(.012, noise_band_(960, 2));
+    Func *stick = damped_noise_band_(960, 2, .012);
     Func *wires = decay_(.083, wires_(3050, .92, head));
     return mul(touch, add(mul_(.2, head), mul_(1.07, stick), mul(_(1.2), touch, wires)));
 }

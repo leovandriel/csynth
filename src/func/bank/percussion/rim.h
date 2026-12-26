@@ -8,7 +8,7 @@
 Func *rim_create(Func *touch)
 {
     Func *ring = add(damped_sine_(478, .018), damped_sine_(917, .009));
-    Func *tail = decay_(.058, noise_band_(2300, .85));
+    Func *tail = damped_noise_band_(2300, .85, .058);
     return mul(mul_(.3, touch), add(ring, tail));
 }
 

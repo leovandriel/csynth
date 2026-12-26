@@ -11,6 +11,6 @@ static func channel(func clap, bool right)
 
 int main(void)
 {
-    func clap = decay_(.012, noise_band_(1400, .8));
+    func clap = damped_noise_band_(1400, .8, .012);
     return play_stereo(channel(clap, false), channel(clap, true));
 }
