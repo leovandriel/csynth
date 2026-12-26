@@ -5,6 +5,7 @@
 #include "../../core/gen.h"
 #include "../../event/control_event.h"
 #include "../../event/state_event.h"
+#include "../gen/const.h"
 
 /** @see selector_create */
 typedef struct
@@ -55,6 +56,10 @@ static csError selector_init(__U size_t count, __U Gen **args, void *context_)
  */
 Func *selector_create(int key, size_t count, Func **args)
 {
+    if (!count)
+    {
+        return const_create(0);
+    }
     SelectorContext initial = {
         .parent = {.handle_event = selector_handle_event},
         .key = {

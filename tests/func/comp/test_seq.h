@@ -76,6 +76,23 @@ void test_seq_fix(void)
 
 void test_seq(void)
 {
+    Func *empty[] = {seq_abs(), seq_rel(), seq_fix_(.1), seq_seq(), seq_seq_create(0, NULL)};
+    for (size_t i = 0; i < ARRAY_SIZE(empty); i++)
+    {
+        Gen *gen = gen_create(empty[i]);
+        assert_double_equal(gen_eval(gen, NULL), 0);
+        gen_free(gen);
+    }
+
+    Gen *reverse = gen_create(seq_fix_create(ARGS_FUNC(_(-2), _(1), _(2))));
+    assert_double_equal(gen_eval(reverse, NULL), 1);
+    assert_double_equal(gen_eval(reverse, NULL), 0);
+    gen_free(reverse);
+
+    logger_set_level(LoggerLevelMute);
+    assert_null(seq_abs(_(0)));
+    assert_null(seq_rel(_(1)));
+    assert_null(seq_fix_create(0, NULL));
     test_seq_abs();
     test_seq_rel();
     test_seq_seq();

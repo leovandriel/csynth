@@ -26,7 +26,7 @@ Func *accents_create(const char *steps, Func *tick, accents_voice voice)
         }
         if (*p < '1' || *p > '9')
         {
-            return error_null(csErrorInvalidArgument);
+            return error_null_message(csErrorInvalidArgument, "Invalid accent '%c' at step %td, use 1-9 or a space", *p, p - steps + 1);
         }
         hits++;
     }

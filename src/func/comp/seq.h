@@ -3,6 +3,7 @@
 
 #include "../../core/func.h"
 #include "../../core/gen.h"
+#include "../gen/const.h"
 
 /** @see seq_create */
 typedef struct
@@ -39,12 +40,16 @@ static double seq_eval_abs(size_t count, Gen **args, Eval *eval, void *context_)
  * Takes multiple time-input pairs (both functions) and composes these
  * sequentially, each input starting a given time.
  *
- * @param count Number of function arguments, i.e. 2x the number of inputs.
+ * @param count One tick followed by pairs of offset, input.
  * @param args Array of function arguments
  * @return Func* Sequence function.
  */
 Func *seq_abs_create(size_t count, Func **args)
 {
+    if (count % 2 == 0)
+    {
+        return error_null_message(csErrorInvalidArgument, "seq_abs needs an input after each offset");
+    }
     return func_create_args(NULL, seq_eval_abs, NULL, NULL, sizeof(SeqContext), NULL, FuncFlagNone, count, args, "tick, input");
 }
 
@@ -75,12 +80,16 @@ static double seq_eval_rel(size_t count, Gen **args, Eval *eval, void *context_)
  * Takes multiple input-duration pairs (both functions) and composes these
  * sequentially, each input having given duration.
  *
- * @param count Number of function arguments, i.e. 2x the number of inputs.
+ * @param count One tick followed by pairs of input, duration.
  * @param args Array of function arguments
  * @return Func* Sequence function.
  */
 Func *seq_rel_create(size_t count, Func **args)
 {
+    if (count % 2 == 0)
+    {
+        return error_null_message(csErrorInvalidArgument, "seq_rel needs a duration after each input");
+    }
     return func_create_args(NULL, seq_eval_rel, NULL, NULL, sizeof(SeqContext), NULL, FuncFlagNone, count, args, "tick, input");
 }
 
@@ -113,7 +122,11 @@ static double seq_eval_seq(size_t count, Gen **args, Eval *eval, void *context_)
  * Advance after one uninterrupted period below the amplitude threshold. */
 Func *seq_silence_create(double threshold, size_t count, Func **args)
 {
-    if (count < 2 || !args || !args[0] || !(threshold > 0))
+    if (count == 1)
+    {
+        return const_create(0);
+    }
+    if (!count || !args || !args[0] || !(threshold > 0))
     {
         return error_null(csErrorInvalidArgument);
     }
@@ -124,7 +137,11 @@ Func *seq_silence_create(double threshold, size_t count, Func **args)
 /** Advance after a fixed number of quiet samples, even without an Eval. */
 Func *seq_silence_frames_create(size_t frames, double threshold, size_t count, Func **args)
 {
-    if (!frames || !(threshold > 0) || !count || !args)
+    if (!count)
+    {
+        return const_create(0);
+    }
+    if (!frames || !(threshold > 0) || !args)
     {
         return error_null(csErrorInvalidArgument);
     }
@@ -139,9 +156,9 @@ static double seq_eval_fix(size_t count, Gen **args, Eval *eval, void *context_)
 {
     SeqContext *context = (SeqContext *)context_;
     double tick = gen_eval(args[0], eval);
-    size_t index = (size_t)context->time + 1;
+    double position = context->time;
     context->time += tick;
-    return index < count ? gen_eval(args[index], eval) : 0;
+    return position >= 0 && position < (double)(count - 1) ? gen_eval(args[1 + (size_t)position], eval) : 0;
 }
 
 /**
@@ -150,12 +167,16 @@ static double seq_eval_fix(size_t count, Gen **args, Eval *eval, void *context_)
  * Takes periods-per-sample (tick) and multiple input functions and composes
  * these sequentially, each sampled for a fixed duration.
  *
- * @param count Number of function arguments, i.e. 2x+1 the number of inputs.
+ * @param count One tick followed by any number of inputs.
  * @param args Array of function arguments
  * @return Func* Seq function
  */
 Func *seq_fix_create(size_t count, Func **args)
 {
+    if (!count)
+    {
+        return error_null_message(csErrorInvalidArgument, "seq_fix needs a tick");
+    }
     return func_create_args(NULL, seq_eval_fix, NULL, NULL, sizeof(SeqContext), NULL, FuncFlagNone, count, args, "tick, input");
 }
 
