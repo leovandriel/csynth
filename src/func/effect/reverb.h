@@ -25,7 +25,7 @@ static double reverb_eval(__U size_t count, Gen **args, Eval *eval, void *contex
     double input = gen_eval(args[2], eval);
     if (eval == NULL || eval->compute_flag)
     {
-        size_t size = (size_t)(1.0 / tick);
+        size_t size = buffer_sample_count(1, tick);
         buffer_resize(&context->buffer, size, &context->index);
     }
     double *samples = context->buffer.samples;

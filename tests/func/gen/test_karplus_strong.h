@@ -56,5 +56,8 @@ void test_karplus_strong(void)
     test_karplus_strong_exact();
     test_karplus_strong_range();
     test_karplus_strong_loop();
+    Gen *empty = gen_create(karplus_strong_create(_(0), _(.2)));
+    assert_double_equal(gen_eval(empty, NULL), 0);
+    gen_free(empty);
     func_free();
 }

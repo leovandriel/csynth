@@ -36,5 +36,8 @@ void test_looper(void)
     assert_double_equal(gen_eval(gen, NULL), .2);
     gen_free(gen);
     assert_long_equal(event_list_size(), 0);
+    Gen *empty = gen_create(looper_keyboard_create(1, _(-.1), _(1)));
+    assert_double_equal(gen_eval(empty, NULL), 0);
+    gen_free(empty);
     func_free();
 }

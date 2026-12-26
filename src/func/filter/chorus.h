@@ -1,6 +1,8 @@
 #ifndef CSYNTH_CHORUS_H
 #define CSYNTH_CHORUS_H
 
+#include <math.h>
+
 #include "../../core/func.h"
 #include "../../core/gen.h"
 #include "../../mem/buffer.h"
@@ -24,16 +26,25 @@ static double chorus_eval(__U size_t count, Gen **args, Eval *eval, void *contex
     double input = gen_eval(args[4], eval);
     if (eval == NULL || eval->compute_flag)
     {
-        size_t size = (size_t)(delay / tick);
+        size_t size = buffer_sample_count(delay, tick);
         buffer_resize(&context->buffer, size, &context->index);
     }
     double output = input;
     double *samples = context->buffer.samples;
-    if (context->buffer.size > 0)
+    if (context->buffer.size > 0 && tick > 0)
     {
-        size_t offset = (size_t)(depth / tick * modulation + (double)context->buffer.size * 0.5);
-        // size_t offset = (size_t)(depth / eval.params[EvalParamPitchTick] *
-        // (modulation + 1) * 0.5);
+        double length = (double)context->buffer.size;
+        double tap = depth / tick * modulation + length * .5;
+        // Let deep modulation wrap around the delay line in either direction.
+        if (tap < 0 || tap >= length)
+        {
+            tap = fmod(floor(tap), length);
+            if (tap < 0)
+            {
+                tap += length;
+            }
+        }
+        size_t offset = isfinite(tap) ? (size_t)tap : 0;
         size_t index = (context->index + context->buffer.size - offset) % context->buffer.size;
         output = 0.5 * (input + samples[index]);
         samples[context->index] = input;

@@ -28,7 +28,7 @@ static double karplus_strong_eval(__U size_t count, Gen **args, Eval *eval, void
     double decay_tick = gen_eval(args[1], eval);
     if (eval == NULL || eval->compute_flag)
     {
-        size_t size = (size_t)(1.0 / pitch_tick);
+        size_t size = buffer_sample_count(1, pitch_tick);
         buffer_resize(&context->buffer, size, &context->index);
         context->decay_factor = 0.5 * exp2(-decay_tick * (double)size);
     }

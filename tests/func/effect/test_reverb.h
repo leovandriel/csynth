@@ -22,5 +22,8 @@ void test_reverb(void)
     assert_double_equal(gen_eval(gen, NULL), 0);
     assert_double_equal(gen_eval(gen, NULL), .2);
     gen_free(gen);
+    Gen *empty = gen_create(reverb_create(_(-.1), _(.5), _(.25)));
+    assert_double_equal(gen_eval(empty, NULL), .25);
+    gen_free(empty);
     func_free();
 }

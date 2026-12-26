@@ -19,5 +19,18 @@ void test_chorus(void)
         }
         gen_free(gen);
     }
+    // Taps at -1 and 5 wrap to 3 and 1 in the same four-sample buffer.
+    for (int direction = -1; direction <= 1; direction += 2)
+    {
+        Gen *gen = gen_create(chorus_create(_(.125), _(direction), _(.5), _(.375), impulse_create()));
+        for (int i = 0; i <= 4; i++)
+        {
+            assert_double_equal(gen_eval(gen, NULL), i == 0 || i == 2 - direction ? .5 : 0);
+        }
+        gen_free(gen);
+    }
+    Gen *empty = gen_create(chorus_create(_(0), _(1), _(.5), _(.1), _(.25)));
+    assert_double_equal(gen_eval(empty, NULL), .25);
+    gen_free(empty);
     func_free();
 }

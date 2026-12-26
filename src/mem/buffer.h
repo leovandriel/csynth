@@ -1,6 +1,7 @@
 #ifndef CSYNTH_BUFFER_H
 #define CSYNTH_BUFFER_H
 
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -26,6 +27,13 @@ typedef struct
     /** @brief Context for the filler function. */
     void *filler_context;
 } Buffer;
+
+/** Count complete samples, preserving the tuning of delay lines. */
+size_t buffer_sample_count(double duration, double tick)
+{
+    double samples = tick > 0 ? duration / tick : 0;
+    return samples > 0 && samples < (double)(SIZE_MAX / sizeof(double)) ? (size_t)samples : 0;
+}
 
 void buffer_fill(Buffer *buffer)
 {
@@ -80,7 +88,7 @@ static csError buffer_resize_up(Buffer *buffer, size_t size, size_t *index)
 {
     if (size > buffer->capacity)
     {
-        size_t capacity = size * 2;
+        size_t capacity = size <= SIZE_MAX / sizeof(double) / 2 ? size * 2 : size;
         double *samples = (double *)realloc_(buffer->samples, capacity * sizeof(double));
         if (samples == NULL)
         {
@@ -126,6 +134,10 @@ static void buffer_resize_down(Buffer *buffer, size_t size, size_t *index)
 
 csError buffer_resize(Buffer *buffer, size_t size, size_t *index)
 {
+    if (size > SIZE_MAX / sizeof(double))
+    {
+        return error_type(csErrorMemoryAlloc);
+    }
     if (size == buffer->size)
     {
         return csErrorNone;

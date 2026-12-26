@@ -127,6 +127,12 @@ static void test_reset(void)
 
 void test_buffer(void)
 {
+    assert_long_equal(buffer_sample_count(1, .26), 3);
+    assert_long_equal(buffer_sample_count(1, 0), 0);
+    assert_long_equal(buffer_sample_count(1, -.1), 0);
+    assert_long_equal(buffer_sample_count(-.5, .1), 0);
+    assert_long_equal(buffer_sample_count(1, DBL_MIN), 0);
+    assert_long_equal(buffer_sample_count(NAN, .1), 0);
     test_reset();
     test_same();
     test_from_zero();
