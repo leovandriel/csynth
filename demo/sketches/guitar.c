@@ -1,37 +1,24 @@
-//usr/bin/gcc "$0" -o bin/guitar -Wall -Wextra -O3 -lm -lportaudio && ./bin/guitar "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/demo_guitar -Wall -Wextra -O3 -lm -lportaudio && ./bin/demo_guitar "$@"; exit $?
 #include "../../src/func/all.h"
 #include "../../src/run/play.h"
 #include "../../src/util/random.h"
 
-static func strum(int count, const double *frequencies, double span, double decay)
+// Downstrokes land on the beat. Upstrokes start one string later.
+static func strum(double spacing, double decay, size_t count, func *chord)
 {
-    func notes[10];
-    for (int i = 0; i < count; i++)
+    func notes[2 * count];
+    for (size_t i = 0; i < count; i++)
     {
-        func note = karplus_strong_(_(frequencies[i]), decay);
-        note = lpf_(frequencies[i], note);
-        note = delay_(span * (double)(span < 0 ? i - count : i), note);
-        notes[i] = note;
+        size_t step = spacing < 0 ? count - i : i;
+        notes[2 * i] = _(fabs(spacing) * (double)step);
+        notes[2 * i + 1] = guitar_soft_(chord[i], decay);
     }
-    return add_create(count, notes);
+    return mix_abs_create(param(EvalParamTempoTick), ARRAY_ARGS(notes));
 }
 
-static func pluck(func frequency)
-{
-    func note = karplus_strong_(frequency, .6);
-    note = clamp_(-1, 1, mul_(10, note));
-    note = lpf(mul_(0.5, frequency), note);
-    return note;
-}
-
-#define slow(_chord) (strum(ARRAY_SIZE(_chord), _chord, .1, .3))
-#define down(_chord) (strum(ARRAY_SIZE(_chord), _chord, .01, .5))
-#define up(_chord) (strum(ARRAY_SIZE(_chord), _chord, -.01, .5))
-
-static const double Dm_[] = {A2_, D3_, A3_, D3_, F4_};
-static const double F__[] = {C3_, F3_, A3_, C4_};
-static const double G__[] = {G2_, B2_, D3_, G3_, B3_, G4_};
-static const double Am_[] = {A2_, E3_, A3_, C4_, E4_};
+#define slow(chord) strum(.1, .3, ARRAY_ARGS(chord))
+#define down(chord) strum(.01, .5, ARRAY_ARGS(chord))
+#define up(chord) strum(-.01, .5, ARRAY_ARGS(chord))
 
 static Random timing_random = {0};
 
@@ -42,55 +29,60 @@ static func t(double index)
 
 int main(void)
 {
+    func dm[] = {A2, D3, A3, D3, F4};
+    func f[] = {C3, F3, A3, C4};
+    func g[] = {G2, B2, D3, G3, B3, G4};
+    func am[] = {A2, E3, A3, C4, E4};
+
     timing_random = random_create(0);
-    func gg0 = seq_abs(
-        t(0), slow(Am_),
-        t(8), slow(Am_));
+    func intro = seq_abs(
+        t(0), slow(am),
+        t(8), slow(am));
 
-    func gg1 = seq_abs(
-        t(0), pluck(D5),
-        t(1), pluck(E5),
-        t(2), pluck(D5),
-        t(3), smooth(t(1.5), t(1), pluck(A4)));
+    func riff = seq_abs(
+        t(0), guitar_pick(D5),
+        t(1), guitar_pick(E5),
+        t(2), guitar_pick(D5),
+        t(3), smooth(t(1.5), t(1), guitar_pick(A4)));
 
-    func guitar1 = seq_abs(
-        t(0), gg1,
-        t(16), gg1,
-        t(32), gg1,
-        t(48), gg1);
+    func lead = seq_abs(
+        t(0), riff,
+        t(16), riff,
+        t(32), riff,
+        t(48), riff);
 
-    func gg2 = seq_abs(
-        t(0), down(F__),
-        t(3), up(F__),
-        t(4), down(F__),
-        t(5), up(F__),
-        t(7), up(F__),
-        t(9), up(Dm_),
-        t(11), up(Dm_),
-        t(12), down(G__),
-        t(14), down(G__));
+    func verse = seq_abs(
+        t(0), down(f),
+        t(3), up(f),
+        t(4), down(f),
+        t(5), up(f),
+        t(7), up(f),
+        t(9), up(dm),
+        t(11), up(dm),
+        t(12), down(g),
+        t(14), down(g));
 
-    func gg3 = seq_abs(
-        t(0), down(Am_),
-        t(3), up(Am_),
-        t(4), down(Am_),
-        t(5), up(Am_),
-        t(7), up(Am_),
-        t(9), up(Am_),
-        t(11), up(Am_),
-        t(12), down(G__),
-        t(13), down(G__),
-        t(14), down(G__),
-        t(15), down(G__));
+    func answer = seq_abs(
+        t(0), down(am),
+        t(3), up(am),
+        t(4), down(am),
+        t(5), up(am),
+        t(7), up(am),
+        t(9), up(am),
+        t(11), up(am),
+        t(12), down(g),
+        t(13), down(g),
+        t(14), down(g),
+        t(15), down(g));
 
-    func guitar2 = seq_abs(
-        t(4), gg2,
-        t(20), gg3,
-        t(36), gg2,
-        t(52), gg3);
+    func rhythm = seq_abs(
+        t(4), verse,
+        t(20), answer,
+        t(36), verse,
+        t(52), answer);
 
     func guitar = seq_abs(
-        t(0), gg0,
-        t(18), add(guitar1, guitar2));
+        t(0), intro,
+        t(18), add(lead, rhythm));
     return play_time(24, guitar);
 }

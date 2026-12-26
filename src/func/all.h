@@ -20,6 +20,7 @@
 #include "./bank/room/room.h"
 #include "./bank/room/studio.h"
 #include "./bank/strings/electric_string.h"
+#include "./bank/strings/guitar.h"
 #include "./bank/strings/pluck.h"
 #include "./bank/strings/waveguide.h"
 #include "./comp/accents.h"

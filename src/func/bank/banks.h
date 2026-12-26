@@ -6,6 +6,7 @@
 #include "./piano/piano.h"
 #include "./room/room.h"
 #include "./strings/electric_string.h"
+#include "./strings/guitar.h"
 #include "./strings/pluck.h"
 #include "./strings/waveguide.h"
 
