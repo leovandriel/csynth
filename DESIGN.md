@@ -25,9 +25,10 @@
 
 - **Build from fundamental operations.** Look for the smallest parts that
   have meaning on their own. Keep the sample-by-sample math in carefully
-  chosen primitives. Compose functions freely into shorthands, instruments
-  and whole pieces. The way the functions fit together should show how
-  the sound is made.
+  chosen primitives. A function should depend on the values its inputs
+  produce without inspecting how they are implemented. Compose functions
+  freely into shorthands, instruments and whole pieces. The way the
+  functions fit together should show how the sound is made.
 
 - **Write shorthands like compositions.** A musician who knows a little C
   should be able to read the definition of a shorthand or instrument,
@@ -41,6 +42,12 @@
 - **Write code people can learn from.** A reader should be able to follow a sound
   from the composition down to the math that produces each sample.
   Prefer straightforward code, even when that means a little repetition.
+
+- **Keep performance easy to reason about.** Choose simple, efficient
+  algorithms. A reader should be able to tell which operations run for
+  each sample. Measure performance on real pieces before adding complexity.
+  When a faster approach changes the sound or behavior, let the composer
+  choose.
 
 - **Shorten the path from edit to sound.** Make it easy to run a sketch,
   change one detail and hear the difference. Keep examples short and
