@@ -160,21 +160,8 @@ typedef struct
 {
     size_t index;
     double time, phase, pluck;
+    Partial string[ELECTRIC_STRING_PARTIALS];
 } Lead;
-
-// A pluck and a pickup at different points on the string each color the sound.
-// The upper partials drift sharp and die out first.
-static double string_sample(double p, double t, double pitch, double position)
-{
-    double string = 0;
-    for (int n = 1; n <= 12; n++)
-    {
-        double weight = sin(n * PI * position) * sin(n * PI * .147) / pow(n, 1.10);
-        double phase = n * p + .00012 * n * n * n * pitch * t;
-        string += weight * exp(-t * (.51 + .054 * n * n)) * cos(phase);
-    }
-    return string;
-}
 
 static double lead_eval(__U size_t count, Gen **args, Eval *eval, void *context)
 {
@@ -223,12 +210,16 @@ static double lead_eval(__U size_t count, Gen **args, Eval *eval, void *context)
     }
     lead->phase += 2 * PI * pitch * eval->params[EvalParamPitchTick];
 
-    if (t < eval->params[EvalParamTempoTick] && !note.glide)
+    if (t < eval->params[EvalParamTempoTick])
     {
-        lead->pluck = lead->phase;
+        if (!note.glide)
+        {
+            lead->pluck = lead->phase;
+        }
+        double position = .192 + .036 * cos(note.at);
+        electric_string_shape(ARRAY_ARGS(lead->string), ARGS_TYPE(double, position, .147));
     }
-    double position = .192 + .036 * cos(note.at);
-    double string = string_sample(lead->phase - lead->pluck, note.harmonics ? .55 * t : t, pitch, position);
+    double string = partials_sample(ARRAY_ARGS(lead->string), lead->phase - lead->pluck, note.harmonics ? .55 * t : t);
     double pick = note.glide ? 0 : .8 * gen_eval(args[0], eval) * exp(-t / .012);
     double attack = note.glide ? .72 : math_smoothstep(t / .002);
     // Tapping gives a fresh attack without the scrape of the pick.

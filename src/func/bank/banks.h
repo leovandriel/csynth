@@ -5,6 +5,7 @@
 #include "./percussion/percussion.h"
 #include "./piano/piano.h"
 #include "./room/room.h"
+#include "./strings/electric_string.h"
 #include "./strings/pluck.h"
 
 #endif // CSYNTH_BANKS_H
