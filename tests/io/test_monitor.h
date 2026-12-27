@@ -32,6 +32,10 @@ void test_monitor(void)
     }
     assert_long_equal(remaining, MONITOR_CAPACITY - 2);
     monitor_write(mono, 2, 1);
+    assert_long_equal(monitor_read(frames, 2), 2);
+    assert(frames[0].discontinuity);
+    assert(!frames[1].discontinuity);
+    monitor_write(mono, 2, 1);
     monitor_stop();
     assert(monitor_start());
     assert_long_equal(monitor_read(frames, 2), 0);

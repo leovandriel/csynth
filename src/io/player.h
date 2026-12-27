@@ -8,6 +8,7 @@
 #include "../util/logger.h"
 #include "./monitor.h"
 #include "./sampler.h"
+#include "./trace_buffer.h"
 
 typedef struct
 {
@@ -19,8 +20,11 @@ static int player_callback(__U const void *input, void *output_, size_t count, _
 {
     control_queue_drain();
     Sampler *sampler = data;
+    MonitorBlock block = monitor_begin(count);
+    trace_buffer_begin(block, &sampler->eval);
     sampler_sample(sampler, count, output_);
-    monitor_write(output_, count, sampler->count);
+    trace_buffer_end();
+    monitor_commit(block, output_, sampler->count, sampler->eval.wall_tick);
     return paContinue;
 }
 
@@ -81,7 +85,7 @@ static csError player_open_callback(Player *player, size_t sample_rate, double g
         .suggestedLatency = device_info->defaultLowOutputLatency,
         .hostApiSpecificStreamInfo = NULL,
     };
-    player->sampler = sampler_create(sample_rate, count, channels);
+    player->sampler = trace_buffer_sampler(sample_rate, count, channels);
     if (player->sampler == NULL)
     {
         Pa_Terminate();
