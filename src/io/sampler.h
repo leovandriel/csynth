@@ -5,6 +5,7 @@
 #include "../core/gen.h"
 #include "../util/error.h"
 #include "../util/math.h"
+#include "../util/progress.h"
 
 #define SAMPLE_RATE 44100 // 44.1 kHz
 #define DISPLAY_RATE 10   // 10 FPS
@@ -110,14 +111,21 @@ void sampler_eval_next(Eval *eval)
 /** Advance the entire graph before playback so delays, noise and controls stay in sync. */
 void sampler_skip(Sampler *sampler, size_t frames)
 {
+    if (!frames)
+    {
+        return;
+    }
+    Progress progress = progress_begin("Skipping", frames);
     for (size_t i = 0; i < frames; i++)
     {
+        progress_update(&progress, i);
         sampler_eval_next(&sampler->eval);
         for (size_t c = 0; c < sampler->count; c++)
         {
             gen_eval(sampler->channels[c], &sampler->eval);
         }
     }
+    progress_finish(&progress);
 }
 
 /** Write frame_count interleaved frames to a buffer of frame_count * sampler->count samples. */

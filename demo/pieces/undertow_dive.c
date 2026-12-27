@@ -9,6 +9,5 @@ int main(int argc, char **argv)
     if (error || options.help)
         return error;
 
-    fprintf(stderr, "Rendering Undertow Dive...\n");
     return cli_pcm(&options, render_dive());
 }

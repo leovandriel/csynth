@@ -235,8 +235,10 @@ static void arrange(void)
     score_edges();
     double phase = 0, foot = 0, body = 0;
     const double unit = BAR_FRAMES / 16.;
+    Progress progress = progress_begin("Arranging Rift", LENGTH);
     for (int i = 0; i < LENGTH; i++)
     {
+        progress_update(&progress, i);
         double x = i / unit;
         double y = clock_curve(x);
         double z = x - 1048;
@@ -337,6 +339,7 @@ static void arrange(void)
             rift[2 * i + c] = sampler_quantize(mix);
         }
     }
+    progress_finish(&progress);
 }
 
 int main(int argc, char **argv)
@@ -346,7 +349,6 @@ int main(int argc, char **argv)
     if (error || options.help)
         return error;
 
-    fprintf(stderr, "Rendering Undertow Rift...\n");
     if (!render_dive().samples)
         return 1;
     arrange();

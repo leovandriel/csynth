@@ -5,6 +5,7 @@
 #include "../../src/io/reader.h"
 #include "../../src/io/sampler.h"
 #include "../../src/util/cleanup.h"
+#include "../../src/util/progress.h"
 
 // Undertow. 168 bpm. T is a sixteenth. The instruments share a clock, not a phrase length.
 #define T (15.0 / 168)
@@ -863,8 +864,11 @@ static PcmBuffer render_dive(void)
         cleanup_all();
         return (PcmBuffer){0};
     }
-    for (int i = 0; i < CUE + SAMPLE_RATE * 3 / 2; i++)
+    const int frames = CUE + SAMPLE_RATE * 3 / 2;
+    Progress progress = progress_begin("Rendering Undertow", frames);
+    for (int i = 0; i < frames; i++)
     {
+        progress_update(&progress, i);
         sampler_eval_next(&s->eval);
         for (int c = 0; c < 2; c++)
         {
@@ -877,6 +881,7 @@ static PcmBuffer render_dive(void)
     cleanup_all();
     dive();
     recoil();
+    progress_finish(&progress);
     return (PcmBuffer){master, CUE + EXTRA, 2, SAMPLE_RATE};
 }
 
