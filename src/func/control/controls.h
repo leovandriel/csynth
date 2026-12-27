@@ -5,7 +5,7 @@
 
 #include "../../core/func.h"
 #include "../../util/error.h"
-#include "../filter/filters.h"
+#include "../filter/slope.h"
 #include "../gen/gens.h"
 #include "../op/ops.h"
 #include "./actuate.h"

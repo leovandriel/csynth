@@ -1,7 +1,7 @@
 #ifndef CSYNTH_SNARE_H
 #define CSYNTH_SNARE_H
 
-#include "../../../filter/envelopes.h"
+#include "../../../envelope/envelopes.h"
 #include "./wires.h"
 
 /** @brief A simple burst of white noise. */

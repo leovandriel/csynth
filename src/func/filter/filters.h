@@ -3,11 +3,11 @@
 
 #include "../../core/func.h"
 #include "../../core/gen.h"
+#include "../envelope/envelopes.h"
 #include "../gen/gens.h"
 #include "../op/ops.h"
 #include "../time/times.h"
 #include "./biquad.h"
-#include "./envelopes.h"
 #include "./finish.h"
 #include "./gamma.h"
 #include "./hpf.h"

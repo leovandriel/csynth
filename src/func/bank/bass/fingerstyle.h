@@ -2,7 +2,7 @@
 #define CSYNTH_FINGERSTYLE_H
 
 #include "../../effect/distortion.h"
-#include "../../filter/envelopes.h"
+#include "../../envelope/envelopes.h"
 #include "../../filter/filters.h"
 #include "../../gen/gens.h"
 #include "../strings/pluck.h"

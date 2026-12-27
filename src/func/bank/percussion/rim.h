@@ -1,7 +1,7 @@
 #ifndef CSYNTH_RIM_H
 #define CSYNTH_RIM_H
 
-#include "../../filter/envelopes.h"
+#include "../../envelope/envelopes.h"
 #include "../../filter/filters.h"
 
 /** @brief A rim hit with two short resonances and a noisy tail. Touch ranges from 0 to 1. */

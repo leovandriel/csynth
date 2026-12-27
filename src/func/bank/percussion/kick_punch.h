@@ -2,7 +2,7 @@
 #define CSYNTH_KICK_PUNCH_H
 
 #include "../../effect/distortion.h"
-#include "../../filter/envelopes.h"
+#include "../../envelope/envelopes.h"
 #include "../../filter/filters.h"
 
 /** A short drum with a pitched beater and a low, quickly damped head. */

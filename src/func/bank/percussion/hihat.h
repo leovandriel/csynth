@@ -1,7 +1,7 @@
 #ifndef CSYNTH_HIHAT_H
 #define CSYNTH_HIHAT_H
 
-#include "../../filter/envelopes.h"
+#include "../../envelope/envelopes.h"
 #include "../../filter/filters.h"
 
 /** A stick strike followed by two clusters of ringing metal. A loose

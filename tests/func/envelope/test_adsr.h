@@ -1,4 +1,4 @@
-#include "../../../src/func/filter/adsr.h"
+#include "../../../src/func/envelope/adsr.h"
 #include "../../../src/func/gen/const.h"
 #include "../../../src/func/op/sum.h"
 #include "../../util/test.h"

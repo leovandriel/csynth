@@ -1,7 +1,7 @@
 #ifndef CSYNTH_PERCUSSION_H
 #define CSYNTH_PERCUSSION_H
 
-#include "../../filter/envelopes.h"
+#include "../../envelope/envelopes.h"
 #include "../../filter/filters.h"
 #include "../../gen/gens.h"
 #include "./hihat.h"

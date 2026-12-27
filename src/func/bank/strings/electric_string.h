@@ -1,7 +1,7 @@
 #ifndef CSYNTH_ELECTRIC_STRING_H
 #define CSYNTH_ELECTRIC_STRING_H
 
-#include "../../filter/envelopes.h"
+#include "../../envelope/envelopes.h"
 #include "../../gen/partials.h"
 
 #define ELECTRIC_STRING_PARTIALS 12

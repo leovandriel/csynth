@@ -1,7 +1,7 @@
 #ifndef CSYNTH_RIDE_H
 #define CSYNTH_RIDE_H
 
-#include "../../filter/envelopes.h"
+#include "../../envelope/envelopes.h"
 #include "../../filter/filters.h"
 
 /** @brief A ride cymbal with a bright ping over a longer wash of noise. Touch ranges from 0 to 1. */

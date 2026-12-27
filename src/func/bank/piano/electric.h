@@ -2,7 +2,7 @@
 #define CSYNTH_ELECTRIC_H
 
 #include "../../effect/distortion.h"
-#include "../../filter/envelopes.h"
+#include "../../envelope/envelopes.h"
 #include "../../filter/filters.h"
 #include "../../gen/gens.h"
 

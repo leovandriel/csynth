@@ -6,6 +6,7 @@
 #include "./comp/comps.h"
 #include "./control/controls.h"
 #include "./effect/effects.h"
+#include "./envelope/envelopes.h"
 #include "./filter/filters.h"
 #include "./gen/gens.h"
 #include "./op/ops.h"
