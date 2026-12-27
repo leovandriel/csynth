@@ -23,6 +23,19 @@ static void test_rim_rate(int rate)
     }
     assert(attack > 100);
     sampler_free(sampler);
+
+    // Tuning moves the resonances while the edge keeps the same noise.
+    sampler = sampler_create(rate, ARGS_FUNC(rim_wood(_(436)), rim_wood_(436), rim_wood_(518)));
+    bool distinct = false;
+    for (int i = 0; i < rate / 10; i++)
+    {
+        sample_t frame[3];
+        sampler_sample(sampler, 1, frame);
+        assert_long_equal(frame[0], frame[1]);
+        distinct |= frame[0] != frame[2];
+    }
+    assert(distinct);
+    sampler_free(sampler);
     func_free();
 }
 

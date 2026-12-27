@@ -10,6 +10,18 @@ Func *snare(void)
     return decay_(0.05, mul_(0.25, white()));
 }
 
+/** A palm strike with the snare wires off. */
+Func *snare_palm_touch(Func *touch)
+{
+    Func *head = damped_sine(decay_from_env_(.008, 242, 158), _(.055));
+    Func *edge = damped_sine_(277, .024);
+    Func *brush = damped_noise_band_(1290, .88, .019);
+    return mul(touch, add(mul_(.53, head), mul_(.17, edge), mul_(.67, brush)));
+}
+
+Func *snare_palm_touch_(double touch) { return snare_palm_touch(_(touch)); }
+Func *snare_palm(void) { return snare_palm_touch_(.7); }
+
 // The head drops in pitch after the strike. A higher tone dies out sooner.
 // A firmer touch (0 to 1) brings the wires forward in the mix.
 

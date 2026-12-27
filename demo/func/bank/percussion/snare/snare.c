@@ -9,5 +9,6 @@ int main(void)
     func tight = loop_(.25, snare_tight_touch(touch));
     func crisp = loop_(.25, snare_crisp_touch(touch));
     func deep = loop_(.25, snare_deep_touch(touch));
-    return play(loop_(1, cycle(tight, crisp, deep)));
+    func palm = loop_(.25, snare_palm_touch(touch));
+    return play(loop_(1, cycle(tight, crisp, deep, palm)));
 }

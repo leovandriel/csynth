@@ -25,14 +25,7 @@ typedef enum
 // The reply enters three beats later, on the other side of the bar line.
 static func figure(double start, func a, func b, func c)
 {
-    return add(delay_(start * T, a), delay_((start + 3) * T, b), delay_((start + 8) * T, c));
-}
-
-static func wood_rim(double f)
-{
-    func wood = add(decay_(.026, sine_(f)), mul_(.46, decay_(.012, sine_(1.64 * f))));
-    func edge = decay_(.011, bandpass_(2350, 1.2, white()));
-    return add(mul_(.42, wood), edge);
+    return mix_abs(_(start * T), a, _((start + 3) * T), b, _((start + 8) * T), c);
 }
 
 // In the second half the backbeat moves. Keep the kick and its gain
@@ -130,7 +123,7 @@ static func dip(func touch)
 // while the rim keeps marking each one across the bar lines.
 static func threes(bool right)
 {
-    func stick = add(wood_rim(436), mul_(.24, hihat_closed_touch_(.85)));
+    func stick = add(rim_wood_(436), mul_(.24, hihat_closed_touch_(.85)));
     func ticks = accents_("9586"
                           "9586"
                           "9586"
@@ -162,7 +155,7 @@ static func undertow(bool right)
     func near = add(distortion_(.59, fast), flicker);
     func depth = glide_(26 * T, 83 * T, _(390), _(13900));
     func approach = mul(glide_(28 * T, 78 * T, _(.13), _(1)), lowpass(depth, _(.7), near));
-    func beat = mul(smooth_env_(36 * T, 3 * T), loop_(3 * T, wood_rim(391)));
+    func beat = mul(smooth_env_(36 * T, 3 * T), loop_(3 * T, rim_wood_(391)));
     func taps = delay_(87 * T, accents_("3 57  4  5", T / 2, snare_tight_touch));
     func brush = delay_(115 * T, accents_("4  53  4  6 35 7", T / 2, snare_tight_touch));
     return smooth_(126 * T, 124 * T, add(approach, distortion_(.53, old), mul_(.28, beat), taps, brush));
@@ -173,7 +166,7 @@ static func undertow(bool right)
 static func cell(double at, double unit, double speed, bool right)
 {
     func tap = pitch_(speed, snare_tight_touch_(.73));
-    func tick = mul_(right ? .46 : .68, wood_rim(518));
+    func tick = mul_(right ? .46 : .68, rim_wood_(518));
     func tail = pitch_(speed * .89, snare_crisp_touch_(.57));
     return delay_(at * T, add(tap, delay_(3 * unit * T, tick), delay_(8 * unit * T, tail)));
 }
@@ -234,7 +227,7 @@ static func fast_kit(bool right, bool last, Part part)
     {
         // First just the rim between beats. The next rim has a snare on
         // either side of it, then that whole gesture contracts in time.
-        func rim = delay_(7.5 * T, mul_(right ? .44 : .68, wood_rim(518)));
+        func rim = delay_(7.5 * T, mul_(right ? .44 : .68, rim_wood_(518)));
         func replies = seq_fix_(PAIR, add(rim, r), add(l, t), add(doublet, flurry), l);
         // Hand the pulse to the sticks in threes and back to the snare
         // before the roll. Leave the backbeat audible through both.
@@ -267,8 +260,8 @@ static func pivot(bool right)
     func ticks = accents_("5 7 4 635 7 4 63"
                           "5 734 6         ",
                           T, hihat_closed_touch);
-    func hand = add(wood_rim(518), delay_(3 * T, wood_rim(436)), delay_(6 * T, wood_rim(391)));
-    func count = add(loop_(3 * T, wood_rim(391)), accents_("63758396", 3 * T, hihat_closed_touch));
+    func hand = mix_fix_(3 * T, rim_wood_(518), rim_wood_(436), rim_wood_(391));
+    func count = add(loop_(3 * T, rim_wood_(391)), accents_("63758396", 3 * T, hihat_closed_touch));
     func sticks = seq_abs(_(0), hand, _(8 * T), mul(affine_(.53, .47, smooth_env_(0, 12 * T)), count));
     func brush = delay_(23 * T, accents_("3 245 ", T / 2, snare_tight_touch));
     func open = delay_(29 * T, hihat_open_touch_(.62));
@@ -305,8 +298,8 @@ static func breakbeat(bool right, Part part)
                    delay_(3 * T, mul_(right ? .32 : .46, echo)));
     func base = add(mul_(.86, kicks(kick_punch_touch, part)), dry);
 
-    func stick = figure(6, wood_rim(518), mul_(.74, wood_rim(436)), wood_rim(391));
-    func answer = figure(18, wood_rim(391), mul_(.72, wood_rim(436)), wood_rim(518));
+    func stick = figure(6, rim_wood_(518), mul_(.74, rim_wood_(436)), rim_wood_(391));
+    func answer = figure(18, rim_wood_(391), mul_(.72, rim_wood_(436)), rim_wood_(518));
     func call = mul_(right ? .40 : .61, stick);
     func reply = mul_(right ? .55 : .34, answer);
     func light = accents_("       3       2"
@@ -393,15 +386,6 @@ static const HalfBar turns[] = {
     {"  6     ", "5 835   ", " 3      ", 0},
 };
 
-// Unfasten the wires in the exposed triplet passage.
-static func palm(double force)
-{
-    func head = damped_sine(decay_from_env_(.008, 242, 158), _(.055));
-    func edge = damped_sine_(277, .024);
-    func brush = damped_noise_band_(1290, .88, .019);
-    return mul_(force, add(mul_(.53, head), mul_(.17, edge), mul_(.67, brush)));
-}
-
 static func backbeat(int i, Part part)
 {
     func snare = add(snare_crisp_touch_(i % 2 ? 1 : .92), delay_(.003, mul_(.45, snare_deep_touch_(.76))));
@@ -417,27 +401,27 @@ static func backbeat(int i, Part part)
     case 12:
         return mul_(.88, hit);
     case 13:
-        return add(mul_(.52, hit), delay_(3 * t, palm(.65)));
+        return add(mul_(.52, hit), delay_(3 * t, snare_palm_touch_(.65)));
     case 14:
-        return add(delay_(3 * t, palm(.83)), delay_(5 * t, palm(.33)));
+        return add(delay_(3 * t, snare_palm_touch_(.83)), delay_(5 * t, snare_palm_touch_(.33)));
     case 15:
         return mul_(.65, lowpass_(3100, .71, hit));
     case 16:
-        return add(delay_(3 * t, palm(.91)), delay_(4.5 * t, palm(.39)), delay_(5 * t, palm(.25)));
+        return add(delay_(3 * t, snare_palm_touch_(.91)), delay_(4.5 * t, snare_palm_touch_(.39)), delay_(5 * t, snare_palm_touch_(.25)));
     case 17:
         return ZERO;
     case 18:
-        return add(delay_(2 * t, palm(.62)), delay_(3 * t, mul_(.68, wood_rim(370))));
+        return add(delay_(2 * t, snare_palm_touch_(.62)), delay_(3 * t, mul_(.68, rim_wood_(370))));
     case 19:
         return delay_(3 * t, lowpass_(2450, .72, snare_deep_touch_(.86)));
     case 20:
-        return add(delay_(1.5 * t, palm(.32)), delay_(2 * t, palm(.55)));
+        return add(delay_(1.5 * t, snare_palm_touch_(.32)), delay_(2 * t, snare_palm_touch_(.55)));
     case 21:
-        return add(delay_(3 * t, palm(.9)), delay_(5 * t, mul_(.48, wood_rim(370))));
+        return add(delay_(3 * t, snare_palm_touch_(.9)), delay_(5 * t, mul_(.48, rim_wood_(370))));
     case 22:
-        return add(mul_(.31, hit), delay_(3 * t, palm(.71)), delay_(5 * t, palm(.31)));
+        return add(mul_(.31, hit), delay_(3 * t, snare_palm_touch_(.71)), delay_(5 * t, snare_palm_touch_(.31)));
     case 23:
-        return add(mul_(.57, hit), delay_(3 * t, palm(.58)));
+        return add(mul_(.57, hit), delay_(3 * t, snare_palm_touch_(.58)));
     case 24:
         return mul_(.72, hit);
     default:
@@ -461,7 +445,7 @@ static func half_bar(int i, bool right, Part part)
     {
         double gap = 4 * T / bar->fill;
         func drum = pitch_(.88, snare_tight_touch_(.76));
-        func wood = mul_(right ? .49 : .74, wood_rim(436));
+        func wood = mul_(right ? .49 : .74, rim_wood_(436));
         func notes = add(delay_(gap, wood), delay_((bar->fill - 1) * gap, drum));
         if (bar->fill == 6)
             notes = add(notes, delay_(2 * gap, accents_("635", gap, snare_tight_touch)));
@@ -473,7 +457,7 @@ static func half_bar(int i, bool right, Part part)
     if (i == 12 || i == 14 || i == 24 || i == 26)
         detail = add(detail, delay_(2 * step, mul_(right ? .29 : .54, hihat_open_touch_(.69))));
     if (i == 24 || i == 26)
-        detail = add(detail, delay_(5 * step, mul_(right ? .45 : .59, wood_rim(436))));
+        detail = add(detail, delay_(5 * step, mul_(right ? .45 : .59, rim_wood_(436))));
     return smooth_(8 * T, 7.93 * T, mul_(i >= 12 && i < 28 ? 1.15 : 1.07, add(low, back, hats, taps, detail)));
 }
 
@@ -485,7 +469,7 @@ static func turnarounds(bool right, Part part)
     bars[33] = part == DUCK ? dip(_(.77)) : mul_(.77, kick_punch());
     if (part == DUCK)
         return seq_fix_create(34, bars);
-    func stick = figure(6, wood_rim(518), mul_(.74, wood_rim(436)), wood_rim(391));
+    func stick = figure(6, rim_wood_(518), mul_(.74, rim_wood_(436)), rim_wood_(391));
     return add(seq_fix_create(34, bars), delay_(14 * 16 * T, mul_(right ? .40 : .61, stick)));
 }
 

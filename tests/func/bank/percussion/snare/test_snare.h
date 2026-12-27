@@ -35,7 +35,9 @@ static void test_snare_rate(int rate)
     double tight = test_snare_tail(rate, snare_tight(), snare_tight_touch, snare_tight_touch_);
     double crisp = test_snare_tail(rate, snare_crisp(), snare_crisp_touch, snare_crisp_touch_);
     double deep = test_snare_tail(rate, snare_deep(), snare_deep_touch, snare_deep_touch_);
+    double palm = test_snare_tail(rate, snare_palm(), snare_palm_touch, snare_palm_touch_);
     assert(tight < crisp && crisp < deep);
+    assert(palm > 0 && palm < deep);
     func_free();
 }
 
