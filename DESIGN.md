@@ -3,6 +3,11 @@
 - **A composition is a C program.** It can be as simple as an expression
   or use the full language to decide what happens next.
 
+- **Compose at every scale.** An instrument is a small composition.
+  A composition can itself be an instrument. Use the same vocabulary
+  to build sounds, playing techniques, phrases and whole pieces. Let
+  ordinary C functions give musical ideas names and structure.
+
 - **Leave musical form to the composer.** The core should work equally
   well for a single sound, a scored performance or a process that evolves
   indefinitely. Pitch, meter and repetition are choices a program can make.
@@ -23,12 +28,18 @@
   where it is used. The same signal can be heard directly, shape another
   sound or control how a composition unfolds.
 
-- **Build from fundamental operations.** Look for the smallest parts that
-  have meaning on their own. Keep the sample-by-sample math in carefully
-  chosen primitives. A function should depend on the values its inputs
-  produce without inspecting how they are implemented. Compose functions
-  freely into shorthands, instruments and whole pieces. The way the
-  functions fit together should show how the sound is made.
+- **Make time and state easy to understand.** A composer should be able
+  to tell when a function advances, when it starts over and what it
+  remembers. Let the composer control how time passes in different
+  parts of a composition.
+
+- **Build from fundamental operations.** Try expressing a new idea with
+  existing functions first. If that proves difficult, look for the
+  smallest operation that has meaning on its own and makes other ideas
+  easier to express. Keep the sample-by-sample math in carefully chosen
+  primitives. A function should depend on the values its inputs produce
+  without inspecting how they are implemented. The way the functions
+  fit together should show how the sound is made.
 
 - **Write shorthands like compositions.** A musician who knows a little C
   should be able to read the definition of a shorthand or instrument,
@@ -38,6 +49,10 @@
 - **Welcome different interpretations.** Make room for many versions of
   the same instrument, from a few simple operations to a detailed model.
   Each is a function someone can play, adapt or build on.
+
+- **Let the music guide the design.** Develop new ideas in sketches and
+  pieces. Look for useful operations and techniques as they emerge
+  from making music.
 
 - **Write code people can learn from.** A reader should be able to follow a sound
   from the composition down to the math that produces each sample.
