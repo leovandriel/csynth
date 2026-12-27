@@ -618,6 +618,7 @@ Available utilities for development:
   (use `SANITIZE=undefined` for UBSan alone)
 - `./utils/format.c` to format all code
 - `./utils/lint.c` to lint the code
+- `./utils/build.c` to compile and link available demos and utilities
 - `./utils/leak.c` to run function examples with allocation and file tracing
   (this can overwrite recordings in `output`)
 - `./utils/inspect/audio.c` to inspect audio devices

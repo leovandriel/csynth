@@ -10,8 +10,8 @@
 
 #include "../src/io/file.h"
 #include "../src/util/watch.h"
-#include "./reload/flags.h"
 #include "./shared/compile.h"
+#include "./shared/flags.h"
 
 static volatile sig_atomic_t stopping;
 
@@ -59,7 +59,7 @@ static pid_t build_program(char *source, char *program, char **extra)
     fclose_(file);
 
     char *flags[128];
-    if (reload_flags(line, extra, flags, sizeof(flags) / sizeof(*flags)))
+    if (compile_flags(line, extra, flags, sizeof(flags) / sizeof(*flags)))
     {
         fprintf(stderr, "Too many compiler flags for %s\n", source);
         return -1;

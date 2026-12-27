@@ -1,9 +1,9 @@
-#ifndef CSYNTH_RELOAD_FLAGS_H
-#define CSYNTH_RELOAD_FLAGS_H
+#ifndef CSYNTH_SHARED_FLAGS_H
+#define CSYNTH_SHARED_FLAGS_H
 
 #include <string.h>
 
-static int reload_has_flag(char **flags, const char *arg)
+static int has_flag(char *const *flags, const char *arg)
 {
     for (; *flags; flags++)
     {
@@ -17,7 +17,7 @@ static int reload_has_flag(char **flags, const char *arg)
 
 // Borrow simple, single-word options from the CSynth launch line.
 // Never run shell code or reuse the example's output path.
-static int reload_flags(char *line, char **extra, char **flags, size_t capacity)
+static int compile_flags(char *line, char *const *extra, char **flags, size_t capacity)
 {
     size_t count = 0;
     char *end = strstr(line, "&&");
@@ -32,7 +32,7 @@ static int reload_flags(char *line, char **extra, char **flags, size_t capacity)
                 continue;
             }
             if (arg[0] != '-' || !arg[1] || !arg[2] ||
-                (!strchr("lLIDUO", arg[1]) && strncmp(arg, "-std=", 5)) || reload_has_flag(extra, arg))
+                (!strchr("lLIDUO", arg[1]) && strncmp(arg, "-std=", 5)) || has_flag(extra, arg))
             {
                 continue;
             }
@@ -55,4 +55,4 @@ static int reload_flags(char *line, char **extra, char **flags, size_t capacity)
     return 0;
 }
 
-#endif // CSYNTH_RELOAD_FLAGS_H
+#endif // CSYNTH_SHARED_FLAGS_H
