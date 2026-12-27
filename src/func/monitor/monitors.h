@@ -7,12 +7,10 @@
 #include "./dump.h"
 #include "./fps.h"
 #include "./gauge.h"
-#include "./gram.h"
 #include "./label.h"
 #include "./mem.h"
 #include "./print.h"
 #include "./record.h"
-#include "./scope.h"
 
 /** @brief Shorthand for `gauge_create`, including a display label. */
 Func *gauge(const char *label, Func *input)
@@ -51,18 +49,6 @@ Func *mem(Func *input)
     display_label("alloc");
     display_label("free");
     return mem_create(input);
-}
-
-/** @brief Plot oscilloscope. */
-Func *scope_pipe(Func *frequency, Func *input, RenderPipe *pipe)
-{
-    return scope_create(frequency != NULL ? mul(param(EvalParamPitchTick), frequency) : NULL, 1000, input, pipe);
-}
-
-/** @brief Plot spectrogram. */
-Func *gram(Func *input, RenderPipe *pipe)
-{
-    return gram_create(input, pipe);
 }
 
 #endif // CSYNTH_MONITORS_H

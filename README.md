@@ -484,8 +484,8 @@ The following tools can help you analyze or troubleshoot a sound.
   [fps](src/func/monitor/fps.h).
 - Memory: To track memory use, compile with `-DALLOC_TRACE` and use
   [mem](src/func/monitor/mem.h).
-- To draw directly into a render pipe, use [`scope_pipe`](demo/func/monitor/scope.c)
-  for a waveform or [`gram`](src/func/monitor/gram.h) for a spectrogram.
+- Use [`scope`](demo/func/monitor/scope.c) or [`spectrogram`](demo/func/monitor/gram.c)
+  in a visualization layout to inspect a signal.
 
 ## How it works
 
@@ -550,7 +550,7 @@ The optional dependencies are for audio playback, MIDI input and visualization.
 - [PortMidi](https://github.com/PortMidi/portmidi) for MIDI input
   ([midi_run.h](src/run/midi_run.h))
 - [SDL2](https://www.libsdl.org/) for visualization windows
-  ([viz.h](src/run/viz.h) and [screen_run.h](src/run/screen_run.h))
+  ([viz.h](src/run/viz.h))
 
 These dependencies are only included in the relevant device I/O headers and
 examples. The rest of the codebase remains dependency-free and can be used
