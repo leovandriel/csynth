@@ -14,6 +14,19 @@ void test_wav_header(void)
     assert_long_equal(sample_rate, 4);
 
     logger_set_level(LoggerLevelMute);
+    // A failed read must close the file it opened.
+    const char *path = "bin/test-header.wav";
+    assert_long_equal(wav_header_write_filename(&header, path), csErrorNone);
+    WavHeader copy = {0};
+    assert_long_equal(wav_header_read_filename(&copy, path), csErrorNone);
+    assert_long_equal(memcmp(&copy, &header, sizeof(header)), 0);
+    FILE *short_file = fopen_(path, "wb");
+    assert_not_null(short_file);
+    assert_long_equal(fclose_(short_file), 0);
+    assert_long_equal(wav_header_read_filename(&copy, path), csErrorWav);
+    assert_long_equal(remove(path), 0);
+    assert_long_equal(wav_header_read_filename(&copy, path), csErrorFileOpen);
+
     WavHeader invalid[] = {header, header, header, header, header, header, header, header, header, header, header};
     invalid[0].riff_type[0] = 'X';
     invalid[1].format_type = 3; // IEEE float

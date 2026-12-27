@@ -265,6 +265,15 @@ void test_viz(void)
     assert_long_equal(dup2(slave, STDIN_FILENO), STDIN_FILENO);
     close(slave);
 
+    // A failed video startup must leave the monitor available for a retry.
+    SDL_setenv("SDL_VIDEODRIVER", "missing", 1);
+    logger_set_level(LoggerLevelMute);
+    RunLoop missing = viz();
+    assert_long_equal(missing.init(missing.context), csErrorDisplay);
+    assert(!atomic_load(&monitor_global.active));
+    run_loop_free(1, &missing, 0);
+    logger_set_level(LOGGER_LEVEL_DEFAULT);
+
     // Exercise the actual SDL event loop without a display or sound card.
     SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
     SDL_setenv("SDL_RENDER_DRIVER", "software", 1);

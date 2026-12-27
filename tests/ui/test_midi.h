@@ -14,14 +14,26 @@ static int read_note(__U PortMidiStream *stream, PmEvent *events, int count)
     return 1;
 }
 
+static int terminations;
+#define Pm_Initialize() pmNoError
+#define Pm_CountDevices() 0
+#define Pm_Terminate() (++terminations, pmNoError)
 #define Pm_Read read_note
 #include "../../src/ui/midi.h"
 #undef Pm_Read
+#undef Pm_Initialize
+#undef Pm_CountDevices
+#undef Pm_Terminate
 
 void test_midi(void)
 {
     Midi piano = {0};
     MidiContext context = {.channels.channel[3] = &piano};
+    logger_set_level(LoggerLevelMute);
+    assert_long_equal(midi_init(&context), csErrorMidi);
+    assert_long_equal(terminations, 1);
+    assert_null(context.stream);
+
     assert_long_equal(midi_read(&context), csErrorNone);
     assert_double_equal(piano.pads[64].velocity, 90. / 127);
     assert_double_equal(piano.pads[64].gate, 1);
@@ -31,7 +43,6 @@ void test_midi(void)
     midi_state_receive(&first, MidiTypeNoteOn, 60, 64);
     midi_state_receive(&last, MidiTypeNoteOn, 63, 64);
     overflow = true;
-    logger_set_level(LoggerLevelMute);
     control_queue_start();
     assert_long_equal(midi_read(&context), csErrorNone);
     assert_double_equal(first.pads[60].gate, 1);
