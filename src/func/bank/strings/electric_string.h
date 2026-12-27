@@ -4,11 +4,26 @@
 #include "../../envelope/envelopes.h"
 #include "../../gen/partials.h"
 
-#define ELECTRIC_STRING_PARTIALS 12
+// Fixed 1 / pow(n, 1.10) rolloff. Moving the pickup only changes the nodes.
+static const double electric_string_rolloff[] = {
+    1,
+    0.466516495768404,
+    0.298652819946921,
+    0.217637640824031,
+    0.170267984504157,
+    0.139326467012989,
+    0.117595893427578,
+    0.101531549544529,
+    0.0891935068622478,
+    0.0794328234724281,
+    0.0715266765633429,
+    0.0649980951586919,
+};
+#define ELECTRIC_STRING_PARTIALS ARRAY_SIZE(electric_string_rolloff)
 
 static void electric_string_shape(size_t count, Partial *parts, size_t control_count, const double *values)
 {
-    if (control_count != 2)
+    if (control_count != 2 || count > ELECTRIC_STRING_PARTIALS)
     {
         return;
     }
@@ -17,11 +32,11 @@ static void electric_string_shape(size_t count, Partial *parts, size_t control_c
     {
         double n = (double)(i + 1);
         // A node at either the pluck or the pickup silences this partial.
-        double weight = sin(n * PI * pluck) * sin(n * PI * pickup);
+        double weight = math_sin_turns(.5 * n * pluck) * math_sin_turns(.5 * n * pickup);
         // Higher partials start quieter, fade faster and ring slightly sharp.
         parts[i] = (Partial){
             .ratio = n + .00012 * n * n * n / (2 * PI),
-            .gain = weight / pow(n, 1.10),
+            .gain = weight * electric_string_rolloff[i],
             .decay = .51 + .054 * n * n,
         };
     }

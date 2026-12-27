@@ -41,6 +41,6 @@ void test_electric_string(void)
     // A pluck at the midpoint leaves the even harmonics silent.
     Partial parts[ELECTRIC_STRING_PARTIALS];
     electric_string_shape(ARRAY_ARGS(parts), ARGS_TYPE(double, .5, .25));
-    assert_double_equal(parts[0].gain, sin(PI * .25));
+    assert(fabs(parts[0].gain - sin(PI * .25)) < 1e-12);
     assert_double_equal(parts[1].gain, 0);
 }
