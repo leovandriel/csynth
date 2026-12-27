@@ -13,7 +13,9 @@ int main(void)
 #include "../src/io/file.h"
 #include "./shared/compile.h"
 #include "./shared/devices.h"
+#include "./test/coverage.h"
 
+static int coverage;
 static int tests_run;
 static size_t skipped;
 
@@ -39,10 +41,20 @@ static int run_test(char *path)
         flags[i++] = "-fno-sanitize-recover=all";
         flags[i++] = "-fno-omit-frame-pointer";
     }
-    int status = compile_c("utils/test.c", "bin/test-case", flags);
+    char program[64] = "bin/test-case", profile[128];
+    if (coverage)
+    {
+        snprintf(program, sizeof(program), "bin/coverage-%d", tests_run);
+        snprintf(profile, sizeof(profile), "-fprofile-instr-generate=%s.profraw", program);
+        flags[i++] = profile;
+        flags[i++] = "-fcoverage-mapping";
+        // Keep the coverage maps of inline functions consistent across tests.
+        flags[i++] = "-femit-all-decls";
+    }
+    int status = process_wait(compile_start_with(coverage ? "clang" : "gcc", "utils/test.c", program, flags));
     if (!status)
     {
-        status = process_run("./bin/test-case");
+        status = process_run(program);
     }
     if (status)
     {
@@ -111,12 +123,18 @@ static int check_source(char *path)
 
 int main(int argc, char **argv)
 {
-    if (argc > 2)
+    coverage = argc > 1 && !strcmp(argv[1], "--coverage");
+    if (coverage)
     {
-        fprintf(stderr, "Usage: ./utils/test.c [pattern]\n");
+        unsetenv("LLVM_PROFILE_FILE");
+    }
+    if (argc > 2 + coverage)
+    {
+        fprintf(stderr, "Usage: ./utils/test.c [--coverage] [pattern]\n");
         return 1;
     }
-    int status = for_each_match("./tests", ".h", argc == 2 ? argv[1] : "", run_test);
+    const char *pattern = argc == 2 + coverage ? argv[1 + coverage] : "";
+    int status = for_each_match("./tests", ".h", pattern, run_test);
     if (status)
     {
         return status;
@@ -131,15 +149,16 @@ int main(int argc, char **argv)
     }
     if (!tests_run)
     {
-        fprintf(stderr, "No tests found for pattern: %s\n", argc == 2 ? argv[1] : "");
+        fprintf(stderr, "No tests found for pattern: %s\n", pattern);
         return 1;
     }
-    if (argc == 1 && (process_run("gcc", "-MM", "-MP", "-x", "c", "src/func/all.h", "-MF", "bin/test-headers.d") ||
-                      for_each_file("src", ".h", check_source)))
+    if (argc == 1 + coverage && (process_run("gcc", "-MM", "-MP", "-x", "c", "src/func/all.h", "-MF", "bin/test-headers.d") ||
+                                 for_each_file("src", ".h", check_source)))
     {
         return 1;
     }
     printf("\r\e[K%d tests passed\n", tests_run);
-    return 0;
+    fflush(stdout);
+    return coverage ? coverage_report(tests_run) : 0;
 }
 #endif

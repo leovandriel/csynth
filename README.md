@@ -617,6 +617,7 @@ libraries, build every demo and utility, and run clang-tidy. Neither
 command plays audio.
 
 - `./utils/test.c [pattern]` to run tests
+- `./utils/test.c --coverage` to report source coverage with Clang and LLVM
 - `SANITIZE=1 ./utils/test.c` to check memory and undefined behavior
   (use `SANITIZE=undefined` for UBSan alone)
 - `./utils/format.c` to format code, or add `--check` to check without edits
