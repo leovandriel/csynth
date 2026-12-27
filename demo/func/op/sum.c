@@ -6,6 +6,6 @@ int main(void)
 {
     // Accumulate the pitch tick to build a linear sweep from 220 to 440 Hz.
     func elapsed = sum(param(EvalParamPitchTick));
-    func frequency = add_(220, mul_(110, elapsed));
+    func frequency = affine_(220, 110, elapsed);
     return play(mul_(.3, loop_(2, sine(frequency))));
 }

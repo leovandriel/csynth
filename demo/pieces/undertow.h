@@ -269,7 +269,7 @@ static func pivot(bool right)
                           T, hihat_closed_touch);
     func hand = add(wood_rim(518), delay_(3 * T, wood_rim(436)), delay_(6 * T, wood_rim(391)));
     func count = add(loop_(3 * T, wood_rim(391)), accents_("63758396", 3 * T, hihat_closed_touch));
-    func sticks = seq_abs(_(0), hand, _(8 * T), mul(add_(.53, mul_(.47, smooth_env_(0, 12 * T))), count));
+    func sticks = seq_abs(_(0), hand, _(8 * T), mul(affine_(.53, .47, smooth_env_(0, 12 * T)), count));
     func brush = delay_(23 * T, accents_("3 245 ", T / 2, snare_tight_touch));
     func open = delay_(29 * T, hihat_open_touch_(.62));
     func kit = add(distortion_(.55, add(fast, deep)), mul_(right ? .60 : .38, ticks),
@@ -502,7 +502,7 @@ static func pressure(func duck)
     func shift = arc(55.61, 56.97, 72.4, 81.35);
     func hz = add_(46.25, add(mul_(-9.54, fall), mul_(-5.1, shift)));
     func subline = mul_(.50, distortion_(.49, sine(hz)));
-    func drift = add_(.99, mul_(.008, sine_(.137)));
+    func drift = affine_(.99, .008, sine_(.137));
     func fold = add(saw(mul(hz, drift)), saw(mul_(1.013, hz)), mul_(.31, triangle(mul_(3.013, hz))));
     func push = arc(9.5, 29.9, 33.16, 36.4);
     func rise = arc(36.7, 44.83, 45.08, 45.79);
@@ -511,7 +511,7 @@ static func pressure(func duck)
     func motion = kr_range_(.58, 1.15, sine_(.63));
     func low = lowpass(mul(sweep, motion), _(1.14), distortion_(1.9, fold));
     func dirt = highpass_(90, .72, low);
-    func rough = mul(add_(.21, mul_(.13, rise)), dirt);
+    func rough = mul(affine_(.21, .13, rise), dirt);
     func breathe = sub(ONE, mul_(.82, duck));
     // Let the opening vacuum and the last kick ring by themselves.
     func weight = add_(.96, add(mul_(-.72, arc(31.11, 33.77, 34.48, 36.4)),

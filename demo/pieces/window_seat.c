@@ -30,7 +30,7 @@ int main(int argc, char **argv)
         note(7.8, E4, .74), note(8.7, Cs4, .48), note(9, E4, .6),
         note(9.7, Fs4, .84), note(10.8, A4, .52), note(11.4, E5, .4));
 
-    func tremolo = add_(.9, mul_(.05, sine_(4.2)));
+    func tremolo = affine_(.9, .05, sine_(4.2));
     func keys = mul(tremolo, add(chords, melody));
     return cli_time(argc, argv, 16, mul_(.55, fade_out_(16, 2, keys)));
 }

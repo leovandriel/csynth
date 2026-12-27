@@ -10,7 +10,7 @@
 Func *kick_soft_create(Func *touch)
 {
     // The head drops in pitch while a higher resonance rings at a steady pitch.
-    Func *start = add_(106, mul_(36, touch));
+    Func *start = affine_(106, 36, touch);
     Func *pitch = decay_from_env(_(.018), start, _(66));
     Func *head = damped_sine(pitch, _(.075));
     Func *ring = damped_sine_(148, .044);

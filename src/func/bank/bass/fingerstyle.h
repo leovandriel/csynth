@@ -15,7 +15,7 @@
 Func *fingerstyle_create(Func *frequency, Func *touch, Func *position)
 {
     // The string starts a little sharp and settles into pitch.
-    Func *start = add_(1, mul_(.018, touch));
+    Func *start = affine_(1, .018, touch);
     Func *pitch = decay_from(_(.045), start, ONE, frequency);
     Func *tone = damped_sine(pitch, _(1.25));
 

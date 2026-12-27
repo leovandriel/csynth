@@ -41,6 +41,10 @@ Func *dvd(Func *lhs, Func *rhs) { return mul(lhs, inv(rhs)); }
 /** @brief Creates a division function that outputs lhs/rhs */
 Func *dvd_(Func *lhs, double rhs) { return dvd(lhs, const_(rhs)); }
 
+/** Scale and offset a signal at audio rate. Return offset + factor * input. */
+Func *affine(Func *offset, Func *factor, Func *input) { return add(offset, mul(factor, input)); }
+Func *affine_(double offset, double factor, Func *input) { return affine(_(offset), _(factor), input); }
+
 /** Scale a sum by its voice count. An empty sum already plays silence. */
 static Func *avg_sum(Func *sum)
 {
@@ -115,11 +119,11 @@ Func *exponent_op(Func *span, Func *left, Func *right, Func *input) { return mul
 Func *exponent_op_(double span, double left, double right, Func *input) { return exponent_op(const_(span), const_(left), const_(right), input); }
 
 /** @brief Converts unipolar [0,1] to bipolar [-1,1] range */
-Func *ar(Func *input) { return sub_(mul_(2, input), 1); }
+Func *ar(Func *input) { return affine_(-1, 2, input); }
 /** @brief Converts bipolar [-1,1] to unipolar [0,1] range */
-Func *kr(Func *input) { return mul_(0.5, add_(1, input)); }
+Func *kr(Func *input) { return affine_(.5, .5, input); }
 /** @brief Applies affine transformation after converting to unipolar range */
-Func *kr_affine(Func *offset, Func *factor, Func *input) { return add(offset, mul(factor, kr(input))); }
+Func *kr_affine(Func *offset, Func *factor, Func *input) { return affine(offset, factor, kr(input)); }
 /** @brief Applies affine transformation with constants after converting to unipolar range */
 Func *kr_affine_(double offset, double factor, Func *input) { return kr_affine(const_(offset), const_(factor), input); }
 /** @brief Scales input after converting to unipolar range */

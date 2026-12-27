@@ -8,7 +8,7 @@
 Func *wires_create(Func *rate, Func *frequency, Func *qfactor, Func *head)
 {
     Func *contacts = bandpass(frequency, qfactor, crack(rate));
-    Func *pressure = add_(1, mul_(.6, head));
+    Func *pressure = affine_(1, .6, head);
     return mul(pressure, contacts);
 }
 

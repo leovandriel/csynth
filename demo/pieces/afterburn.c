@@ -378,7 +378,7 @@ static func guitar(bool right)
     func amp = highpass_(148, .73, lead);
     func cab = lowpass_(4100, .72, peak_(3100, 1.3, 1.21, peak_(1450, .85, .84, amp)));
     // Pull the echoes back a little as the runs get faster.
-    func echo = add_(.29, mul_(-.14, rounded_env_(14, 17, 63, 66)));
+    func echo = affine_(.29, -.14, rounded_env_(14, 17, 63, 66));
     return reverb(_(right ? .458 : .37), echo, reverb_(right ? .028 : .019, .15, cab));
 }
 

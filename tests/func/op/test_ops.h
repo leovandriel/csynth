@@ -36,6 +36,19 @@ void test_ops(void)
         gen_free(range);
     }
 
+    // Both offset and scale can change at audio rate.
+    Gen *moving = gen_create(affine(sum(_(1)), sum(_(.5)), _(-3)));
+    assert_double_equal(gen_eval(moving, NULL), 0);
+    assert_double_equal(gen_eval(moving, NULL), -.5);
+    assert_double_equal(gen_eval(moving, NULL), -1);
+    gen_free(moving);
+
+    Gen *falling = gen_create(affine_(4, -2, sum(_(1))));
+    assert_double_equal(gen_eval(falling, NULL), 4);
+    assert_double_equal(gen_eval(falling, NULL), 2);
+    assert_double_equal(gen_eval(falling, NULL), 0);
+    gen_free(falling);
+
     Gen *clipped = gen_create(clamp_(-1, 1, add_(-2, sum(_(1)))));
     double expected[] = {-1, -1, 0, 1, 1};
     for (size_t i = 0; i < ARRAY_SIZE(expected); i++)

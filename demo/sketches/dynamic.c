@@ -11,16 +11,9 @@ static func beep(void)
     return revved;
 }
 
-func modulate_pitch(void)
+static func ramp(void)
 {
-    func modulate = continuous(add_(.01, mul_(.5, timer(EvalParamPitchTick))));
-    return pitch(modulate, beep());
-}
-
-func modulate_tempo(void)
-{
-    func modulate = continuous(add_(.01, mul_(.5, timer(EvalParamPitchTick))));
-    return tempo(modulate, beep());
+    return continuous(affine_(.01, .5, timer(EvalParamPitchTick)));
 }
 
 /** @brief Demo modulation of pitch and tempo.
@@ -31,7 +24,7 @@ func modulate_tempo(void)
 int main(void)
 {
     func dynamic = seq_rel(
-        modulate_pitch(), _(10),
-        modulate_tempo(), _(10));
+        pitch(ramp(), beep()), _(10),
+        tempo(ramp(), beep()), _(10));
     return play_time(20, dynamic);
 }

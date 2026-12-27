@@ -6,7 +6,7 @@ int main(void)
 {
     // A timer counts seconds. The tempo clock speeds up with tempo_.
     func seconds = timer(EvalParamTempoTick);
-    func rise = sine(add_(220, mul_(220, seconds)));
+    func rise = sine(affine_(220, 220, seconds));
     func sweep = loop_(1, rise);
     return play(mul_(.3, seq_loop_(2, sweep, tempo_(2, sweep))));
 }
