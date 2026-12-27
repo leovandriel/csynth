@@ -37,6 +37,15 @@ Or, if you have a MIDI keyboard, try this demo (requires PortMidi and SDL2).
 ./demo/live/midi.c
 ```
 
+Watch a breakbeat as it plays (requires SDL2). Click the Drums tab to compare
+one bar of each instrument with the first 40 ms of its latest hit.
+
+```shell
+./demo/live/viz.c
+```
+
+<img src="demo/live/viz.png" width="560" alt="Kick, snare and hi-hat waveforms with each drum’s latest attack enlarged">
+
 ## Tutorial
 
 To make music in CSynth, you can combine basic (mathematical) functions to
@@ -400,18 +409,20 @@ cleans things up before exiting the program. It comes in a few variants:
     play_channels(4, (func[]){sine(A4), sine(B4), sine(C4), sine(D4)});
 ```
 
-To see the output as you play, include [viz.h](src/run/viz.h), link with
-`-lSDL2` and add `viz()` to the play call.
+For live visualization, include [viz.h](src/run/viz.h), link with `-lSDL2`
+and call `play(song, viz())`. By default, `viz()` plots each [labeled
+signal](src/func/monitor/label.h) over four seconds. With no labels it
+shows the stereo output on an oscilloscope and a spectrogram.
 
 ```c
-    play(song, viz());
-    play_stereo(left, right, time_run(15), viz());
+    func bass = label("bass", saw(A2));
+    play(mul_(.3, bass), viz(row(plot(bass), spectrogram(bass))));
 ```
 
-Try `./demo/live/viz.c`. Press Tab in the window to switch between the
-spectrogram and oscilloscope. Closing the window leaves playback running.
-Press Esc in the window or the terminal to stop playback. Terminal Esc
-and Ctrl+C still work after the window closes.
+Panels stack vertically. Use `row(...)` for side-by-side panels and
+`tab("name", ...)` for separate layouts, as in the [breakbeat demo](demo/live/viz.c).
+Click a tab or press Tab or Shift+Tab to switch. Closing the window leaves
+playback running. Press Esc or Ctrl+C to stop.
 
 To measure playback, include [perf.h](src/run/perf.h) and use
 `play_perf` or `play_perf_stereo`. Both accept the same optional run loops
@@ -473,10 +484,8 @@ The following tools can help you analyze or troubleshoot a sound.
   [fps](src/func/monitor/fps.h).
 - Memory: To track memory use, compile with `-DALLOC_TRACE` and use
   [mem](src/func/monitor/mem.h).
-- Oscilloscope: To view wave form, use `scope`, see
-  [scope](src/func/monitor/scope.h).
-- Spectrogram: To do fourier analysis, use `gram`, see
-  [gram](src/func/monitor/gram.h).
+- To draw directly into a render pipe, use [`scope_pipe`](demo/func/monitor/scope.c)
+  for a waveform or [`gram`](src/func/monitor/gram.h) for a spectrogram.
 
 ## How it works
 
@@ -502,7 +511,7 @@ directly in C. See [func.h](src/core/func.h) for details.
 | [comp](src/func/comp) | Arrange sounds and phrases | `seq_fix`, `mix_abs`, `cycle` |
 | [control](src/func/control) | Respond to keyboard and MIDI events | `trigger`, `knob` |
 | [bank](src/func/bank) | Play instruments and model rooms | `piano_electric`, `room` |
-| [monitor](src/func/monitor) | Inspect or record a signal | `gauge`, `scope`, `record` |
+| [monitor](src/func/monitor) | Inspect or record a signal | `gauge`, `label`, `record` |
 
 The [sampler](src/io/sampler.h) builds [generator trees](src/core/gen.h)
 from the function graph. By default, each use of a function gets its own
