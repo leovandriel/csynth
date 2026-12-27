@@ -4,6 +4,7 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 #include "../gen/const.h"
+#include "./abs.h"
 #include "./add.h"
 #include "./inv.h"
 #include "./lerp.h"
@@ -23,6 +24,8 @@
 #define add(...) (add_create(ARGS_FUNC(__VA_ARGS__)))
 /** @brief Creates an addition function that adds a constant value to an input */
 Func *add_(double value, Func *input) { return add(const_(value), input); }
+/** Absolute value at audio rate. */
+Func *abs_op(Func *input) { return abs_create(input); }
 /** @brief Creates a negation function that outputs -input */
 Func *neg(Func *input) { return neg_create(input); }
 /** @brief Creates a subtraction function that outputs lhs - rhs */

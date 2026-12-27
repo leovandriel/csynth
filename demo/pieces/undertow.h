@@ -648,7 +648,7 @@ static void recut(void)
 
 static double follower(double last, double signal, double release)
 {
-    return last + (fabs(signal) - last) * (fabs(signal) > last ? .023 : release);
+    return lag_step(last, fabs(signal), .023, release);
 }
 
 // Dive. Catch the snare at bar 42 and let its tail outlive the beat.

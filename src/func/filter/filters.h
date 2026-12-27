@@ -11,6 +11,7 @@
 #include "./finish.h"
 #include "./gamma.h"
 #include "./hpf.h"
+#include "./lag.h"
 #include "./lpf.h"
 #include "./resonant.h"
 #include "./resonate.h"
@@ -91,6 +92,14 @@ Func *resonate_(double frequency, double decay, Func *input) { return resonate(c
 Func *finish(Func *duration, Func *input) { return finish_create(dvd(param(EvalParamSustainTick), duration), input); }
 /** @brief Create a finish effect with constant duration */
 Func *finish_(double duration, Func *input) { return finish(const_(duration), input); }
+
+/** Smooth upward and downward changes with separate times in sustain seconds. */
+Func *lag(Func *rise, Func *fall, Func *input) { return lag_create(param(EvalParamSustainTick), rise, fall, input); }
+Func *lag_(double rise, double fall, Func *input) { return lag(_(rise), _(fall), input); }
+
+/** Follow the amplitude of a sound. Use the result to control another signal. */
+Func *follow(Func *attack, Func *release, Func *input) { return lag(attack, release, abs_op(input)); }
+Func *follow_(double attack, double release, Func *input) { return follow(_(attack), _(release), input); }
 
 /** @brief Create a slope limit with variable frequency */
 Func *slope(Func *frequency, Func *input) { return slope_create(mul(param(EvalParamPitchTick), frequency), input); }
