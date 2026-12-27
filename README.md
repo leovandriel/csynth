@@ -552,6 +552,7 @@ Available utilities for development:
 - `./utils/inspect/audio.c` to inspect audio devices
 - `./utils/inspect/midi.c` to inspect MIDI devices
 - `./utils/inspect/terminal.c` to inspect terminal keys
+- `./utils/inspect/alias.c` to compare oscillator harmonics and aliasing
 - `./utils/inspect/wav.c info output/beep.wav` to inspect a WAV file
 - `./utils/reload.c demo/tutorial/beep.c` to rebuild and run on save
 
