@@ -180,4 +180,13 @@ void test_writer(void)
     assert_long_equal(fclose_(invalid), 0);
     func_free();
     test_writer_replace();
+
+#ifdef FILE_TRACE
+    // Only a valid render opens a file. Close it before cleanup.
+    size_t closed = file_stat().close_count;
+    assert_long_equal(write_mono(0, "/dev/null", const_(0)), csErrorNone);
+    assert_long_equal(file_stat().close_count, closed + 1);
+    assert_long_equal(write_mono(-1, "/dev/null", const_(0)), csErrorInvalidArgument);
+    assert_long_equal(file_stat().close_count, closed + 1);
+#endif
 }
