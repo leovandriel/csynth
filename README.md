@@ -623,6 +623,7 @@ command plays audio.
 - `./utils/format.c` to format code, or add `--check` to check without edits
 - `./utils/lint.c` to lint code, or add `--no-tidy` for conventions alone
 - `./utils/build.c` to compile and link available demos and utilities
+- `./utils/bench.c` to time three silent stereo renders
 - `./utils/leak.c` to run function examples with allocation and file tracing
   (this can overwrite recordings in `output`)
 - `./utils/inspect/audio.c` to inspect audio devices
