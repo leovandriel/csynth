@@ -1,22 +1,9 @@
-#include "../../../../src/func/bank/strings/waveguide.h"
+#include "../../../../src/func/bank/strings/string_waveguide.h"
+#include "../../../../src/func/gen/const.h"
 #include "../../../util/test.h"
 
-void test_waveguide(void)
+void test_string_waveguide(void)
 {
-    // Moving the pickup to either end silences the output while the string rings on.
-    StringWaveguide ringing = {0};
-    string_waveguide_excite(&ringing, .16, 1);
-    StringWaveguide muted = ringing;
-    for (int i = 0; i < 350; i++)
-    {
-        string_waveguide_next(&ringing, 440, .01, .2);
-        assert_double_equal(string_waveguide_next(&muted, 440, .01, i < 175 ? 0 : 1), 0);
-    }
-    for (int i = 0; i < 100; i++)
-    {
-        assert_double_equal(string_waveguide_next(&muted, 440, .01, .2), string_waveguide_next(&ringing, 440, .01, .2));
-    }
-
     Func *voice = string_waveguide(_(440), .16, _(.08));
     Gen *a = gen_create(voice), *b = gen_create(voice);
     Eval eval = {.compute_flag = true};

@@ -1,4 +1,4 @@
-//usr/bin/gcc "$0" -o bin/waveguide -Wall -Wextra -O3 -lm -lportaudio && ./bin/waveguide "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/string_waveguide -Wall -Wextra -O3 -lm -lportaudio && ./bin/string_waveguide "$@"; exit $?
 #include "../../../../src/func/all.h"
 #include "../../../../src/run/play.h"
 

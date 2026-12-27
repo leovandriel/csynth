@@ -9,6 +9,6 @@
 #include "./strings/electric_string.h"
 #include "./strings/guitar.h"
 #include "./strings/pluck.h"
-#include "./strings/waveguide.h"
+#include "./strings/string_waveguide.h"
 
 #endif // CSYNTH_BANKS_H
