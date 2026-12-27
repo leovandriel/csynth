@@ -58,6 +58,12 @@
   from the composition down to the math that produces each sample.
   Prefer straightforward code, even when that means a little repetition.
 
+- **Leave room for live composition.** A small cost per sample adds up
+  across voices, partials and channels. Move expensive calculations out
+  of the sample loop where possible. Update slow controls at compute
+  rate. For audio-rate signals, try a recurrence or a cheap approximation
+  and check how it sounds.
+
 - **Keep performance easy to reason about.** Choose simple, efficient
   algorithms. A reader should be able to tell which operations run for
   each sample. Measure performance on real pieces before adding complexity.

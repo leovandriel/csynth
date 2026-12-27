@@ -18,13 +18,20 @@ typedef struct
 /** Fill every partial from the current control values, in argument order. */
 typedef void (*partial_shape)(size_t count, Partial *parts, size_t control_count, const double *values);
 
+/** One damped partial at its current phase in radians. Both inputs may
+ * change on every sample, including during a bend or a change of sustain. */
+static inline double partials_component(Partial part, double phase, double age)
+{
+    return part.gain * math_exp(-age * part.decay) * math_cos_turns(phase * (1 / (2 * PI)));
+}
+
 static double partials_sample(size_t count, const Partial *parts, double phase, double age)
 {
     double output = 0;
     for (size_t i = 0; i < count; i++)
     {
         Partial p = parts[i];
-        output += p.gain * exp(-age * p.decay) * cos(p.ratio * phase);
+        output += partials_component(p, p.ratio * phase, age);
     }
     return output;
 }
@@ -110,7 +117,8 @@ Func *partials_create(Func *phase, Func *age, size_t count, const Partial *parts
 }
 
 /** Inputs are phase, age and any number of controls, all read at audio rate.
- * The shape runs on the first sample after a reset and whenever a control changes. */
+ * The shape runs on the first sample after a reset and whenever a control
+ * changes. A continuously moving control can call it on every sample. */
 Func *partials_at_create(size_t count, partial_shape shape, size_t input_count, Func **inputs)
 {
     return partials_build(count, NULL, shape, input_count, inputs);

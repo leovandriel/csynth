@@ -292,7 +292,7 @@ static double string_sample(const StringTone *tone, double base_phase)
         Partial part = tone->parts[i];
         double n = (double)(i + 1);
         double phase = n * base_phase + (part.ratio - n) * 2 * PI * tone->pitch * tone->age;
-        string += part.gain * exp(-tone->age * part.decay) * cos(phase);
+        string += partials_component(part, phase, tone->age);
     }
     return string;
 }

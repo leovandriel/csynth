@@ -64,13 +64,31 @@ void test_partials(void)
     eval.params[EvalParamPitchTick] = 1;
     eval.params[EvalParamSustainTick] = .5;
     assert_double_equal(gen_eval(gen, &eval), .4);
-    assert_double_equal(gen_eval(gen, &eval), .5 + .1 * exp(-1));
+    assert(fabs(gen_eval(gen, &eval) - (.5 + .1 * exp(-1))) < 1e-8);
     gen_reset(gen);
     assert_double_equal(gen_eval(gen, &eval), .4);
     gen_free(gen);
 
     gen = gen_create(partials(ONE, 0, NULL));
     assert_double_equal(gen_eval(gen, &eval), 0);
+    gen_free(gen);
+    // Sweep phase and age independently. No compute ticks during the sweep.
+    Partial bell[] = {{1, .5, .8}, {2.71, .3, 2.4}, {5.15, -.2, 5}};
+    gen = gen_create(partials_create(param(EvalParamPitchTick), param(EvalParamSustainTick), ARRAY_ARGS(bell)));
+    for (int i = 0; i < 4096; i++)
+    {
+        double phase = i * 1.7 - 3000;
+        double age = (i % 1000) * .004;
+        eval.params[EvalParamPitchTick] = phase;
+        eval.params[EvalParamSustainTick] = age;
+        double expected = 0;
+        for (size_t j = 0; j < ARRAY_SIZE(bell); j++)
+        {
+            Partial p = bell[j];
+            expected += p.gain * exp(-age * p.decay) * cos(p.ratio * phase);
+        }
+        assert(fabs(gen_eval(gen, &eval) - expected) < 2e-7);
+    }
     gen_free(gen);
     test_partial_controls();
     func_free();

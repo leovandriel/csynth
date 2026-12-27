@@ -36,10 +36,10 @@ Func *phase(Func *frequency)
     return sum(mul(_(2 * PI), frequency, param(EvalParamPitchTick)));
 }
 
-/** Rebuild the spectrum when any of the trailing controls changes. */
+/** Audio rate. Rebuild the spectrum when any trailing control changes. */
 #define partials_at(__frequency, __count, __shape, ...) (partials_at_create(__count, __shape, ARGS_FUNC(phase(__frequency), timer(EvalParamSustainTick), __VA_ARGS__)))
 
-/** Play a fixed spectrum. The table is copied when the function is built. */
+/** Audio rate. Copy the spectrum at construction and sum one damped cosine per partial. */
 Func *partials(Func *frequency, size_t count, const Partial *parts)
 {
     return partials_create(phase(frequency), timer(EvalParamSustainTick), count, parts);
@@ -58,7 +58,7 @@ Func *square(Func *frequency) { return square_create(mul(param(EvalParamPitchTic
 /** @brief Create a square wave oscillator with constant frequency */
 Func *square_(double frequency) { return square(const_(frequency)); }
 
-/** @brief Build a band-limited sine series from signed harmonic amplitudes. */
+/** Audio rate. One recurrence step per harmonic below Nyquist, up to max_harmonic. */
 Func *harmonics(Func *frequency, size_t max_harmonic, harmonics_weight weight) { return harmonics_create(mul(param(EvalParamPitchTick), frequency), max_harmonic, weight); }
 Func *harmonics_(double frequency, size_t max_harmonic, harmonics_weight weight) { return harmonics(const_(frequency), max_harmonic, weight); }
 

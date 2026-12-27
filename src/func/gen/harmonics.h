@@ -6,6 +6,7 @@
 
 #include "../../core/func.h"
 #include "../../core/gen.h"
+#include "../../util/math.h"
 
 /** Signed amplitude of sine harmonic n, starting with the fundamental at 1. */
 typedef double (*harmonics_weight)(size_t n);
@@ -35,10 +36,9 @@ static double harmonics_eval(__U size_t count, Gen **args, Eval *eval, void *con
     // All partials follow one phase, including those returning below Nyquist.
     // sin(x + d) = 2 cos(d) sin(x) - sin(x - d). For odd harmonics only,
     // advance by two, starting with sin(-angle) instead of sin(0).
-    double angle = 2 * M_PI * phase;
     size_t step = context->odd_only ? 2 : 1;
-    double coefficient = 2 * cos((double)step * angle);
-    double current = sin(angle);
+    double coefficient = 2 * math_cos_turns(step * phase);
+    double current = math_sin_turns(phase);
     double previous = context->odd_only ? -current : 0;
     double sum = 0;
     for (size_t n = 1; n <= context->last && (double)n * frequency < .5; n += step)

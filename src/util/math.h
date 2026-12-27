@@ -66,6 +66,39 @@ double math_clamp(double value, double min, double max)
     return value <= max ? (value >= min ? value : min) : max;
 }
 
+/** Audio-rate cosine. Fold a full turn onto a quarter sine, x in [-1, 1].
+ * Interpolate (sin(pi*x/2) / x - 1) / (1 - x*x) at Chebyshev nodes in x*x.
+ * The factored form hits peaks and zero crossings exactly. */
+static inline double math_cos_turns(double turns)
+{
+    double x = 1 - 4 * fabs(turns - nearbyint(turns));
+    double z = x * x;
+    double p = -5.430422025722214e-8;
+    p = 3.540397442847132e-6 + z * p;
+    p = -.00015689746956614473 + z * p;
+    p = .004524855270126449 + z * p;
+    p = -.07516777068867896 + z * p;
+    p = .5707963267945819 + z * p;
+    return x + x * (1 - z) * p;
+}
+
+static inline double math_sin_turns(double turns) { return math_cos_turns(.25 - turns); }
+
+/** Audio-rate approximation of exp(x). Factor out the nearest power of two
+ * so the Taylor series only has to cover [-ln(2)/2, ln(2)/2]. */
+static inline double math_exp(double x)
+{
+    // Beyond these limits even a double rounds to zero or infinity.
+    x = math_clamp(x, -746, 710);
+    int n = (int)nearbyint(x * M_LOG2E);
+    double t = x - n * M_LN2;
+    double p = 1. / 120 + t / 720;
+    p = 1. / 24 + t * p;
+    p = 1. / 6 + t * p;
+    p = .5 + t * p;
+    return ldexp(1 + t * (1 + t * p), n);
+}
+
 /** Interpolate from left to right. Allow extrapolation outside [0, 1]. */
 double math_lerp(double left, double right, double amount)
 {

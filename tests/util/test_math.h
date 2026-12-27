@@ -40,8 +40,26 @@ void test_math_gamma(void)
     assert_double_equal(math_gamma(1.0, 2), 1.0);
 }
 
+static void test_math_audio(void)
+{
+    // Include negative phase, many complete turns and fractional harmonics.
+    for (int i = -8192; i <= 8192; i++)
+    {
+        double turns = i / 71.3;
+        assert(fabs(math_cos_turns(turns) - cos(2 * PI * turns)) < 1e-12);
+        assert(fabs(math_sin_turns(turns) - sin(2 * PI * turns)) < 1e-12);
+        double x = i / 256.;
+        assert(fabs(math_exp(x) / exp(x) - 1) < 2e-7);
+    }
+    assert_double_equal(math_exp(0), 1);
+    assert_double_equal(math_exp(-1e6), 0);
+    assert_double_equal(math_cos_turns(.25), 0);
+    assert_double_equal(math_cos_turns(-.5), -1);
+}
+
 void test_math(void)
 {
+    test_math_audio();
     assert_long_equal(math_period_samples(1.0 / 48000), 48000);
     assert_long_equal(math_period_samples(1.0 / 4.6), 5);
     assert_long_equal(math_period_samples(0), 0);
