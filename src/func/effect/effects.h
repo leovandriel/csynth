@@ -10,6 +10,7 @@
 #include "./convolve_fft.h"
 #include "./convolve_hybrid.h"
 #include "./distortion.h"
+#include "./dynamic_eq.h"
 #include "./octaves.h"
 #include "./reverb.h"
 #include "./unison.h"
