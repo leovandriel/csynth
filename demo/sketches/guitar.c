@@ -3,22 +3,25 @@
 #include "../../src/run/play.h"
 #include "../../src/util/random.h"
 
+static func long_pluck(func note) { return guitar_soft_(note, .5); }
+static func short_pluck(func note) { return guitar_soft_(note, .3); }
+
 // Downstrokes land on the beat. Upstrokes start one string later.
-static func strum(double spacing, double decay, size_t count, func *chord)
+static func strum(double spacing, func (*voice)(func), size_t count, func *chord)
 {
     func notes[2 * count];
     for (size_t i = 0; i < count; i++)
     {
         size_t step = spacing < 0 ? count - i : i;
         notes[2 * i] = _(fabs(spacing) * (double)step);
-        notes[2 * i + 1] = guitar_soft_(chord[i], decay);
+        notes[2 * i + 1] = voice(chord[i]);
     }
     return mix_abs_create(param(EvalParamTempoTick), ARRAY_ARGS(notes));
 }
 
-#define slow(chord) strum(.1, .3, ARRAY_ARGS(chord))
-#define down(chord) strum(.01, .5, ARRAY_ARGS(chord))
-#define up(chord) strum(-.01, .5, ARRAY_ARGS(chord))
+#define slow(chord) strum(.1, short_pluck, ARRAY_ARGS(chord))
+#define down(chord) strum(.01, long_pluck, ARRAY_ARGS(chord))
+#define up(chord) strum(-.01, long_pluck, ARRAY_ARGS(chord))
 
 static Random timing_random = {0};
 
