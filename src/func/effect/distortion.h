@@ -5,6 +5,7 @@
 
 #include "../../core/func.h"
 #include "../../core/gen.h"
+#include "../gen/const.h"
 
 /** @see distortion_create */
 typedef struct
@@ -36,5 +37,10 @@ Func *distortion_create(Func *shape, Func *input)
 {
     return func_create(NULL, distortion_eval, NULL, NULL, sizeof(DistortionContext), NULL, FuncFlagNone, shape, input);
 }
+
+/** @brief Create a distortion effect with variable shape */
+Func *distortion(Func *shape, Func *input) { return distortion_create(shape, input); }
+/** @brief Create a distortion effect with constant shape */
+Func *distortion_(double shape, Func *input) { return distortion(const_(shape), input); }
 
 #endif // CSYNTH_DISTORTION_H

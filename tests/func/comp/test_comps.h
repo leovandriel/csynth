@@ -1,5 +1,5 @@
 #include "../../../src/func/comp/comps.h"
-#include "../../../src/func/effect/effects.h"
+#include "../../../src/io/sampler.h"
 #include "../../util/test.h"
 
 static void test_quiet_duration(int rate)

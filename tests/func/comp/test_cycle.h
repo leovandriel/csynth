@@ -1,6 +1,5 @@
 #include "../../../src/func/comp/comps.h"
 #include "../../../src/func/control/trigger.h"
-#include "../../../src/func/effect/effects.h"
 #include "../../util/test.h"
 
 void test_cycle(void)

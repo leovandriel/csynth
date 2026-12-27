@@ -1,5 +1,5 @@
 #include "../../../src/func/comp/comps.h"
-#include "../../../src/func/util/times.h"
+#include "../../../src/func/time/times.h"
 #include "../../util/test.h"
 
 void test_mix(void)

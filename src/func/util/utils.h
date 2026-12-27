@@ -3,7 +3,7 @@
 
 #include "../gen/param.h"
 #include "../op/inv.h"
-#include "../util/times.h"
+#include "../time/times.h"
 #include "./dump.h"
 #include "./fps.h"
 #include "./gauge.h"

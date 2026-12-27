@@ -3,7 +3,6 @@
 
 #include "../../core/func.h"
 #include "../../core/gen.h"
-#include "../../util/random.h"
 
 /** @see sample_create */
 typedef struct

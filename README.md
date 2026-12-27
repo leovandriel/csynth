@@ -266,6 +266,13 @@ Every 0.3 seconds the loop starts the pluck again and
 The first three notes are always D, A and F. For the fourth,
 [choose](demo/func/comp/choose.c) picks a note at random.
 
+You can build a cycle from three operations. In
+[`cycle_by`](src/func/comp/comps.h), `sum` counts steps,
+[`sample`](demo/func/time/sample.c) advances the counter once per note,
+and [`pick`](demo/func/comp/pick.c) plays the selected input.
+Wrap a melody in [`continuous`](demo/func/time/continuous.c) to let it
+keep playing while the loop restarts the envelope.
+
 ## UI
 
 To control function parameters with the keyboard, include
@@ -486,8 +493,9 @@ Functions are organized into categories:
 
 - [gen](src/func/gen): Generate audio samples (sine, saw, etc.)
 - [op](src/func/op): Mathematical operations (add, mul, etc.)
-- [filter](src/func/filter): Audio filters (lpf, hpf, etc.)
-- [effect](src/func/effect): Complex effects (delay, reverb, etc.)
+- [time](src/func/time): Clocks, starts and resets (tempo, delay, loop, sample)
+- [filter](src/func/filter): Filters and envelopes (lpf, hpf, adsr)
+- [effect](src/func/effect): Audio effects (chorus, distortion, reverb)
 - [comp](src/func/comp): Composition tools (seq, pattern, etc.)
 - [control](src/func/control): Manual controls (keyboard, midi, etc.)
 - [bank](src/func/bank): Instruments

@@ -1,4 +1,4 @@
-#include "../../../src/func/filter/distortion.h"
+#include "../../../src/func/effect/distortion.h"
 #include "../../../src/func/gen/const.h"
 #include "../../../src/func/gen/saw.h"
 #include "../../util/test.h"

@@ -1,5 +1,5 @@
-#include "../../../src/func/effect/delay.h"
 #include "../../../src/func/gen/const.h"
+#include "../../../src/func/time/delay.h"
 #include "../../util/test.h"
 
 void test_delay(void)

@@ -7,7 +7,7 @@
 #include "../../util/error.h"
 #include "../gen/const.h"
 #include "../op/add.h"
-#include "../util/scale.h"
+#include "../time/scale.h"
 
 typedef Func *(*keyboard_control_func)(int key, Func *input);
 

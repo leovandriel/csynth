@@ -1,4 +1,4 @@
-#include "../../../src/func/filter/compressor.h"
+#include "../../../src/func/effect/compressor.h"
 #include "../../../src/func/gen/const.h"
 #include "../../../src/func/gen/uniform.h"
 #include "../../util/test.h"

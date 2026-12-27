@@ -1,6 +1,7 @@
 #ifndef CSYNTH_FINGERSTYLE_H
 #define CSYNTH_FINGERSTYLE_H
 
+#include "../../effect/distortion.h"
 #include "../../filter/envelopes.h"
 #include "../../filter/filters.h"
 #include "../../gen/gens.h"

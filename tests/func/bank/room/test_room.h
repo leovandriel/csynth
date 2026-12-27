@@ -1,5 +1,5 @@
 #include "../../../../src/func/bank/room/room.h"
-#include "../../../../src/func/util/times.h"
+#include "../../../../src/func/time/times.h"
 #include "../../../util/test.h"
 
 static void test_room_timing(size_t rate, double speed)

@@ -6,7 +6,7 @@
 #include "../gen/const.h"
 #include "../gen/gens.h"
 #include "../op/ops.h"
-#include "../util/times.h"
+#include "../time/times.h"
 #include "./adsr.h"
 
 /** @brief Create an exponential decay envelope function with a given decay factor */

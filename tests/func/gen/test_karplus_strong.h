@@ -1,6 +1,6 @@
-#include "../../../src/func/effect/loop.h"
 #include "../../../src/func/gen/const.h"
 #include "../../../src/func/gen/karplus_strong.h"
+#include "../../../src/func/time/loop.h"
 #include "../../util/test.h"
 
 void test_karplus_strong_exact(void)

@@ -7,7 +7,7 @@
 #include "../op/add.h"
 #include "../op/mul.h"
 #include "../op/pow.h"
-#include "../util/scale.h"
+#include "../time/scale.h"
 
 /**
  * @brief Stack copies of the input one octave apart.

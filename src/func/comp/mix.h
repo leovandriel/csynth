@@ -1,8 +1,8 @@
 #ifndef CSYNTH_MIX_H
 #define CSYNTH_MIX_H
 
-#include "../effect/delay.h"
 #include "../op/ops.h"
+#include "../time/delay.h"
 
 /** Mix offset, sound pairs. Each sound starts on its own clock and keeps
  * ringing when the next one starts. Offsets follow delay's timing rules. */

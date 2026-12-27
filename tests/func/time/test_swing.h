@@ -1,7 +1,6 @@
 #include "../../../src/func/comp/comps.h"
-#include "../../../src/func/effect/effects.h"
 #include "../../../src/func/gen/impulse.h"
-#include "../../../src/func/util/swing.h"
+#include "../../../src/func/time/swing.h"
 #include "../../util/test.h"
 
 void test_swing(void)

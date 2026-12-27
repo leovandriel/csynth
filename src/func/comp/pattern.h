@@ -5,11 +5,11 @@
 
 #include "../../core/func.h"
 #include "../../util/random.h"
-#include "../filter/sample.h"
 #include "../gen/const.h"
 #include "../gen/gauss.h"
 #include "../op/add.h"
 #include "../op/mul.h"
+#include "../time/sample.h"
 #include "./seq.h"
 
 /**

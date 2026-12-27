@@ -2,7 +2,7 @@
 #define CSYNTH_GENS_H
 
 #include "../op/ops.h"
-#include "../util/times.h"
+#include "../time/times.h"
 #include "./bandlimited.h"
 #include "./const.h"
 #include "./crack.h"

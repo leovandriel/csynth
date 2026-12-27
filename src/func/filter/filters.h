@@ -5,11 +5,8 @@
 #include "../../core/gen.h"
 #include "../gen/gens.h"
 #include "../op/ops.h"
-#include "../util/times.h"
+#include "../time/times.h"
 #include "./biquad.h"
-#include "./chorus.h"
-#include "./compressor.h"
-#include "./distortion.h"
 #include "./envelopes.h"
 #include "./finish.h"
 #include "./gamma.h"
@@ -17,11 +14,7 @@
 #include "./lpf.h"
 #include "./resonant.h"
 #include "./resonate.h"
-#include "./sample.h"
 #include "./slope.h"
-
-/** @brief Hold the next value of input each time the sound starts. */
-Func *sample(Func *input) { return sample_create(input); }
 
 /** @brief Pass through input signal unchanged, ignoring additional arguments */
 Func *pass(Func *input, ...) { return input; }
@@ -93,21 +86,6 @@ Func *resonant_(double frequency, double q_factor, Func *input) { return resonan
 Func *resonate(Func *frequency, Func *decay, Func *input) { return resonate_create(mul(param(EvalParamPitchTick), frequency), dvd(param(EvalParamSustainTick), decay), input); }
 /** @brief Ring at a fixed frequency with a fixed decay time. */
 Func *resonate_(double frequency, double decay, Func *input) { return resonate(const_(frequency), const_(decay), input); }
-
-/** @brief Create a dynamic range compressor with variable threshold, ratio, attack and release */
-Func *compressor(Func *threshold, Func *ratio, Func *attack, Func *release, Func *input) { return compressor_create(threshold, ratio, dvd(param(EvalParamSustainTick), attack), dvd(param(EvalParamSustainTick), release), input); }
-/** @brief Create a dynamic range compressor with constant threshold, ratio, attack and release */
-Func *compressor_(double threshold, double ratio, double attack, double release, Func *input) { return compressor(const_(threshold), const_(ratio), const_(attack), const_(release), input); }
-
-/** @brief Create a chorus effect with variable modulation, delay and depth */
-Func *chorus(Func *modulation, Func *delay, Func *depth, Func *input) { return chorus_create(param(EvalParamPitchTick), modulation, delay, depth, input); }
-/** @brief Create a chorus effect with variable modulation but constant delay and depth */
-Func *chorus_(Func *modulation, double delay, double depth, Func *input) { return chorus(modulation, const_(delay), const_(depth), input); }
-
-/** @brief Create a distortion effect with variable shape */
-Func *distortion(Func *shape, Func *input) { return distortion_create(shape, input); }
-/** @brief Create a distortion effect with constant shape */
-Func *distortion_(double shape, Func *input) { return distortion(const_(shape), input); }
 
 /** @brief Create a finish effect with variable duration */
 Func *finish(Func *duration, Func *input) { return finish_create(dvd(param(EvalParamSustainTick), duration), input); }

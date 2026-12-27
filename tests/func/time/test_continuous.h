@@ -1,7 +1,7 @@
-#include "../../../src/func/effect/continuous.h"
-#include "../../../src/func/effect/loop.h"
 #include "../../../src/func/gen/const.h"
 #include "../../../src/func/op/sum.h"
+#include "../../../src/func/time/continuous.h"
+#include "../../../src/func/time/loop.h"
 #include "../../util/test.h"
 
 void test_continuous(void)

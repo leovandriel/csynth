@@ -1,11 +1,11 @@
 #ifndef CSYNTH_STUDIO_H
 #define CSYNTH_STUDIO_H
 
-#include "../../effect/delay.h"
 #include "../../filter/lpf.h"
 #include "../../gen/impulse.h"
 #include "../../gen/uniform.h"
 #include "../../op/ops.h"
+#include "../../time/delay.h"
 
 static Func *studio_reflection(Func *tick, double seconds, double gain)
 {

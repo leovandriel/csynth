@@ -1,4 +1,4 @@
-#include "../../../src/func/filter/chorus.h"
+#include "../../../src/func/effect/chorus.h"
 #include "../../../src/func/gen/const.h"
 #include "../../../src/func/gen/impulse.h"
 #include "../../util/test.h"

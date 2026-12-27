@@ -1,6 +1,6 @@
-#include "../../../src/func/filter/sample.h"
 #include "../../../src/func/gen/const.h"
 #include "../../../src/func/gen/rand.h"
+#include "../../../src/func/time/sample.h"
 #include "../../util/test.h"
 
 void test_sample(void)

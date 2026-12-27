@@ -1,7 +1,7 @@
 #include "../../../src/func/effect/unison.h"
-#include "../../../src/func/filter/sample.h"
 #include "../../../src/func/gen/rand.h"
 #include "../../../src/func/gen/saw.h"
+#include "../../../src/func/time/sample.h"
 #include "../../../src/util/random.h"
 #include "../../util/test.h"
 

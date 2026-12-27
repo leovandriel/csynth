@@ -1,6 +1,7 @@
 #ifndef CSYNTH_REESE_H
 #define CSYNTH_REESE_H
 
+#include "../../effect/distortion.h"
 #include "../../filter/filters.h"
 #include "../../gen/gens.h"
 

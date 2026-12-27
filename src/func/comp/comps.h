@@ -1,10 +1,10 @@
 #ifndef CSYNTH_COMPS_H
 #define CSYNTH_COMPS_H
 
-#include "../filter/sample.h"
 #include "../gen/param.h"
 #include "../gen/rand.h"
 #include "../op/ops.h"
+#include "../time/times.h"
 #include "./accents.h"
 #include "./mix.h"
 #include "./pattern.h"
@@ -18,7 +18,7 @@
  * Zero repeats the current input. Negative steps move backwards. */
 Func *cycle_by_create(Func *step, size_t count, Func **inputs)
 {
-    return pick_create(sample_create(sum(step)), count, inputs);
+    return pick_create(sample(sum(step)), count, inputs);
 }
 
 Func *cycle_create(size_t count, Func **inputs) { return cycle_by_create(_(1), count, inputs); }
@@ -31,7 +31,7 @@ Func *choose_create(size_t seed, size_t count, Func **inputs)
     Func *draw = mul_((double)count, rand_seed_create(seed));
     // When the random source returns 1, keep the last input instead of wrapping.
     Func *index = min_((double)count - 1, draw);
-    return pick_create(sample_create(index), count, inputs);
+    return pick_create(sample(index), count, inputs);
 }
 #define choose_seed(__seed, ...) (choose_create(__seed, ARGS_FUNC(__VA_ARGS__)))
 #define choose(...) choose_seed(0, __VA_ARGS__)
