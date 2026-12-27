@@ -19,6 +19,10 @@ typedef enum
     FuncFlagStopReset = 1 << 1,
     /** @brief Do not reset context. */
     FuncFlagSkipReset = 1 << 2,
+    /** @brief Reserved for share_create. Its single input becomes a sampler source. */
+    FuncFlagShared = 1 << 3,
+    /** @brief Inputs run ahead of the sampler and cannot read shared samples. */
+    FuncFlagReadAhead = 1 << 4,
 } FuncFlag;
 
 typedef enum

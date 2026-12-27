@@ -853,12 +853,12 @@ static PcmBuffer render_dive(void)
     for (int i = 0; i < frames; i++)
     {
         progress_update(&progress, i);
-        sampler_eval_next(&s->eval);
+        sampler_next(s);
         for (int c = 0; c < 2; c++)
         {
-            master[2 * i + c] = sampler_quantize(gen_eval(s->channels[c], &s->eval));
+            master[2 * i + c] = sampler_quantize(s->channels[c]->value);
             if (i < CUE)
-                dry[i][c] = gen_eval(s->channels[c + 2], &s->eval);
+                dry[i][c] = s->channels[c + 2]->value;
         }
     }
     sampler_free(s);

@@ -25,7 +25,7 @@ static void test_convolve_duration(void)
             size_t length = speed ? (size_t)round(.01 * (double)rates[r] / speed) : 0;
             for (size_t k = 0; k < ARRAY_SIZE(effects); k++)
             {
-                Gen *gen = sampler->channels[k];
+                Gen *gen = sampler->channels[k]->gen;
                 gen_reset(gen);
                 for (size_t i = 0; i < length + 2; i++)
                 {

@@ -4,8 +4,8 @@
 
 int main(void)
 {
-    func bass = mul_(.55, bass_line(false));
-    func left = loop_(PHRASE, add(drums(false), bass));
-    func right = loop_(PHRASE, add(drums(true), bass));
+    func bass = share(loop_(PHRASE, mul_(.55, bass_line(false))));
+    func left = add(loop_(PHRASE, drums(false)), bass);
+    func right = add(loop_(PHRASE, drums(true)), bass);
     return play_stereo(left, right, viz());
 }

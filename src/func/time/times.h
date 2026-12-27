@@ -9,6 +9,7 @@
 #include "./loop.h"
 #include "./sample.h"
 #include "./scale.h"
+#include "./share.h"
 #include "./swing.h"
 
 /** Elapsed seconds on the chosen clock, starting at zero. */
@@ -35,6 +36,9 @@ Func *skip_(double duration, Func *input) { return delay_(-duration, input); }
 
 /** Let the input keep its place when the enclosing function resets. */
 Func *continuous(Func *input) { return continuous_create(input); }
+
+/** Run once per sampler frame, even when no one reads the result. */
+Func *share(Func *input) { return share_create(input); }
 
 /** Advance the input once per start and hold that value until reset. */
 Func *sample(Func *input) { return sample_create(input); }

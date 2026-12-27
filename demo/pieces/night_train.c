@@ -40,7 +40,7 @@ int main(int argc, char **argv)
                            bar(C2, G3, D4, NULL, NULL));
 
     // Let the echoes cross the bar lines, with a different spacing on each side.
-    func chords = seq_loop_(2.5, first, second, third, fourth);
+    func chords = share(seq_loop_(2.5, first, second, third, fourth));
     func left = reverb_(.46875, .35, chords);
     func right = reverb_(.625, .3, chords);
     return cli_stereo(argc, argv, left, right);

@@ -23,7 +23,10 @@ static void gen_dispose(Gen *gen, bool initialized)
         }
     }
     free_(gen->args);
-    free_(gen->context);
+    if (!(func->flags & FuncFlagShared))
+    {
+        free_(gen->context);
+    }
     if (func->init_cb)
     {
         free_(gen->reset);
@@ -36,19 +39,93 @@ void gen_free(Gen *gen)
     gen_dispose(gen, true);
 }
 
-Gen *gen_create(Func *func)
+// A source is a generator tree evaluated once per frame. Outputs and
+// share() use the same list. Only explicit shares reuse a source.
+typedef struct Source
+{
+    Func *func;
+    Gen *gen;
+    double value;
+    struct Source *next;
+} Source;
+
+typedef struct
+{
+    Source *first;
+    Source *last;
+} SourceList;
+
+static Gen *gen_build(Func *func, SourceList *sources);
+
+static Source *gen_source(Func *func, SourceList *sources)
+{
+    if (!sources)
+    {
+        return error_null_message(csErrorInit, "share requires a sampler and cannot run inside a read-ahead function");
+    }
+    Func *input = func;
+    if (func && (func->flags & FuncFlagShared))
+    {
+        for (Source *source = sources->first; source; source = source->next)
+        {
+            if (source->func == func)
+            {
+                return source;
+            }
+        }
+        input = func->args[0];
+    }
+    Gen *gen = gen_build(input, sources);
+    if (!gen)
+    {
+        return NULL;
+    }
+    Source *source = malloc_(sizeof(Source));
+    if (!source)
+    {
+        gen_free(gen);
+        return error_null(csErrorMemoryAlloc);
+    }
+    *source = (Source){.func = func, .gen = gen};
+
+    // Append after building the input so its dependencies run first.
+    if (sources->last)
+    {
+        sources->last->next = source;
+    }
+    else
+    {
+        sources->first = source;
+    }
+    sources->last = source;
+    return source;
+}
+
+static Gen *gen_build(Func *func, SourceList *sources)
 {
     if (!func)
     {
         return error_null_message(csErrorInvalidArgument, "Missing function");
     }
-    size_t count = func->count;
     Gen *gen = calloc_(1, sizeof(Gen));
     if (!gen)
     {
         return error_null(csErrorMemoryAlloc);
     }
     gen->func = func;
+    if (func->flags & FuncFlagShared)
+    {
+        // This leaf borrows the source's current sample as its context.
+        Source *source = gen_source(func, sources);
+        if (!source)
+        {
+            free_(gen);
+            return NULL;
+        }
+        gen->context = &source->value;
+        return gen;
+    }
+    size_t count = func->count;
     if (count)
     {
         gen->args = calloc_(count, sizeof(Gen *));
@@ -86,9 +163,13 @@ Gen *gen_create(Func *func)
             return error_null(csErrorMemoryAlloc);
         }
     }
+    if (func->flags & FuncFlagReadAhead)
+    {
+        sources = NULL;
+    }
     for (size_t i = 0; i < count; i++)
     {
-        gen->args[i] = gen_create(func->args[i]);
+        gen->args[i] = gen_build(func->args[i], sources);
         if (!gen->args[i])
         {
             gen_dispose(gen, false);
@@ -109,6 +190,11 @@ Gen *gen_create(Func *func)
         }
     }
     return gen;
+}
+
+Gen *gen_create(Func *func)
+{
+    return gen_build(func, NULL);
 }
 
 double gen_eval(Gen *gen, Eval *eval)

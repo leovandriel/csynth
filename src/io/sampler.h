@@ -18,15 +18,35 @@ typedef int16_t sample_t;
  */
 typedef struct
 {
-    /** @brief Array of output channels */
-    Gen **channels;
+    /** @brief Output sources in channel order. Read value after sampler_next. */
+    Source **channels;
     /** @brief Number of output channels */
     size_t count;
+    /** @brief All sources, with dependencies before readers. */
+    SourceList sources;
     /** @brief Sampling context passed into generator */
     Eval eval;
     /** @brief Linear gain applied only at the output, before quantization. */
     double gain;
 } Sampler;
+
+void sampler_free(Sampler *sampler)
+{
+    // Readers may still refer to source values during teardown.
+    for (Source *source = sampler->sources.first; source; source = source->next)
+    {
+        gen_free(source->gen);
+    }
+    free_(sampler->channels);
+    Source *source = sampler->sources.first;
+    while (source)
+    {
+        Source *next = source->next;
+        free_(source);
+        source = next;
+    }
+    free_(sampler);
+}
 
 /**
  * @brief Create a sampler with multiple channels.
@@ -38,33 +58,28 @@ typedef struct
  */
 Sampler *sampler_create(size_t sample_rate, size_t count, Func **inputs)
 {
-    Sampler *sampler = (Sampler *)malloc_(sizeof(Sampler));
-    if (sampler == NULL)
+    Sampler *sampler = calloc_(1, sizeof(Sampler));
+    if (!sampler)
     {
         return error_null(csErrorMemoryAlloc);
     }
-    Gen **channels = (Gen **)malloc_(count * sizeof(Gen *));
-    if (channels == NULL)
+    sampler->channels = malloc_(count * sizeof(Source *));
+    if (!sampler->channels)
     {
         free_(sampler);
         return error_null(csErrorMemoryAlloc);
     }
     for (size_t index = 0; index < count; index++)
     {
-        Func *input = inputs[index];
-        Gen *channel = gen_create(input);
-        if (channel == NULL)
+        Source *channel = gen_source(inputs[index], &sampler->sources);
+        if (!channel)
         {
-            for (size_t i = 0; i < index; i++)
-            {
-                gen_free(channels[i]);
-            }
-            free_(channels);
-            free_(sampler);
+            sampler_free(sampler);
             return error_null_message(csErrorInit, "Unable to build channel %zu", index + 1);
         }
-        channels[index] = channel;
+        sampler->channels[index] = channel;
     }
+    sampler->count = count;
     double tick = 1.0 / (double)sample_rate;
     Eval eval = {
         .wall_tick = tick,
@@ -75,12 +90,8 @@ Sampler *sampler_create(size_t sample_rate, size_t count, Func **inputs)
     eval.params[EvalParamPitchTick] = tick;
     eval.params[EvalParamTempoTick] = tick;
     eval.params[EvalParamSustainTick] = tick;
-    *sampler = (Sampler){
-        .channels = channels,
-        .count = count,
-        .eval = eval,
-        .gain = 1,
-    };
+    sampler->eval = eval;
+    sampler->gain = 1;
     return sampler;
 }
 
@@ -93,6 +104,7 @@ sample_t sampler_quantize(double output)
     return (sample_t)math_clamp(output * 0x8000, -0x8000, 0x7FFF);
 }
 
+/** Advance only the clock, for example on a private FFT lookahead. */
 void sampler_eval_next(Eval *eval)
 {
     eval->wall_time += eval->wall_tick;
@@ -108,6 +120,16 @@ void sampler_eval_next(Eval *eval)
     }
 }
 
+/** Advance the clock and evaluate one frame, including all output channels. */
+void sampler_next(Sampler *sampler)
+{
+    sampler_eval_next(&sampler->eval);
+    for (Source *source = sampler->sources.first; source; source = source->next)
+    {
+        source->value = gen_eval(source->gen, &sampler->eval);
+    }
+}
+
 /** Advance the entire graph before playback so delays, noise and controls stay in sync. */
 void sampler_skip(Sampler *sampler, size_t frames)
 {
@@ -119,11 +141,7 @@ void sampler_skip(Sampler *sampler, size_t frames)
     for (size_t i = 0; i < frames; i++)
     {
         progress_update(&progress, i);
-        sampler_eval_next(&sampler->eval);
-        for (size_t c = 0; c < sampler->count; c++)
-        {
-            gen_eval(sampler->channels[c], &sampler->eval);
-        }
+        sampler_next(sampler);
     }
     progress_finish(&progress);
 }
@@ -133,32 +151,22 @@ void sampler_sample(Sampler *sampler, size_t frame_count, sample_t *buffer)
 {
     for (size_t frame = 0; frame < frame_count; frame++)
     {
-        sampler_eval_next(&sampler->eval);
+        sampler_next(sampler);
         for (size_t index = 0; index < sampler->count; index++)
         {
-            double output = gen_eval(sampler->channels[index], &sampler->eval);
+            double output = sampler->channels[index]->value;
             *(buffer++) = sampler_quantize(output * sampler->gain);
         }
     }
 }
 
-void sampler_free(Sampler *sampler)
-{
-    for (size_t index = 0; index < sampler->count; index++)
-    {
-        gen_free(sampler->channels[index]);
-    }
-    free_(sampler->channels);
-    sampler->channels = NULL;
-    free_(sampler);
-}
-
+/** Count actual generators, including readers and each source tree once. */
 size_t sampler_gen_count(Sampler *sampler)
 {
     size_t sum = 0;
-    for (size_t index = 0; index < sampler->count; index++)
+    for (Source *source = sampler->sources.first; source; source = source->next)
     {
-        sum += gen_count(sampler->channels[index]);
+        sum += gen_count(source->gen);
     }
     return sum;
 }

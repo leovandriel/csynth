@@ -46,7 +46,11 @@ static double fps_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
 }
 
 /**
- * @brief Create a function that displays number of function evals per sample.
+ * @brief Display the average number of generator evaluations per input sample.
+ *
+ * share(fps("bass", bass)) counts the work to generate the bass.
+ * fps("bass", share(bass)) counts only the read of its current sample.
+ * Use play_perf for the whole composition.
  *
  * @param label Label to broadcast.
  * @param input Input signal.

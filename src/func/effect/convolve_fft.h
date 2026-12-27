@@ -105,7 +105,7 @@ static double convolve_fft_eval(__U size_t count, Gen **args, Eval *eval, void *
  * Each block reads block_size input samples before returning its first output.
  * An outer control cannot change samples already computed. Put modulation
  * inside the input and record the output to avoid recording past the end.
- * Use convolve for live input or sample-by-sample control.
+ * Use convolve for live or shared inputs. You can share the FFT output.
  */
 Func *convolve_fft_create(size_t length, size_t block_size, Func *response, Func *input)
 {
@@ -114,7 +114,7 @@ Func *convolve_fft_create(size_t length, size_t block_size, Func *response, Func
         return error_null(csErrorInvalidArgument);
     }
     ConvolveFftContext initial = {.length = length, .block_size = block_size};
-    return func_create(convolve_fft_init, convolve_fft_eval, convolve_fft_free, NULL, sizeof(initial), &initial, FuncFlagNone, response, input);
+    return func_create(convolve_fft_init, convolve_fft_eval, convolve_fft_free, NULL, sizeof(initial), &initial, FuncFlagReadAhead, response, input);
 }
 
 static void convolve_fft_reset(void *context_, __U const void *initial)
@@ -147,14 +147,16 @@ static double convolve_fft_tick_eval(__U size_t count, Gen **args, Eval *eval, v
     return context->block_size ? convolve_fft_eval(2, args + 1, eval, context) : 0;
 }
 
-/** Offline only. The first tick determines both capture length and FFT lookahead. */
+/** Offline only. The first tick determines capture length and FFT lookahead.
+ * The read-ahead restriction covers all arguments, including the tick,
+ * even though only the response and input are evaluated ahead of time. */
 Func *convolve_fft_tick_create(Func *tick, Func *response, Func *input)
 {
     if (!tick || !response || !input)
     {
         return error_null(csErrorInvalidArgument);
     }
-    Func *func = func_create(NULL, convolve_fft_tick_eval, convolve_fft_free, NULL, sizeof(ConvolveFftContext), NULL, FuncFlagNone, tick, response, input);
+    Func *func = func_create(NULL, convolve_fft_tick_eval, convolve_fft_free, NULL, sizeof(ConvolveFftContext), NULL, FuncFlagReadAhead, tick, response, input);
     return func_with_reset(func, convolve_fft_reset);
 }
 

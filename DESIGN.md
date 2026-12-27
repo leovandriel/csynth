@@ -30,8 +30,9 @@
 
 - **Make time and state easy to understand.** A composer should be able
   to tell when a function advances, when it starts over and what it
-  remembers. Let the composer control how time passes in different
-  parts of a composition.
+  remembers. Reusing a function gives each use independent state.
+  Make sharing a running signal an explicit choice. Let the composer
+  control how time passes in different parts of a composition.
 
 - **Build from fundamental operations.** Try expressing a new idea with
   existing functions first. If that proves difficult, look for the

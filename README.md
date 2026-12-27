@@ -504,19 +504,16 @@ directly in C. See [func.h](src/core/func.h) for details.
 | [bank](src/func/bank) | Play instruments and model rooms | `piano_electric`, `room` |
 | [monitor](src/func/monitor) | Inspect or record a signal | `gauge`, `scope`, `record` |
 
-Once defined, the function graph can be sampled using `player` or `writer`.
-These handle audio device setup, sample generation, and cleanup. When
-sampling starts, CSynth turns the graph into a [generator tree](src/core/gen.h).
-Each use of a function gets its own state. For example, if we use the same
-plucked string twice and delay the second one, we can hear the second
-pluck while the first is still ringing.
+The [sampler](src/io/sampler.h) builds [generator trees](src/core/gen.h)
+from the function graph. By default, each use of a function gets its own
+state. Use the same plucked string twice and delay the second one to hear
+a new pluck while the first is still ringing.
 
-The `sampler` orchestrates this process:
-
-1. Creates a generator tree for each channel via `gen_create`
-2. Generates samples by calling `gen_eval` on the root generator
-3. Quantizes samples to the target format
-4. Maintains `EvalParam` state for pitch, tempo, sustain etc.
+Use [`share`](src/func/time/share.h) to play a signal once and reuse its
+current sample. In [Night Train](demo/pieces/night_train.c), the same
+chords feed two different reverbs. The sampler evaluates each source
+once per frame, before anything that reads it. A shared source keeps
+playing even when its listeners rest or restart.
 
 Generators can be reset to their initial state using `gen_reset`. This is useful
 for things like envelopes that need to restart on each trigger. For example, the

@@ -65,7 +65,7 @@ void test_record(void)
     sampler->gain = .5; // Monitor gain must not affect the recorded signal.
     sample_t samples[4];
     sampler_sample(sampler, 2, samples);
-    gen_reset(sampler->channels[0]);
+    gen_reset(sampler->channels[0]->gen);
     sampler_sample(sampler, 2, samples + 2);
     sampler_free(sampler);
     func_free();

@@ -20,8 +20,8 @@ static void measure(const char *name, Func *tone, size_t cycles, size_t stride)
     // Measure the oscillator before PCM quantization or clipping.
     for (size_t i = 0; i < WINDOW; i++)
     {
-        sampler_eval_next(&sampler->eval);
-        samples[i] = gen_eval(sampler->channels[0], &sampler->eval);
+        sampler_next(sampler);
+        samples[i] = sampler->channels[0]->value;
     }
     sampler_free(sampler);
     fourier_fft(samples, WINDOW, false);

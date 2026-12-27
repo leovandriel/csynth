@@ -45,10 +45,10 @@ void test_convolve_fft(void)
     Sampler *sampler = sampler_create(8000, ARGS_FUNC(reference, offline));
     for (size_t i = 0; i < 1000; i++)
     {
-        sampler_eval_next(&sampler->eval);
-        double time = sampler->eval.wall_time;
-        double sample = gen_eval(sampler->channels[0], &sampler->eval);
-        assert_double_range(gen_eval(sampler->channels[1], &sampler->eval), sample - 1e-10, sample + 1e-10);
+        double time = sampler->eval.wall_time + sampler->eval.wall_tick;
+        sampler_next(sampler);
+        double sample = sampler->channels[0]->value;
+        assert_double_range(sampler->channels[1]->value, sample - 1e-10, sample + 1e-10);
         assert_double_equal(sampler->eval.wall_time, time);
     }
     sampler_free(sampler);
@@ -66,7 +66,25 @@ void test_convolve_fft(void)
     assert_long_equal(outputs, 10);
     gen_free(gen);
 
+    // Only the offline version needs future input. Its output can be shared.
+    Func *live = share(sum(_(.125)));
+    Func *filtered = convolve(2, impulse_create(), live);
+    Func *rendered = share(convolve_fft(2, impulse_create(), sum(_(.125))));
+    sampler = sampler_create(8, ARGS_FUNC(filtered, rendered));
+    sample_t frames[8];
+    sampler_sample(sampler, 4, frames);
+    for (int i = 0; i < 4; i++)
+    {
+        assert_long_equal(frames[2 * i], i * 4096);
+        assert_long_equal(frames[2 * i + 1], frames[2 * i]);
+    }
+    sampler_free(sampler);
+
     logger_set_level(LoggerLevelMute);
+    assert_null(sampler_create(8, ARGS_FUNC(live, convolve_fft(2, response, mul_(.5, live)))));
+    assert_null(sampler_create(8, ARGS_FUNC(convolve_fft_seconds(.25, live, input))));
+    // The read-ahead boundary applies to the entire function, including its tick.
+    assert_null(sampler_create(8, ARGS_FUNC(convolve_fft_tick_create(share(_(.25)), response, input))));
     assert_null(convolve_fft(0, response, input));
     assert_null(convolve_fft(SIZE_MAX, response, input));
     assert_null(convolve_fft_create(5, 4, response, input));

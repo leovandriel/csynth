@@ -8,7 +8,7 @@ static void test_quiet_duration(int rate)
     Func *notes = seq_seq(_(.0005), _(1));
     Sampler *sampler = sampler_create(rate, ARGS_FUNC(notes));
     assert_not_null(sampler);
-    Gen *gen = sampler->channels[0];
+    Gen *gen = sampler->channels[0]->gen;
     for (int i = 0; i < (rate + 999) / 1000; i++)
     {
         assert_double_equal(gen_eval(gen, &sampler->eval), .0005);

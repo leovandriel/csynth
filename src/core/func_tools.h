@@ -80,7 +80,7 @@ typedef struct
 {
     /** @brief Function name, used to compare equality. */
     const char *name;
-    /** @brief Function generator count. */
+    /** @brief Occurrences in the expanded function tree. */
     size_t count;
 } FuncStatItem;
 
@@ -124,6 +124,8 @@ int func_stats_compare(FuncStatItem *item_a, FuncStatItem *item_b)
     return item_a->count != item_b->count ? (int)(item_a->count - item_b->count) : strcmp(item_a->name, item_b->name);
 }
 
+/** Count each use in the description, expanding even shared inputs.
+ * Use sampler_gen_count for the number of generators actually built. */
 FuncStat func_stats(Func *func)
 {
     FuncStat stat = {0};
@@ -136,7 +138,7 @@ void func_stats_print(Func *func)
 {
     FuncStat stat = func_stats(func);
     size_t sum = 0;
-    printf("Func stats:\n");
+    printf("Function occurrences in the expanded tree:\n");
     for (size_t i = 0; i < stat.count; i++)
     {
         printf("  ");

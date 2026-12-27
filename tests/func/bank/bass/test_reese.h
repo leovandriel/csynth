@@ -18,7 +18,7 @@ static void test_reese_rate(int rate)
         }
         for (size_t j = 0; j < ARRAY_SIZE(voices); j++)
         {
-            double sample = gen_eval(sampler->channels[j], &sampler->eval);
+            double sample = gen_eval(sampler->channels[j]->gen, &sampler->eval);
             assert_double_range(sample, -2, 2);
             double change = sample - last[j];
             brightness[j] += change * change;
