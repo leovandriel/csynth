@@ -1,0 +1,540 @@
+#ifndef CSYNTH_VIZ_RENDER_H
+#define CSYNTH_VIZ_RENDER_H
+
+#include <SDL2/SDL.h>
+
+#include "./panel.h"
+
+#define VIZ_WIDTH PANEL_COLUMNS
+#define VIZ_HEIGHT 384
+#define VIZ_BAND 128
+#define VIZ_TAB_HEIGHT 38
+
+// Each layout has its own sweep. All pages share one capture and renderer.
+typedef struct
+{
+    const char *title;
+    SDL_Rect tab;
+    int first, end;
+    int next, used;
+    size_t spectrum_age;
+    double seconds, elapsed;
+} VizPage;
+
+typedef struct
+{
+    SDL_Window *window;
+    SDL_Renderer *renderer;
+    int width, height, scale;
+    int page_count, active;
+    VizPage *pages;
+    int count, bands;
+    PanelView *items;
+    SDL_Texture *traces;
+    uint32_t *pixels;
+    double tick;
+} VizRender;
+
+static void viz_render_ink(SDL_Renderer *renderer, uint32_t color, Uint8 alpha)
+{
+    SDL_SetRenderDrawColor(renderer, (Uint8)(color >> 16), (Uint8)(color >> 8), (Uint8)color, alpha);
+}
+
+// Six rows of four pixels per character keep short labels readable
+// without a font file or another SDL dependency.
+static void viz_render_label(VizRender *view, int x, int y, int right, const char *text)
+{
+    int size = 2 * view->scale;
+    static const char alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-. []";
+    static const unsigned glyphs[] = {
+        0x699f99, 0xe9e99e, 0x788887, 0xe9999e, 0xf8e88f, 0xf8e888, 0x78b997,
+        0x99f999, 0xe4444e, 0x111196, 0x9acaa9, 0x88888f, 0x9ff999, 0x9ddb99,
+        0x699996, 0xe99e88, 0x6999b7, 0xe99ea9, 0x78611e, 0xe44444, 0x999996,
+        0x999964, 0x999ff9, 0x996699, 0x996444, 0xf1248f,
+        0x699996, 0x4c444e, 0x69168f, 0xe1611e, 0x99f111, 0xf8e11e, 0x68e996,
+        0xf12244, 0x696996, 0x699716, 0x000f00, 0x000004, 0, 0x644446, 0x622226};
+    for (; *text && x + 4 * size <= right; text++, x += 5 * size)
+    {
+        const char *p = strchr(alphabet, SDL_toupper((unsigned char)*text));
+        unsigned bits = p ? glyphs[p - alphabet] : 0x691204;
+        for (int i = 0; i < 24; i++)
+        {
+            if (bits & (0x800000u >> i))
+            {
+                SDL_Rect pixel = {x + (i % 4) * size, y + (i / 4) * size, size, size};
+                SDL_RenderFillRect(view->renderer, &pixel);
+            }
+        }
+    }
+}
+
+static inline void viz_render_click(VizRender *view, int x, int y)
+{
+    SDL_Point point = {x, y};
+    for (int i = 0; i < view->page_count; i++)
+    {
+        if (SDL_PointInRect(&point, &view->pages[i].tab))
+        {
+            view->active = i;
+            return;
+        }
+    }
+}
+
+static void viz_render_tabs(VizRender *view, int width)
+{
+    int scale = view->scale;
+    SDL_Rect bar = {0, 0, view->width, VIZ_TAB_HEIGHT * scale};
+    viz_render_ink(view->renderer, 0xff0e1223, 255);
+    SDL_RenderFillRect(view->renderer, &bar);
+    // Store hit targets in window coordinates, then scale for HiDPI drawing.
+    int x = 0;
+    for (int i = 0; i < view->page_count; i++)
+    {
+        VizPage *page = &view->pages[i];
+        int letters = (int)strnlen(page->title, width / 10);
+        int space = (width - x) / (view->page_count - i);
+        int w = SDL_min(32 + letters * 10, space);
+        page->tab = (SDL_Rect){x, 0, w, VIZ_TAB_HEIGHT};
+        SDL_Rect box = {x * scale, 0, w * scale, bar.h};
+        x += w;
+        if (i == view->active)
+        {
+            viz_render_ink(view->renderer, 0xff171c31, 255);
+            SDL_RenderFillRect(view->renderer, &box);
+            viz_render_ink(view->renderer, 0xff5fefdb, 255);
+            SDL_Rect mark = {box.x, box.h - 2 * scale, box.w, 2 * scale};
+            SDL_RenderFillRect(view->renderer, &mark);
+        }
+        else
+        {
+            viz_render_ink(view->renderer, 0xff9ba6bf, 255);
+        }
+        int pad = (w - SDL_min(letters, w / 10) * 10) / 2;
+        viz_render_label(view, box.x + pad * scale, 13 * scale, x * scale, page->title);
+    }
+    if (x + 80 <= width)
+    {
+        viz_render_ink(view->renderer, 0xff97a2bd, 255);
+        viz_render_label(view, view->width - 65 * scale, 13 * scale, view->width, "[Tab]");
+    }
+}
+
+static void viz_render_scroll(SDL_Renderer *renderer, SDL_Texture *texture, int column, int filled, int y, int height, SDL_Rect box)
+{
+    // Map both pieces of the circular texture to the same integer seam.
+    int tail = filled - column;
+    int head_width = column * box.w / VIZ_WIDTH;
+    if (tail)
+    {
+        SDL_Rect src = {column, y, tail, height};
+        SDL_Rect dst = {box.x, box.y, box.w - head_width, box.h};
+        SDL_RenderCopy(renderer, texture, &src, &dst);
+    }
+    if (head_width)
+    {
+        SDL_Rect src = {0, y, column, height};
+        SDL_Rect dst = {box.x + box.w - head_width, box.y, head_width, box.h};
+        SDL_RenderCopy(renderer, texture, &src, &dst);
+    }
+}
+
+// Store spectra as pixels and keep the original ranges for resizable plots.
+static void viz_render_strip(VizRender *view, VizPage *page)
+{
+    // Adjacent columns can be just one sample apart on short sweeps.
+    bool refresh = !page->used || page->spectrum_age >= PANEL_WINDOW / 64;
+    if (refresh)
+    {
+        page->spectrum_age = 0;
+    }
+    for (int i = page->first; i < page->end; i++)
+    {
+        PanelView *row = &view->items[i];
+        if (row->panel.kind == PanelSpectrogram)
+        {
+            uint32_t *pixels = view->pixels + row->band * VIZ_BAND;
+            if (refresh)
+            {
+                size_t bins = panel_spectrum(row, view->tick);
+                panel_bins(pixels, VIZ_BAND, row->window->bins, bins);
+            }
+            SDL_Rect strip = {page->next, row->band * VIZ_BAND, 1, VIZ_BAND};
+            SDL_UpdateTexture(view->traces, &strip, pixels, sizeof(*pixels));
+        }
+        else if (row->panel.kind == PanelPlot)
+        {
+            row->history[page->next] = row->range;
+            row->range.present = false;
+        }
+    }
+    page->next = (page->next + 1) % VIZ_WIDTH;
+    if (page->used < VIZ_WIDTH)
+    {
+        page->used++;
+    }
+}
+
+static SDL_Rect viz_render_rect(PanelBox box, int width, int height)
+{
+    int x = (int)round(box.left * width);
+    int y = (int)round(box.top * height);
+    return (SDL_Rect){x, y, (int)round(box.right * width) - x, (int)round(box.bottom * height) - y};
+}
+
+static void viz_render_plot(SDL_Renderer *renderer, const PanelView *row, int next, SDL_Rect box)
+{
+    VizPanel p = row->panel;
+    if (p.kind == PanelAttack && row->peak)
+    {
+        p.max = row->peak * 1.05;
+        p.min = -p.max;
+    }
+    if (p.min <= 0 && p.max >= 0)
+    {
+        int y = box.y + panel_y(p, 0, box.h);
+        SDL_SetRenderDrawColor(renderer, 48, 53, 80, 255);
+        SDL_RenderDrawLine(renderer, box.x, y, box.x + box.w - 1, y);
+    }
+    SDL_Rect bars[VIZ_WIDTH];
+    int count = 0;
+    int n = SDL_min(box.w, VIZ_WIDTH);
+    for (int i = 0; i < n; i++)
+    {
+        PanelRange range = panel_range(row->history, VIZ_WIDTH, next, i * VIZ_WIDTH / n, (i + 1) * VIZ_WIDTH / n);
+        if (range.present)
+        {
+            int x = i * box.w / n;
+            int top = panel_y(p, range.high, box.h);
+            int bottom = panel_y(p, range.low, box.h);
+            // Connect adjacent ranges on a fast sweep, preserving actual rests.
+            if (p.kind == PanelAttack && count && bars[count - 1].x + bars[count - 1].w == box.x + x)
+            {
+                SDL_Rect prev = bars[count - 1];
+                top = SDL_min(top, prev.y + prev.h - box.y);
+                bottom = SDL_max(bottom, prev.y - 1 - box.y);
+            }
+            bars[count++] = (SDL_Rect){box.x + x, box.y + top, (i + 1) * box.w / n - x, bottom - top + 1};
+        }
+    }
+    viz_render_ink(renderer, row->color, 255);
+    SDL_RenderFillRects(renderer, bars, count);
+}
+
+// Draw one point of line weight, including on a Retina display.
+static void viz_render_line(VizRender *view, uint32_t color, SDL_Point *points, int count)
+{
+    viz_render_ink(view->renderer, color, 255);
+    SDL_RenderDrawLines(view->renderer, points, count);
+    for (int i = 1; i < view->scale; i++)
+    {
+        for (int j = 0; j < count; j++)
+        {
+            points[j].y++;
+        }
+        SDL_RenderDrawLines(view->renderer, points, count);
+    }
+}
+
+static void viz_render_wave(VizRender *view, const PanelView *row, SDL_Rect box)
+{
+    SDL_Renderer *r = view->renderer;
+    const PanelWindow *w = row->window;
+    size_t start = panel_trigger(w);
+    SDL_Point points[PANEL_WINDOW / 2];
+    int n = PANEL_WINDOW / 2;
+    SDL_SetRenderDrawColor(r, 48, 53, 80, 255);
+    int middle = box.y + panel_y(row->panel, 0, box.h);
+    SDL_RenderDrawLine(r, box.x, middle, box.x + box.w - 1, middle);
+    // One trigger for both channels preserves their relative phase.
+    for (int ch = 0; ch < (row->panel.source.mix ? 2 : 1); ch++)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            double value = w[ch].samples[(start + i) % PANEL_WINDOW];
+            points[i] = (SDL_Point){box.x + i * (box.w - 1) / (n - 1), box.y + panel_y(row->panel, value, box.h)};
+        }
+        viz_render_line(view, ch ? 0xff5fefdb : row->color, points, n);
+    }
+}
+
+// Linear frequency spacing makes harmonic intervals easy to compare.
+// Group peaks when several bins map to one column.
+static void viz_render_spectrum(VizRender *view, PanelView *row, SDL_Rect box)
+{
+    SDL_Renderer *r = view->renderer;
+    size_t bins = panel_spectrum(row, view->tick);
+    if (box.w < 1 || bins == 0)
+    {
+        return;
+    }
+    size_t n = SDL_min((size_t)box.w, bins);
+    SDL_Point points[PANEL_WINDOW / 2 + 1];
+    int bottom = box.y + box.h - 1;
+    for (size_t i = 0; i < n; i++)
+    {
+        double peak = 0;
+        for (size_t j = i * bins / n; j < (i + 1) * bins / n; j++)
+        {
+            peak = fmax(peak, (j ? 4 : 2) * row->window->bins[j]);
+        }
+        double level = math_clamp(1 + fourier_value_to_db(peak) / DB_RANGE, 0, 1);
+        int height = (int)round(level * (box.h - 1));
+        int x = (int)(i * (size_t)box.w / n);
+        points[i] = (SDL_Point){box.x + x, bottom - height};
+    }
+    points[n] = (SDL_Point){box.x + box.w - 1, points[n - 1].y};
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    viz_render_ink(r, row->color, 48);
+    for (size_t i = 0; i < n; i++)
+    {
+        SDL_Point a = points[i], b = points[i + 1];
+        for (int x = a.x; x < b.x; x++)
+        {
+            int y = a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+            SDL_RenderDrawLine(r, x, y, x, bottom);
+        }
+    }
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
+    viz_render_line(view, row->color, points, (int)n + 1);
+}
+
+static void viz_render_header(VizRender *view, PanelView *row, SDL_Rect box)
+{
+    VizPanel p = row->panel;
+    int scale = view->scale;
+    int right = box.x + box.w - 8 * scale;
+    int y = box.y + 8 * scale;
+    char text[64], name[64];
+    snprintf(name, sizeof(name), "%.60s", p.source.name);
+    if (p.source.index || (row->signal && row->signal->next))
+    {
+        snprintf(name, sizeof(name), "%.38s [%zu]", p.source.name, p.source.index);
+    }
+    if (p.kind == PanelAttack)
+    {
+        snprintf(text, sizeof(text), "attack  peak %.2f", row->peak);
+    }
+    else if (p.kind == PanelScope)
+    {
+        snprintf(text, sizeof(text), "scope  %.1f ms", PANEL_WINDOW * 500 * view->tick);
+    }
+    else if (p.kind == PanelSpectrum || p.kind == PanelSpectrogram)
+    {
+        double nyquist = .5 / view->tick;
+        double hz = p.max ? fmin(nyquist, p.max) : nyquist;
+        snprintf(text, sizeof(text), "%s  0 - %.5g Hz", p.kind == PanelSpectrum ? "spectrum" : "spectrogram", hz);
+    }
+    else
+    {
+        snprintf(text, sizeof(text), "%.4g to %.4g", p.min, p.max);
+    }
+    int info = right - 10 * scale * (int)strlen(text);
+    viz_render_ink(view->renderer, row->color, 255);
+    viz_render_label(view, box.x + 9 * scale, y, right, name);
+    if (info > box.x + scale * (22 + 10 * (int)strlen(name)))
+    {
+        SDL_SetRenderDrawColor(view->renderer, 151, 162, 189, 255);
+        viz_render_label(view, info, y, right, text);
+    }
+}
+
+// Shade the interval shown in a companion attack panel.
+static void viz_render_highlight(VizRender *view, const PanelView *plot, SDL_Rect box)
+{
+    const VizPage *page = &view->pages[view->active];
+    const PanelView *hit = plot->attack;
+    if (hit && hit->peak)
+    {
+        double start = page->seconds - hit->age + page->elapsed;
+        int left = (int)round(box.w * math_clamp(start / page->seconds, 0, 1));
+        int right = (int)round(box.w * math_clamp((start + PANEL_ATTACK_SECONDS) / page->seconds, 0, 1));
+        SDL_Rect mark = {box.x + left, box.y, right - left, box.h};
+        SDL_SetRenderDrawBlendMode(view->renderer, SDL_BLENDMODE_BLEND);
+        viz_render_ink(view->renderer, plot->color, 55);
+        SDL_RenderFillRect(view->renderer, &mark);
+        SDL_SetRenderDrawBlendMode(view->renderer, SDL_BLENDMODE_NONE);
+    }
+}
+
+static void viz_render_traces(VizRender *view)
+{
+    const VizPage *page = &view->pages[view->active];
+    SDL_Renderer *r = view->renderer;
+    int scale = view->scale;
+    int top = view->page_count > 1 ? VIZ_TAB_HEIGHT * scale : 0;
+    for (int i = page->first; i < page->end; i++)
+    {
+        PanelView *row = &view->items[i];
+        VizPanel p = row->panel;
+        SDL_Rect box = viz_render_rect(row->box, view->width, view->height - top - 24 * scale);
+        box.y += top;
+        if (box.w < 4 || box.h < 4 * scale)
+        {
+            continue;
+        }
+        int right = box.x + box.w - 8 * scale;
+        int bottom = box.y + box.h - 1;
+        SDL_SetRenderDrawColor(r, 45, 51, 73, 255);
+        SDL_RenderDrawLine(r, box.x, bottom, box.x + box.w - 1, bottom);
+        if (box.x)
+        {
+            SDL_RenderDrawLine(r, box.x, box.y, box.x, bottom);
+            box.x += 1;
+            box.w -= 1;
+        }
+        if (box.h >= 48 * scale)
+        {
+            viz_render_header(view, row, box);
+            box.y += 27 * scale;
+            box.h -= 27 * scale;
+        }
+        box.h -= scale + 1;
+        switch (p.kind)
+        {
+        case PanelAttack:
+            viz_render_plot(r, row, 0, box);
+            break;
+        case PanelScope:
+            viz_render_wave(view, row, box);
+            break;
+        case PanelSpectrum:
+            viz_render_spectrum(view, row, box);
+            break;
+        case PanelSpectrogram:
+            viz_render_scroll(r, view->traces, page->next, page->used, row->band * VIZ_BAND, VIZ_BAND, box);
+            break;
+        case PanelPlot:
+            viz_render_highlight(view, row, box);
+            viz_render_plot(r, row, page->next, box);
+            break;
+        }
+        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(r, 145, 155, 185, 45);
+        for (int j = 1; j < 4; j++)
+        {
+            int x = box.x + box.w * j / 4;
+            SDL_RenderDrawLine(r, x, box.y, x, bottom - 1);
+        }
+        SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
+        if (row->box.bottom == 1 && box.w >= 146 * scale && (p.kind == PanelPlot || p.kind == PanelSpectrogram || p.kind == PanelAttack))
+        {
+            char start[32] = "0 ms", end[32] = "now";
+            if (p.kind == PanelAttack)
+            {
+                snprintf(end, sizeof(end), "%.0f ms", 1000 * PANEL_ATTACK_SECONDS);
+            }
+            else
+            {
+                snprintf(start, sizeof(start), "-%.3g s", page->seconds);
+            }
+            SDL_SetRenderDrawColor(r, 151, 162, 189, 255);
+            int x = right - (int)strlen(end) * 10 * scale;
+            viz_render_label(view, box.x + 9 * scale, bottom + 7 * scale, x - 10 * scale, start);
+            viz_render_label(view, x, bottom + 7 * scale, right, end);
+        }
+    }
+}
+
+static void viz_render_free(VizRender *view)
+{
+    free_(view->pixels);
+    SDL_DestroyTexture(view->traces);
+    free_(view->pages);
+    SDL_DestroyRenderer(view->renderer);
+    SDL_DestroyWindow(view->window);
+    view->window = NULL;
+}
+
+static csError viz_render_init(VizRender *view)
+{
+    SDL_Rect bounds = {0, 0, VIZ_WIDTH, VIZ_HEIGHT};
+    SDL_GetDisplayUsableBounds(0, &bounds);
+    view->tick = 1.0 / SAMPLE_RATE;
+    view->width = VIZ_WIDTH;
+    view->height = VIZ_HEIGHT;
+    int top = view->page_count > 1 ? VIZ_TAB_HEIGHT : 0;
+    for (int i = 0; i < view->count; i++)
+    {
+        PanelBox box = view->items[i].box;
+        view->width = SDL_max(view->width, (int)fmin(bounds.w, ceil(380 / (box.right - box.left))));
+        view->height = SDL_max(view->height, (int)fmin(bounds.h - 40, ceil(144 / (box.bottom - box.top)) + 24 + top));
+    }
+    view->window = SDL_CreateWindow("CSynth", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, view->width, view->height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+    view->renderer = view->window ? SDL_CreateRenderer(view->window, -1, 0) : NULL;
+    if (view->bands && view->renderer)
+    {
+        view->pixels = malloc_(view->bands * VIZ_BAND * sizeof(uint32_t));
+        if (!view->pixels)
+        {
+            return csErrorMemoryAlloc;
+        }
+        view->traces = SDL_CreateTexture(view->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, VIZ_WIDTH, view->bands * VIZ_BAND);
+    }
+    if (!view->renderer || (view->bands && !view->traces))
+    {
+        return error_type_message(csErrorDisplay, "Unable to display playback: %s", SDL_GetError());
+    }
+#if SDL_VERSION_ATLEAST(2, 0, 12)
+    if (view->traces)
+    {
+        SDL_SetTextureScaleMode(view->traces, SDL_ScaleModeLinear);
+    }
+#endif
+    SDL_SetWindowMinimumSize(view->window, 240, 144);
+    return csErrorNone;
+}
+
+static void viz_render_push(VizRender *view, size_t index, MonitorFrame frame)
+{
+    view->tick = frame.tick;
+    for (int i = 0; i < view->count; i++)
+    {
+        if (frame.discontinuity)
+        {
+            panel_clear(&view->items[i]);
+        }
+        panel_sample(&view->items[i], index, frame);
+    }
+    // Update all windows before transforming shared signals on any page.
+    for (int i = 0; i < view->page_count; i++)
+    {
+        VizPage *page = &view->pages[i];
+        if (frame.discontinuity)
+        {
+            page->next = page->used = 0;
+            page->elapsed = 0;
+        }
+        page->seconds = fmax(page->seconds, VIZ_WIDTH * frame.tick);
+        page->spectrum_age++;
+        page->elapsed += frame.tick;
+        double interval = page->seconds / VIZ_WIDTH;
+        if (page->elapsed >= interval)
+        {
+            page->elapsed -= interval;
+            viz_render_strip(view, page);
+        }
+    }
+}
+
+static void viz_render_draw(VizRender *view)
+{
+    SDL_GetRendererOutputSize(view->renderer, &view->width, &view->height);
+    if (view->width < 1 || view->height < 1)
+    {
+        return;
+    }
+    int points;
+    SDL_GetWindowSize(view->window, &points, NULL);
+    view->scale = points > 0 ? SDL_clamp((view->width + points / 2) / points, 1, 3) : 1;
+    SDL_SetRenderDrawColor(view->renderer, 7, 10, 24, 255);
+    SDL_RenderClear(view->renderer);
+    if (view->page_count > 1)
+    {
+        viz_render_tabs(view, points);
+    }
+    viz_render_traces(view);
+    SDL_RenderPresent(view->renderer);
+}
+
+#endif // CSYNTH_VIZ_RENDER_H

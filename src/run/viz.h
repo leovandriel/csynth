@@ -1,137 +1,73 @@
 #ifndef CSYNTH_VIZ_H
 #define CSYNTH_VIZ_H
 
-#include <SDL2/SDL.h>
+#ifdef __APPLE__
+#include <dlfcn.h>
+#include <objc/objc.h>
+#endif
 
+#include "../func/monitor/label.h"
 #include "../ui/terminal.h"
-#include "../util/fourier.h"
+#include "../ui/viz_render.h"
 #include "./play.h"
 
-#define VIZ_WIDTH 768
-#define VIZ_HEIGHT 384
-#define VIZ_WINDOW 2048
-#define VIZ_HOP (VIZ_WINDOW / 4)
+// A reference identifies the label wrapper itself, even for duplicate
+// display names. The selector runs once when constructing the view.
+static inline VizSource viz_mix(void) { return (VizSource){.mix = true}; }
+static inline VizSource viz_name(const char *name) { return (VizSource){.name = name}; }
+static inline VizSource viz_reference(const Func *func) { return (VizSource){.func = func}; }
+static inline VizSource viz_source(VizSource source) { return source; }
+static inline VizSource viz_instance(VizSource source, size_t index)
+{
+    source.index = index;
+    return source;
+}
+
+#define VIZ_SOURCE(x) _Generic((x), Func *: viz_reference, const Func *: viz_reference, VizSource: viz_source, default: viz_name)(x)
+#define instance(x, i) viz_instance(VIZ_SOURCE(x), i)
+#define plot_(x, lo, hi) ((VizPanel){.source = VIZ_SOURCE(x), .min = (lo), .max = (hi)})
+#define plot(x) plot_(x, -1, 1)
+#define attack(x) ((VizPanel){.source = VIZ_SOURCE(x), .kind = PanelAttack, .min = -1, .max = 1})
+#define scope(x) ((VizPanel){.source = VIZ_SOURCE(x), .kind = PanelScope, .min = -1, .max = 1})
+#define spectrum_(x, hz) ((VizPanel){.source = VIZ_SOURCE(x), .kind = PanelSpectrum, .max = (hz)})
+#define spectrum(x) spectrum_(x, 0)
+#define spectrogram_(x, hz) ((VizPanel){.source = VIZ_SOURCE(x), .max = (hz), .kind = PanelSpectrogram})
+#define spectrogram(x) spectrogram_(x, 0)
+
+static inline VizPanel viz_group(bool horizontal, size_t count, const VizPanel *children)
+{
+    return (VizPanel){.horizontal = horizontal, .count = count, .children = children};
+}
+
+#define row(...) viz_group(true, ARGS_TYPE(VizPanel, __VA_ARGS__))
+#define column(...) viz_group(false, ARGS_TYPE(VizPanel, __VA_ARGS__))
+
+static inline VizPanel viz_tab(const char *title, double seconds, size_t count, const VizPanel *children)
+{
+    return (VizPanel){.title = title ? title : "", .seconds = seconds, .count = count, .children = children};
+}
+
+#define tab(name, ...) viz_tab(name, 0, ARGS_TYPE(VizPanel, __VA_ARGS__))
+#define tab_time(name, seconds, ...) viz_tab(name, seconds, ARGS_TYPE(VizPanel, __VA_ARGS__))
 
 typedef struct
 {
-    SDL_Window *window;
-    SDL_Renderer *renderer;
-    SDL_Texture *history;
-    double samples[2][VIZ_WINDOW];
-    size_t offset;
-    int column, filled;
-    bool scope;
+    VizRender display;
     bool terminal_checked, terminal_active;
     struct termios original;
-    double start;
+    double start, seconds;
+    size_t requested;
+    PanelLeaf panels[];
 } Viz;
 
-static uint32_t viz_color(double magnitude)
+static void viz_destroy(VizRender *view)
 {
-    // Dark blue through violet and orange to warm white over an 80 dB range.
-    double level = (fourier_value_to_db(4 * magnitude) + DB_RANGE) / DB_RANGE;
-    uint32_t r = 7 + (uint32_t)(248 * math_clamp(2 * level - .35, 0, 1));
-    uint32_t g = 10 + (uint32_t)(245 * math_clamp(1.8 * level - .75, 0, 1));
-    uint32_t b = 24 + (uint32_t)(185 * math_clamp(1 - fabs(3 * level - 1), 0, 1) + 190 * math_clamp(4 * level - 3, 0, 1));
-    return 0xff000000 | (r << 16) | (g << 8) | b;
+    panel_free(view->items, view->count);
+    viz_render_free(view);
 }
 
-static void viz_column(Viz *view)
+static void viz_close(VizRender *view)
 {
-    double left[VIZ_WINDOW / 2], right[VIZ_WINDOW / 2];
-    fourier_transform(view->samples[0], VIZ_WINDOW, view->offset, left);
-    fourier_transform(view->samples[1], VIZ_WINDOW, view->offset, right);
-
-    // Give low frequencies more space. Keep the strongest bin from either
-    // channel so opposite-phase stereo signals remain visible.
-    uint32_t pixels[VIZ_HEIGHT];
-    size_t first = 0;
-    for (size_t y = 0; y < VIZ_HEIGHT; y++)
-    {
-        size_t end = (y + 1) * (y + 1) * (VIZ_WINDOW / 2) / (VIZ_HEIGHT * VIZ_HEIGHT);
-        double peak = fmax(left[first], right[first]);
-        for (size_t i = first + 1; i < end; i++)
-        {
-            peak = fmax(peak, fmax(left[i], right[i]));
-        }
-        pixels[VIZ_HEIGHT - 1 - y] = viz_color(peak);
-        first = end;
-    }
-    SDL_Rect strip = {view->column, 0, 1, VIZ_HEIGHT};
-    SDL_UpdateTexture(view->history, &strip, pixels, sizeof(*pixels));
-    view->column = (view->column + 1) % VIZ_WIDTH;
-    if (view->filled < VIZ_WIDTH)
-    {
-        view->filled++;
-    }
-}
-
-static void viz_spectrogram(Viz *view)
-{
-    // Scroll by drawing the two sides of the circular texture in time order.
-    int tail = view->filled - view->column;
-    if (tail)
-    {
-        SDL_Rect src = {view->column, 0, tail, VIZ_HEIGHT};
-        SDL_Rect dst = {0, 0, tail, VIZ_HEIGHT};
-        SDL_RenderCopy(view->renderer, view->history, &src, &dst);
-    }
-    if (view->column)
-    {
-        SDL_Rect src = {0, 0, view->column, VIZ_HEIGHT};
-        SDL_Rect dst = {VIZ_WIDTH - view->column, 0, view->column, VIZ_HEIGHT};
-        SDL_RenderCopy(view->renderer, view->history, &src, &dst);
-    }
-}
-
-static void viz_scope(Viz *view)
-{
-    SDL_SetRenderDrawColor(view->renderer, 35, 40, 59, 255);
-    for (int x = 0; x < VIZ_WIDTH; x += VIZ_WIDTH / 12)
-    {
-        SDL_RenderDrawLine(view->renderer, x, 0, x, VIZ_HEIGHT);
-    }
-    for (int y = 0; y < VIZ_HEIGHT; y += VIZ_HEIGHT / 6)
-    {
-        SDL_RenderDrawLine(view->renderer, 0, y, VIZ_WIDTH, y);
-    }
-
-    // Trigger on a rising zero crossing. Preserve relative stereo phase.
-    size_t start = view->offset;
-    for (size_t i = 1; i < VIZ_WINDOW - VIZ_WIDTH; i++)
-    {
-        size_t j = (view->offset + i) % VIZ_WINDOW;
-        if (view->samples[0][(j + VIZ_WINDOW - 1) % VIZ_WINDOW] <= 0 && view->samples[0][j] > 0)
-        {
-            start = j;
-            break;
-        }
-    }
-    for (int ch = 0; ch < 2; ch++)
-    {
-        SDL_Point trace[VIZ_WIDTH];
-        for (int x = 0; x < VIZ_WIDTH; x++)
-        {
-            double sample = view->samples[ch][(start + x) % VIZ_WINDOW];
-            trace[x] = (SDL_Point){x, (int)((1 - sample) * (VIZ_HEIGHT - 1) / 2)};
-        }
-        SDL_SetRenderDrawColor(view->renderer, ch ? 95 : 255, ch ? 239 : 162, ch ? 219 : 74, 255);
-        SDL_RenderDrawLines(view->renderer, trace, VIZ_WIDTH);
-    }
-}
-
-static void viz_destroy(Viz *view)
-{
-    SDL_DestroyTexture(view->history);
-    SDL_DestroyRenderer(view->renderer);
-    SDL_DestroyWindow(view->window);
-    SDL_QuitSubSystem(SDL_INIT_VIDEO);
-    view->window = NULL;
-}
-
-static void viz_close(void *context)
-{
-    Viz *view = context;
     if (view->window)
     {
         monitor_stop();
@@ -142,7 +78,8 @@ static void viz_close(void *context)
 static void viz_free(void *context)
 {
     Viz *view = context;
-    viz_close(view);
+    viz_close(&view->display);
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
     if (view->terminal_active)
     {
         terminal_restore(view->original);
@@ -150,30 +87,101 @@ static void viz_free(void *context)
     }
 }
 
-static void viz_title(Viz *view)
+// Resolve the default layout after the player has built the live generators.
+static csError viz_bind(Viz *run)
 {
-    SDL_SetWindowTitle(view->window, view->scope ? "CSynth   /   Scope     [Tab] Spectrogram" : "CSynth   /   Spectrogram     [Tab] Scope");
+    VizRender *view = &run->display;
+    if (!isfinite(run->seconds) || run->seconds <= 0 || !view->page_count)
+    {
+        return error_type(csErrorInvalidArgument);
+    }
+    int labels = 0;
+    if (!run->requested)
+    {
+        for (Trace *t = trace_buffer_list; t; t = t->next)
+        {
+            labels += t->instances != NULL;
+        }
+    }
+    view->count = run->requested ? (int)run->requested : (labels ? labels : 2);
+    view->pages = calloc_(view->page_count, sizeof(VizPage));
+    view->items = calloc_(view->count, sizeof(PanelView));
+    if (!view->items || !view->pages)
+    {
+        return csErrorMemoryAlloc;
+    }
+    VizPage *page = view->pages;
+    page->seconds = run->seconds;
+    if (run->requested)
+    {
+        for (int i = 0; i < view->count; i++)
+        {
+            PanelLeaf leaf = run->panels[i];
+            if (leaf.panel.title)
+            {
+                if (i)
+                {
+                    page->end = i;
+                    page++;
+                }
+                page->first = i;
+                page->title = leaf.panel.title;
+                page->seconds = leaf.panel.seconds ? leaf.panel.seconds : run->seconds;
+            }
+            view->items[i].panel = leaf.panel;
+            view->items[i].box = leaf.box;
+        }
+    }
+    else
+    {
+        if (labels)
+        {
+            for (Trace *t = trace_buffer_list; t; t = t->next)
+            {
+                if (t->instances)
+                {
+                    view->items[--labels].panel = plot(t->source);
+                }
+            }
+        }
+        else
+        {
+            view->items[0].panel = scope(viz_mix());
+            view->items[1].panel = spectrogram(viz_mix());
+        }
+        for (int i = 0; i < view->count; i++)
+        {
+            view->items[i].box = (PanelBox){0, (double)i / view->count, 1, (double)(i + 1) / view->count};
+        }
+    }
+    page->end = view->count;
+    return panel_prepare(view->items, view->count, &view->bands);
 }
 
 static csError viz_init(void *context)
 {
-    Viz *view = context;
+    Viz *run = context;
+    VizRender *view = &run->display;
+    if (atomic_load(&monitor_global.active))
+    {
+        return error_type_message(csErrorDisplay, "Monitor already in use");
+    }
     if (SDL_InitSubSystem(SDL_INIT_VIDEO) < 0)
     {
         return error_type_message(csErrorDisplay, "%s", SDL_GetError());
     }
-    view->window = SDL_CreateWindow("CSynth", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, VIZ_WIDTH, VIZ_HEIGHT, SDL_WINDOW_RESIZABLE);
-    view->renderer = view->window ? SDL_CreateRenderer(view->window, -1, 0) : NULL;
-    view->history = view->renderer ? SDL_CreateTexture(view->renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, VIZ_WIDTH, VIZ_HEIGHT) : NULL;
-    if (!view->history || !monitor_start())
+    csError error = viz_bind(run);
+    if (!error)
     {
-        log_error("Unable to display playback: %s", view->history ? "monitor already in use" : SDL_GetError());
-        viz_destroy(view);
-        return csErrorDisplay;
+        error = viz_render_init(view);
     }
-    SDL_RenderSetLogicalSize(view->renderer, VIZ_WIDTH, VIZ_HEIGHT);
-    viz_title(view);
-    view->start = time_sec();
+    if (error || !monitor_start())
+    {
+        viz_destroy(view);
+        SDL_QuitSubSystem(SDL_INIT_VIDEO);
+        return error ? error : error_type(csErrorDisplay);
+    }
+    run->start = time_sec();
     return csErrorNone;
 }
 
@@ -193,29 +201,53 @@ static int viz_terminal_key(Viz *view)
     return view->terminal_active ? terminal_read(EXIT_KEY) : 0;
 }
 
+#ifdef __APPLE__
+// Closing the last Cocoa window leaves the app active with no key window.
+// Send [NSApp hide:nil] so the previous app (usually the terminal) gets
+// Ctrl+C. Use the runtime already loaded by SDL, keeping the demo plain C.
+static void viz_hide_app(void)
+{
+    id *app = dlsym(RTLD_DEFAULT, "NSApp");
+    SEL (*register_selector)(const char *) = dlsym(RTLD_DEFAULT, "sel_registerName");
+    void (*send_message)(id, SEL, id) = dlsym(RTLD_DEFAULT, "objc_msgSend");
+    if (app && *app && register_selector && send_message)
+    {
+        send_message(*app, register_selector("hide:"), nil);
+    }
+}
+#endif
+
 static csRunOrError viz_tick(void *context)
 {
-    Viz *view = context;
-    int terminal_key = viz_terminal_key(view);
-    if (terminal_key < 0)
+    Viz *run = context;
+    VizRender *view = &run->display;
+    int terminal_key = viz_terminal_key(run);
+    if (terminal_key < 0 || terminal_key == '\003')
     {
         return (csRunOrError){.run = csBreak};
     }
     if (terminal_key > 0)
     {
-        control_input_keyboard(time_sec() - view->start, terminal_key);
+        control_input_keyboard(time_sec() - run->start, terminal_key);
     }
-    if (!view->window)
-    {
-        return (csRunOrError){.run = csContinue};
-    }
+    // macOS needs the main event queue serviced even without a window.
     SDL_Event event;
     while (SDL_PollEvent(&event))
     {
         if (event.type == SDL_QUIT || (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_CLOSE))
         {
+#ifdef __APPLE__
+            if (view->window && SDL_GetKeyboardFocus() == view->window && !strcmp(SDL_GetCurrentVideoDriver(), "cocoa"))
+            {
+                viz_hide_app();
+            }
+#endif
             viz_close(view);
-            return (csRunOrError){.run = csContinue};
+            continue;
+        }
+        if (view->window && event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT)
+        {
+            viz_render_click(view, event.button.x, event.button.y);
         }
         if (event.type == SDL_KEYDOWN)
         {
@@ -224,52 +256,110 @@ static csRunOrError viz_tick(void *context)
             {
                 return (csRunOrError){.run = csBreak};
             }
-            if (key.sym == SDLK_TAB)
+            if (key.sym == SDLK_TAB && view->page_count > 1)
             {
-                if (!event.key.repeat)
+                if (view->window && !event.key.repeat)
                 {
-                    view->scope = !view->scope;
-                    view->column = view->filled = 0;
-                    viz_title(view);
+                    int step = key.mod & KMOD_SHIFT ? view->page_count - 1 : 1;
+                    view->active = (view->active + step) % view->page_count;
                 }
             }
             else
             {
-                control_input_keyboard(time_sec() - view->start, key.sym);
+                control_input_keyboard(time_sec() - run->start, key.sym);
             }
         }
     }
 
-    MonitorFrame block[MONITOR_CAPACITY];
-    size_t count = monitor_read(block, MONITOR_CAPACITY);
-    for (size_t i = 0; i < count; i++)
+    if (!view->window)
     {
-        view->samples[0][view->offset] = block[i].left / 32768.0;
-        view->samples[1][view->offset] = block[i].right / 32768.0;
-        view->offset = (view->offset + 1) % VIZ_WINDOW;
-        if (!view->scope && view->offset % VIZ_HOP == 0)
-        {
-            viz_column(view);
-        }
+        return (csRunOrError){.run = csContinue};
     }
-    SDL_SetRenderDrawColor(view->renderer, 7, 10, 24, 255);
-    SDL_RenderClear(view->renderer);
-    if (view->scope)
+    MonitorBlock block = monitor_peek();
+    for (size_t i = 0; i < block.count; i++)
     {
-        viz_scope(view);
+        size_t index = (block.start + i) % MONITOR_CAPACITY;
+        viz_render_push(view, index, monitor_global.frames[index]);
     }
-    else
-    {
-        viz_spectrogram(view);
-    }
-    SDL_RenderPresent(view->renderer);
+    monitor_release(block);
+    viz_render_draw(view);
     return (csRunOrError){.run = csContinue};
 }
 
-/** Observe the playing mix. Tab switches views. Closing the window keeps playback running. */
-RunLoop viz(void)
+// Consume compound literals immediately. A named page starts at its first leaf.
+static size_t viz_layout(size_t count, const VizPanel *panels, PanelLeaf *out)
 {
-    return (RunLoop){.init = viz_init, .tick = viz_tick, .free = viz_free, .context = calloc_(1, sizeof(Viz)), .manage_context = true};
+    PanelBox box = {0, 0, 1, 1};
+    if (!panels[0].title)
+    {
+        return panel_layout(viz_group(false, count, panels), box, out);
+    }
+    size_t n = 0;
+    for (size_t i = 0; i < count; i++)
+    {
+        VizPanel page = panels[i];
+        if (!page.title || !*page.title || !page.count || !isfinite(page.seconds) || page.seconds < 0)
+        {
+            return 0;
+        }
+        VizPanel group = viz_group(false, page.count, page.children);
+        size_t leaves = panel_layout(group, box, out ? out + n : NULL);
+        if (!leaves || leaves > INT_MAX - n)
+        {
+            return 0;
+        }
+        if (out)
+        {
+            out[n].panel.title = page.title;
+            out[n].panel.seconds = page.seconds;
+        }
+        n += leaves;
+    }
+    return n;
 }
+
+/** viz() plots each live label, or the stereo mix if there are no labels.
+ * Select a label by name or by the Func returned by label(). Repeated uses
+ * follow sampler construction order. instance(bass, 1) selects the second.
+ *
+ * Stack panels vertically or group with row() and column(). plot_(x, lo, hi)
+ * sets a fixed range. attack(x) holds the latest 40 ms attack, scaled to
+ * its peak. scope(x) triggers on a rising zero crossing. spectrum_(x, hz)
+ * and spectrogram_(x, hz) set the upper frequency of the 4096-sample FFT.
+ * viz_mix() selects the stereo output. Its scope overlays both channels.
+ * Plot and spectrum panels keep peaks from either channel. The attack
+ * panel follows the channel with the larger absolute sample value.
+ *
+ * Use either panels or named tabs at the top level. tab_time(name, seconds,
+ * ...) overrides the viz_time() history length for one tab. Keep names
+ * alive through playback. All tabs continue tracking while hidden.
+ */
+RunLoop viz_create(double seconds, size_t count, const VizPanel *panels)
+{
+    size_t leaves = count && panels ? viz_layout(count, panels, NULL) : 0;
+    if (leaves > (SIZE_MAX - sizeof(Viz)) / sizeof(PanelLeaf) || leaves > INT_MAX / VIZ_BAND)
+    {
+        return (RunLoop){.manage_context = true};
+    }
+    Viz *run = calloc_(1, sizeof(Viz) + leaves * sizeof(PanelLeaf));
+    if (run)
+    {
+        run->seconds = seconds;
+        run->requested = leaves;
+        if (!count)
+        {
+            run->display.page_count = 1;
+        }
+        else if (leaves)
+        {
+            run->display.page_count = panels[0].title ? (int)count : 1;
+            viz_layout(count, panels, run->panels);
+        }
+    }
+    return (RunLoop){.init = viz_init, .tick = viz_tick, .free = viz_free, .context = run, .manage_context = true};
+}
+
+#define viz_time(__seconds, ...) viz_create(__seconds, ARGS_TYPE(VizPanel, __VA_ARGS__))
+#define viz(...) viz_time(4, __VA_ARGS__)
 
 #endif // CSYNTH_VIZ_H

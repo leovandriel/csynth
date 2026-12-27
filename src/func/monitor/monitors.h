@@ -8,6 +8,7 @@
 #include "./fps.h"
 #include "./gauge.h"
 #include "./gram.h"
+#include "./label.h"
 #include "./mem.h"
 #include "./print.h"
 #include "./record.h"
@@ -53,7 +54,7 @@ Func *mem(Func *input)
 }
 
 /** @brief Plot oscilloscope. */
-Func *scope(Func *frequency, Func *input, RenderPipe *pipe)
+Func *scope_pipe(Func *frequency, Func *input, RenderPipe *pipe)
 {
     return scope_create(frequency != NULL ? mul(param(EvalParamPitchTick), frequency) : NULL, 1000, input, pipe);
 }

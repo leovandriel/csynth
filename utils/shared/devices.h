@@ -73,9 +73,11 @@ static struct
         0,
         (const char *[]){
             "./src/ui/screen.h",
+            "./src/ui/viz_render.h",
             "./src/run/screen_run.h",
             "./src/run/viz.h",
             "./tests/ui/test_screen.h",
+            "./tests/ui/test_viz_render.h",
             "./tests/run/test_screen_run.h",
             "./tests/run/test_viz.h",
             NULL,
