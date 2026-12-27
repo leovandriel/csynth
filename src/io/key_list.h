@@ -8,11 +8,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/time.h>
 
-#include "../event/control_event.h"
-#include "../event/event.h"
-#include "../io/file.h"
+#include "../mem/alloc.h"
+#include "../util/error.h"
+#include "./file.h"
 
 /**
  * @brief Key stroke event, at a specific time.

@@ -4,7 +4,7 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 #include "../../event/control_event.h"
-#include "../../mem/key_list.h"
+#include "../../io/key_list.h"
 
 /** @see replay_create */
 typedef struct

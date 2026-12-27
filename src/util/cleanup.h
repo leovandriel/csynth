@@ -3,7 +3,6 @@
 
 #include "../core/func.h"
 #include "../event/event.h"
-#include "../func/gen/sine.h"
 #include "../io/file.h"
 #include "../ui/display.h"
 

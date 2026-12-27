@@ -7,7 +7,7 @@
 #include "../../src/core/gen.h"
 #include "../../src/event/control_event.h"
 #include "../../src/func/control/controls.h"
-#include "../../src/mem/key_list.h"
+#include "../../src/io/key_list.h"
 
 void write_list(KeyList list, double step, int key, FILE *file)
 {
