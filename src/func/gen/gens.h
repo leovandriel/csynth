@@ -3,6 +3,7 @@
 
 #include "../op/ops.h"
 #include "../util/times.h"
+#include "./bandlimited.h"
 #include "./const.h"
 #include "./crack.h"
 #include "./gauss.h"
@@ -56,6 +57,12 @@ Func *square_(double frequency) { return square(const_(frequency)); }
 /** @brief Build a band-limited sine series from signed harmonic amplitudes. */
 Func *harmonics(Func *frequency, size_t max_harmonic, harmonics_weight weight) { return harmonics_create(mul(param(EvalParamPitchTick), frequency), max_harmonic, weight); }
 Func *harmonics_(double frequency, size_t max_harmonic, harmonics_weight weight) { return harmonics(const_(frequency), max_harmonic, weight); }
+
+// Leave headroom for both waveforms. The Fourier sum can exceed ±1 near a jump.
+Func *bandlimited_square(Func *frequency) { return harmonics(frequency, BANDLIMITED_MAX_HARMONIC, bandlimited_square_weight); }
+Func *bandlimited_square_(double frequency) { return bandlimited_square(const_(frequency)); }
+Func *bandlimited_saw(Func *frequency) { return harmonics(frequency, BANDLIMITED_MAX_HARMONIC, bandlimited_saw_weight); }
+Func *bandlimited_saw_(double frequency) { return bandlimited_saw(const_(frequency)); }
 
 /** @brief Create a triangle wave oscillator with variable frequency */
 Func *triangle_skew(Func *frequency, Func *skew) { return triangle_create(mul(param(EvalParamPitchTick), frequency), skew); }

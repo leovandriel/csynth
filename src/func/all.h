@@ -69,6 +69,7 @@
 #include "./filter/resonate.h"
 #include "./filter/sample.h"
 #include "./filter/slope.h"
+#include "./gen/bandlimited.h"
 #include "./gen/const.h"
 #include "./gen/crack.h"
 #include "./gen/gauss.h"
