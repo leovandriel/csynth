@@ -6,7 +6,7 @@
 
 #include "../../core/func.h"
 #include "../../core/gen.h"
-#include "../../ui/midi_state.h"
+#include "../../event/midi_state.h"
 #include "../../util/math.h"
 
 /** @see midi_value_create */

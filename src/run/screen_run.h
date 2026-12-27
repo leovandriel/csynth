@@ -12,7 +12,7 @@ csError screen_run_init(void *context)
 
 csRunOrError screen_run_tick(void *context)
 {
-    return (csRunOrError)screen_tick((ScreenContext *)context);
+    return (csRunOrError){.run = screen_update(context) ? csContinue : csBreak};
 }
 
 void screen_run_free(void *context)

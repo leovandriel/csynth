@@ -4,8 +4,8 @@
 #include <stdatomic.h>
 #include <string.h>
 
-#include "../ui/midi_state.h"
 #include "./control_event.h"
+#include "./midi_state.h"
 
 // One producer (the run loop) and one consumer (the audio callback).
 // Leave one slot for releasing held notes if a note-off would be lost.

@@ -6,7 +6,6 @@
 #include <pthread.h>
 
 #include "../event/control_queue.h"
-#include "../run/run.h"
 #include "../util/time.h"
 #include "./render_pipe.h"
 
@@ -71,7 +70,8 @@ csError screen_init(ScreenContext *context)
     return csErrorNone;
 }
 
-csRun screen_tick(ScreenContext *context)
+/** Draw a frame and return false when the user requests an exit. */
+bool screen_update(ScreenContext *context)
 {
     double time = time_sec();
 
@@ -88,13 +88,13 @@ csRun screen_tick(ScreenContext *context)
         switch (event.type)
         {
         case SDL_QUIT:
-            return csBreak;
+            return false;
         case SDL_KEYDOWN:
         {
             SDL_Keysym key = event.key.keysym;
             if (key.sym == EXIT_KEY || (key.mod & KMOD_CTRL && key.sym == SDLK_c))
             {
-                return csBreak;
+                return false;
             }
             else
             {
@@ -112,7 +112,7 @@ csRun screen_tick(ScreenContext *context)
     {
         time_sleep(1.0 / SCREEN_FPS - delta);
     }
-    return csContinue;
+    return true;
 }
 
 void screen_free(ScreenContext *context)

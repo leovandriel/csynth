@@ -1,7 +1,7 @@
 #ifndef CSYNTH_CONTROL_EVENT_H
 #define CSYNTH_CONTROL_EVENT_H
 
-#include "../core/gen.h"
+#include "../core/def.h"
 #include "./event.h"
 #include <stdbool.h>
 

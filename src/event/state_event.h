@@ -1,7 +1,6 @@
 #ifndef CSYNTH_STATE_EVENT_H
 #define CSYNTH_STATE_EVENT_H
 
-#include "../core/gen.h"
 #include "./event.h"
 
 typedef enum

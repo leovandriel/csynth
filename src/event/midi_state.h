@@ -1,7 +1,7 @@
 #ifndef CSYNTH_MIDI_STATE_H
 #define CSYNTH_MIDI_STATE_H
 
-#include "../event/control_event.h"
+#include "./control_event.h"
 
 #define MIDI_CHANNEL_COUNT 16
 #define MIDI_NOTE_COUNT 128
