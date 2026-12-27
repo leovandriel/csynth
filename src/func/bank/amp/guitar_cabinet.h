@@ -1,5 +1,5 @@
-#ifndef CSYNTH_CABINET_H
-#define CSYNTH_CABINET_H
+#ifndef CSYNTH_GUITAR_CABINET_H
+#define CSYNTH_GUITAR_CABINET_H
 
 #include "../../filter/filters.h"
 
@@ -13,4 +13,4 @@ Func *guitar_cabinet(Func *input)
     return lowpass_(4100, .72, presence);
 }
 
-#endif // CSYNTH_CABINET_H
+#endif // CSYNTH_GUITAR_CABINET_H

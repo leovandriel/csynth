@@ -1,4 +1,4 @@
-//usr/bin/gcc "$0" -o bin/notes -Wall -Wextra -O3 -lm && ./bin/notes "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/generate_notes -Wall -Wextra -O3 -lm && ./bin/generate_notes "$@"; exit $?
 #include <math.h>
 #include <stdio.h>
 

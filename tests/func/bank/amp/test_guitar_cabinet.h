@@ -1,4 +1,4 @@
-#include "../../../../src/func/bank/amp/cabinet.h"
+#include "../../../../src/func/bank/amp/guitar_cabinet.h"
 #include "../../../util/test.h"
 
 static double cabinet_gain(int rate, double hz)
@@ -12,14 +12,16 @@ static double cabinet_gain(int rate, double hz)
         double sample = gen_eval(tone, &eval);
         eval.compute_flag = false;
         if (i >= rate / 20)
+        {
             peak = fmax(peak, fabs(sample));
+        }
     }
     gen_free(tone);
     func_free();
     return peak;
 }
 
-static void test_cabinet_rate(int rate)
+static void test_guitar_cabinet_rate(int rate)
 {
     // Reject rumble and fizz while keeping the attack clear.
     assert(cabinet_gain(rate, 40) < .15);
@@ -27,4 +29,4 @@ static void test_cabinet_rate(int rate)
     assert(cabinet_gain(rate, 3100) > cabinet_gain(rate, 1450));
 }
 
-void test_cabinet(void) { test_sample_rates(test_cabinet_rate); }
+void test_guitar_cabinet(void) { test_sample_rates(test_guitar_cabinet_rate); }

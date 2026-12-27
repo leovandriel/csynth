@@ -1,4 +1,4 @@
-//usr/bin/gcc "$0" -o bin/cabinet -Wall -Wextra -O3 -lm -lportaudio && ./bin/cabinet "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/guitar_cabinet -Wall -Wextra -O3 -lm -lportaudio && ./bin/guitar_cabinet "$@"; exit $?
 #include "../../../../src/func/all.h"
 #include "../../../../src/run/play.h"
 

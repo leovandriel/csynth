@@ -1,7 +1,7 @@
 #ifndef CSYNTH_BANKS_H
 #define CSYNTH_BANKS_H
 
-#include "./amp/cabinet.h"
+#include "./amp/guitar_cabinet.h"
 #include "./bass/bass.h"
 #include "./percussion/percussion.h"
 #include "./piano/piano.h"
