@@ -70,7 +70,7 @@ static csError perf_init(void *context)
 {
     Perf *run = context;
     PlayerRun *playback = &run->playback;
-    return player_open_callback(&playback->player, playback->sample_rate, PLAYER_GAIN, playback->count, playback->channels, perf_callback, run);
+    return player_open_callback(&playback->player, playback->sample_rate, playback->gain, playback->start, playback->count, playback->channels, perf_callback, run);
 }
 
 static void perf_print(FILE *out, const char *label, const PerfStats *stats)
@@ -113,7 +113,7 @@ RunLoop perf_run_channels(size_t count, Func **channels)
     Perf *run = calloc_(1, sizeof(Perf));
     if (run)
     {
-        run->playback = (PlayerRun){.sample_rate = SAMPLE_RATE, .count = count, .channels = channels};
+        run->playback = (PlayerRun){.sample_rate = SAMPLE_RATE, .gain = PLAYER_GAIN, .count = count, .channels = channels};
         run->out = stderr;
         atomic_init(&run->ready, false);
     }

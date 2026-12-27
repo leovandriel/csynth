@@ -59,7 +59,7 @@ static csError writer_pcm(PcmBuffer *buffer, FILE *file, const char *filename)
 csError writer_write_file(PcmBuffer *buffer, FILE *file) { return writer_pcm(buffer, file, NULL); }
 csError writer_write_filename(PcmBuffer *buffer, const char *filename) { return writer_pcm(buffer, NULL, filename); }
 
-static csError writer_channels(double duration, FILE *file, const char *filename, size_t sample_rate, size_t channel_count, Func **channels)
+static csError writer_channels(double duration, size_t start, double gain, FILE *file, const char *filename, size_t sample_rate, size_t channel_count, Func **channels)
 {
     double frames = duration * (double)sample_rate + 0.5;
     if (!(duration >= 0 && frames <= UINT32_MAX) || (channel_count && !channels))
@@ -88,6 +88,11 @@ static csError writer_channels(double duration, FILE *file, const char *filename
     }
     size_t buffer_samples = capacity / channel_count;
     error = writer_begin(&file, filename, &header);
+    sampler->gain = gain;
+    if (!error)
+    {
+        sampler_skip(sampler, start);
+    }
     while (!error && sample_count)
     {
         size_t samples = buffer_samples < sample_count ? buffer_samples : sample_count;
@@ -108,7 +113,7 @@ static csError writer_channels(double duration, FILE *file, const char *filename
 /** Sample duration seconds into a caller-owned stream and keep the composition. */
 csError writer_write_channels_no_cleanup(double duration, FILE *file, size_t sample_rate, size_t channel_count, Func **channels)
 {
-    return writer_channels(duration, file, NULL, sample_rate, channel_count, channels);
+    return writer_channels(duration, 0, 1, file, NULL, sample_rate, channel_count, channels);
 }
 
 csError writer_write_channels_file(double duration, FILE *file, size_t sample_rate, size_t count, Func **channels)
@@ -120,7 +125,7 @@ csError writer_write_channels_file(double duration, FILE *file, size_t sample_ra
 
 csError writer_write_channels_filename(double duration, const char *filename, size_t sample_rate, size_t channel_count, Func **channels)
 {
-    csError error = writer_channels(duration, NULL, filename, sample_rate, channel_count, channels);
+    csError error = writer_channels(duration, 0, 1, NULL, filename, sample_rate, channel_count, channels);
     // On open failure the caller can retry with another filename.
     if (error != csErrorFileOpen)
     {

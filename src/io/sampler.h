@@ -107,6 +107,19 @@ void sampler_eval_next(Eval *eval)
     }
 }
 
+/** Advance the entire graph before playback so delays, noise and controls stay in sync. */
+void sampler_skip(Sampler *sampler, size_t frames)
+{
+    for (size_t i = 0; i < frames; i++)
+    {
+        sampler_eval_next(&sampler->eval);
+        for (size_t c = 0; c < sampler->count; c++)
+        {
+            gen_eval(sampler->channels[c], &sampler->eval);
+        }
+    }
+}
+
 /** Write frame_count interleaved frames to a buffer of frame_count * sampler->count samples. */
 void sampler_sample(Sampler *sampler, size_t frame_count, sample_t *buffer)
 {
