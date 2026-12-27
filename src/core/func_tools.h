@@ -1,7 +1,7 @@
 #ifndef CSYNTH_FUNC_TOOLS_H
 #define CSYNTH_FUNC_TOOLS_H
 
-#include "../core/func.h"
+#include "./func.h"
 
 #define FUNC_STATS_MAX 1000
 

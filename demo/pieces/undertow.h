@@ -1,10 +1,10 @@
 #ifndef UNDERTOW_H
 #define UNDERTOW_H
 
+#include "../../src/cleanup.h"
 #include "../../src/func/all.h"
 #include "../../src/io/reader.h"
 #include "../../src/io/sampler.h"
-#include "../../src/util/cleanup.h"
 #include "../../src/util/progress.h"
 
 // Undertow. 168 bpm. T is a sixteenth. The instruments share a clock, not a phrase length.

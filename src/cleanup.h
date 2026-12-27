@@ -1,10 +1,10 @@
 #ifndef CSYNTH_CLEANUP_H
 #define CSYNTH_CLEANUP_H
 
-#include "../core/func.h"
-#include "../event/event.h"
-#include "../io/file.h"
-#include "../ui/display.h"
+#include "./core/func.h"
+#include "./event/event.h"
+#include "./io/file.h"
+#include "./ui/display.h"
 
 /**
  * @brief Cleanup allocations and resources.

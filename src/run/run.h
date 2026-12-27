@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <unistd.h>
 
-#include "../util/cleanup.h"
+#include "../cleanup.h"
 #include "../util/error.h"
 
 typedef enum

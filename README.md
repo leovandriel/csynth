@@ -464,7 +464,7 @@ The following tools can help you analyze or troubleshoot a sound.
 - Logger: To write logs, use `log_info`, `log_warn` or `log_error`, see
   [logger](src/util/logger.h).
 - Func: To print the function tree, use `func_print`, see
-  [func_tools](src/util/func_tools.h).
+  [func_tools](src/core/func_tools.h).
 - Dump: To print sample stats, use `log20`, `log1k` or `log10sec`, see
   [dump](src/func/util/dump.h).
 - Print: To print text when the input first becomes nonzero, use `print`, see

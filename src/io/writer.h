@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../util/cleanup.h"
+#include "../cleanup.h"
 #include "./file.h"
 #include "./reader.h"
 #include "./wav_header.h"
