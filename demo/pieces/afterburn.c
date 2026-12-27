@@ -375,8 +375,7 @@ static double lead_eval(__U size_t count, Gen **args, Eval *eval, void *context)
 static func guitar(bool right)
 {
     func lead = func_create(NULL, lead_eval, NULL, NULL, sizeof(Lead), NULL, FuncFlagNone, noise_band_(2200, .65));
-    func amp = highpass_(148, .73, lead);
-    func cab = lowpass_(4100, .72, peak_(3100, 1.3, 1.21, peak_(1450, .85, .84, amp)));
+    func cab = guitar_cabinet(lead);
     // Pull the echoes back a little as the runs get faster.
     func echo = affine_(.29, -.14, rounded_env_(14, 17, 63, 66));
     return reverb(_(right ? .458 : .37), echo, reverb_(right ? .028 : .019, .15, cab));
@@ -390,7 +389,6 @@ typedef struct
 // Each bar lands on the root. The other notes are replies to the lead.
 static func bar(double root_hz, bool right, int energy, size_t count, const BassNote *replies)
 {
-    func root = _(root_hz);
     func events[1 + 2 * (count + 1)];
     events[0] = param(EvalParamTempoTick);
     for (size_t i = 0; i <= count; i++)
@@ -402,8 +400,8 @@ static func bar(double root_hz, bool right, int energy, size_t count, const Bass
         events[2 + 2 * i] = fade_out_((end - note.at) * beat, .055 * beat, hit);
     }
     func bass = seq_abs_create(ARRAY_ARGS(events));
-    func chord = add(sine(mul_(2, root)), sine(mul_(right ? 2.994 : 3.008, root)), sine(mul_(4, root)));
-    func strum = decay_(energy ? .96 : 2, lowpass_(2050, .72, distortion_(1.55, chord)));
+    // Play an octave above the bass. Spread the fifth across the speakers.
+    func strum = guitar_power_chord_(_(2 * root_hz), right ? 1.497 : 1.504, energy ? .96 : 2);
     if (energy == 2)
         strum = loop_(2 * beat, fade_out_(2 * beat, .04 * beat, strum));
     return fade_out_(4 * beat, .04 * beat, add(mul_(.79 * pow(10., -3. / 20), bass), mul_(.32, strum)));
