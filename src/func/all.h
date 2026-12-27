@@ -9,9 +9,9 @@
 #include "./envelope/envelopes.h"
 #include "./filter/filters.h"
 #include "./gen/gens.h"
+#include "./monitor/monitors.h"
 #include "./op/ops.h"
 #include "./time/times.h"
-#include "./util/utils.h"
 // IWYU pragma: end_exports
 
 #endif // CSYNTH_ALL_H

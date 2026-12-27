@@ -203,7 +203,7 @@ a tenth of a second after the previous one and mix all six with
 [add_create](src/func/op/add.h). Try leaving out the delay.
 
 What if you'd like to write your own function? The easiest way to get
-started is with [wrap](src/func/util/wrap.h), which passes each sample
+started is with [wrap](src/func/gen/wrap.h), which passes each sample
 to an ordinary C function. Here we round each sample to the nearest tenth.
 
 ```c
@@ -466,17 +466,17 @@ The following tools can help you analyze or troubleshoot a sound.
 - Func: To print the function tree, use `func_print`, see
   [func_tools](src/core/func_tools.h).
 - Dump: To print sample stats, use `log20`, `log1k` or `log10sec`, see
-  [dump](src/func/util/dump.h).
+  [dump](src/func/monitor/dump.h).
 - Print: To print text when the input first becomes nonzero, use `print`, see
-  [print](src/func/util/print.h).
+  [print](src/func/monitor/print.h).
 - FPS: To get average generator evaluations per sample, use `fps`, see
-  [fps](src/func/util/fps.h).
+  [fps](src/func/monitor/fps.h).
 - Memory: To track memory use, compile with `-DALLOC_TRACE` and use
-  [mem](src/func/util/mem.h).
+  [mem](src/func/monitor/mem.h).
 - Oscilloscope: To view wave form, use `scope`, see
-  [scope](src/func/util/scope.h).
+  [scope](src/func/monitor/scope.h).
 - Spectrogram: To do fourier analysis, use `gram`, see
-  [gram](src/func/util/gram.h).
+  [gram](src/func/monitor/gram.h).
 
 ## How it works
 
@@ -489,18 +489,20 @@ The function graph is built using `*_create` functions or helper functions like
 composition is separate from the generation. The composition can be programmed
 directly in C. See [func.h](src/core/func.h) for details.
 
-Functions are organized into categories:
+[all.h](src/func/all.h) brings together the function categories.
 
-- [gen](src/func/gen): Generate audio samples (sine, saw, etc.)
-- [op](src/func/op): Mathematical operations (add, mul, etc.)
-- [time](src/func/time): Clocks, starts and resets (tempo, delay, loop, sample)
-- [envelope](src/func/envelope) shapes a signal over time (decay, glide, adsr)
-- [filter](src/func/filter) filters a signal (lpf, hpf, resonate)
-- [effect](src/func/effect): Audio effects (chorus, distortion, reverb)
-- [comp](src/func/comp): Composition tools (seq, pattern, etc.)
-- [control](src/func/control): Manual controls (keyboard, midi, etc.)
-- [bank](src/func/bank): Instruments
-- [util](src/func/util): Utilities (record, wrap, etc.)
+| Category | Purpose | Examples |
+| --- | --- | --- |
+| [gen](src/func/gen) | Generate signals | `sine`, `rand`, `wrap` |
+| [op](src/func/op) | Combine and transform values | `add`, `mul`, `sum` |
+| [time](src/func/time) | Control clocks, starts and resets | `tempo`, `delay`, `loop` |
+| [envelope](src/func/envelope) | Shape a signal over time | `decay`, `glide`, `adsr` |
+| [filter](src/func/filter) | Filter a signal | `lpf`, `hpf`, `resonate` |
+| [effect](src/func/effect) | Apply audio effects | `chorus`, `distortion`, `reverb` |
+| [comp](src/func/comp) | Arrange sounds and phrases | `seq_fix`, `mix_abs`, `cycle` |
+| [control](src/func/control) | Respond to keyboard and MIDI events | `trigger`, `knob` |
+| [bank](src/func/bank) | Play instruments and model rooms | `piano_electric`, `room` |
+| [monitor](src/func/monitor) | Inspect or record a signal | `gauge`, `scope`, `record` |
 
 Once defined, the function graph can be sampled using `player` or `writer`.
 These handle audio device setup, sample generation, and cleanup. When

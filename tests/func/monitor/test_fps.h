@@ -1,5 +1,5 @@
 #include "../../../src/func/gen/const.h"
-#include "../../../src/func/util/fps.h"
+#include "../../../src/func/monitor/fps.h"
 #include "../../util/test.h"
 
 static size_t test_fps_flag_global = 0;

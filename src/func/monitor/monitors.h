@@ -1,9 +1,9 @@
-#ifndef CSYNTH_UTILS_H
-#define CSYNTH_UTILS_H
+#ifndef CSYNTH_MONITORS_H
+#define CSYNTH_MONITORS_H
 
+#include "../../ui/display.h"
 #include "../gen/param.h"
-#include "../op/inv.h"
-#include "../time/times.h"
+#include "../op/ops.h"
 #include "./dump.h"
 #include "./fps.h"
 #include "./gauge.h"
@@ -12,7 +12,6 @@
 #include "./print.h"
 #include "./record.h"
 #include "./scope.h"
-#include "./wrap.h"
 
 /** @brief Shorthand for `gauge_create`, including a display label. */
 Func *gauge(const char *label, Func *input)
@@ -20,11 +19,6 @@ Func *gauge(const char *label, Func *input)
     display_label(label);
     return gauge_create(label, param_create(EvalParamDisplayTick), input);
 }
-
-/** @brief Shorthand for `wrap_create`. */
-Func *wrap(wrap_callback callback, Func *input, void *context) { return wrap_create(callback, input, context); }
-/** @brief Shorthand for `wrap_create`, using an EvalParamPitchTick timer. */
-Func *wrap_(wrap_callback callback, void *context) { return wrap(callback, timer(EvalParamPitchTick), context); }
 
 #define record_channels(_filename, _sample_rate, ...) (record_filename(_filename, _sample_rate, ARGS_FUNC(__VA_ARGS__)))
 /** Record at the sampler's wall rate, even under pitch or tempo changes. */
@@ -70,4 +64,4 @@ Func *gram(Func *input, RenderPipe *pipe)
     return gram_create(input, pipe);
 }
 
-#endif // CSYNTH_UTILS_H
+#endif // CSYNTH_MONITORS_H

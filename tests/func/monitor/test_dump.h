@@ -1,6 +1,6 @@
 #include "../../../src/func/gen/const.h"
+#include "../../../src/func/monitor/dump.h"
 #include "../../../src/func/op/sum.h"
-#include "../../../src/func/util/dump.h"
 #include "../../util/test.h"
 
 void test_dump(void)

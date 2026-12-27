@@ -1,7 +1,7 @@
 #include "../../../src/func/gen/const.h"
+#include "../../../src/func/monitor/record.h"
 #include "../../../src/func/op/sum.h"
 #include "../../../src/func/time/times.h"
-#include "../../../src/func/util/record.h"
 #include "../../util/test.h"
 
 void test_record(void)

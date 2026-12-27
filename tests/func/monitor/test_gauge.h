@@ -1,6 +1,6 @@
 #include "../../../src/func/gen/const.h"
+#include "../../../src/func/monitor/gauge.h"
 #include "../../../src/func/op/sum.h"
-#include "../../../src/func/util/gauge.h"
 #include "../../util/test.h"
 
 static size_t test_gauge_flag_global = 0;

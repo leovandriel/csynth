@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 
+#include "../../../src/core/def.h"
 #include "../../../src/event/state_event.h"
 
 // These examples each run in their own process with one state listener.

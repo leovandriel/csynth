@@ -1,4 +1,4 @@
-//usr/bin/gcc "$0" -o bin/utils -Wall -Wextra -O3 -lm -lportaudio && ./bin/utils "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/vibrato -Wall -Wextra -O3 -lm -lportaudio && ./bin/vibrato "$@"; exit $?
 #include "../../../src/func/all.h"
 #include "../../../src/run/play.h"
 

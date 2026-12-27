@@ -21,6 +21,7 @@
 #include "./triangle.h"
 #include "./uniform.h"
 #include "./wav.h"
+#include "./wrap.h"
 
 #define ZERO_ (0.0)
 #define ZERO (const_(ZERO_))

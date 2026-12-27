@@ -3,7 +3,7 @@
 #endif
 
 #include "../../../src/func/gen/const.h"
-#include "../../../src/func/util/mem.h"
+#include "../../../src/func/monitor/mem.h"
 #include "../../util/test.h"
 
 static size_t test_mem_flag_global = 0;

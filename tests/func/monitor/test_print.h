@@ -2,7 +2,7 @@
 #include <unistd.h>
 
 #include "../../../src/func/gen/const.h"
-#include "../../../src/func/util/print.h"
+#include "../../../src/func/monitor/print.h"
 #include "../../util/test.h"
 
 void test_print(void)

@@ -1,5 +1,5 @@
 #include "../../../src/func/gen/const.h"
-#include "../../../src/func/util/gram.h"
+#include "../../../src/func/monitor/gram.h"
 #include "../../util/test.h"
 
 void test_gram(void)

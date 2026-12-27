@@ -1,7 +1,7 @@
 #include "../../../src/func/comp/comps.h"
 #include "../../../src/func/effect/effects.h"
 #include "../../../src/func/gen/impulse.h"
-#include "../../../src/func/util/wrap.h"
+#include "../../../src/func/gen/wrap.h"
 #include "../../util/test.h"
 
 static double count_sample(double sample, void *context)

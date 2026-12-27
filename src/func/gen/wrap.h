@@ -3,6 +3,7 @@
 
 #include "../../core/func.h"
 #include "../../core/gen.h"
+#include "../time/times.h"
 
 typedef double (*wrap_callback)(double input, void *context);
 
@@ -40,5 +41,10 @@ Func *wrap_create(wrap_callback callback, Func *input, void *context)
     };
     return func_create(NULL, wrap_eval, NULL, NULL, sizeof(WrapContext), &initial, FuncFlagNone, input);
 }
+
+/** @brief Shorthand for `wrap_create`. */
+Func *wrap(wrap_callback callback, Func *input, void *context) { return wrap_create(callback, input, context); }
+/** @brief Shorthand for `wrap_create`, using an EvalParamPitchTick timer. */
+Func *wrap_(wrap_callback callback, void *context) { return wrap(callback, timer(EvalParamPitchTick), context); }
 
 #endif // CSYNTH_WRAP_H
