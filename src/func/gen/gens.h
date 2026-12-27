@@ -6,6 +6,7 @@
 #include "./const.h"
 #include "./crack.h"
 #include "./gauss.h"
+#include "./harmonics.h"
 #include "./karplus_strong.h"
 #include "./param.h"
 #include "./partials.h"
@@ -51,6 +52,11 @@ Func *saw_(double frequency) { return saw(const_(frequency)); }
 Func *square(Func *frequency) { return square_create(mul(param(EvalParamPitchTick), frequency)); }
 /** @brief Create a square wave oscillator with constant frequency */
 Func *square_(double frequency) { return square(const_(frequency)); }
+
+/** @brief Build a band-limited sine series from signed harmonic amplitudes. */
+Func *harmonics(Func *frequency, size_t max_harmonic, harmonics_weight weight) { return harmonics_create(mul(param(EvalParamPitchTick), frequency), max_harmonic, weight); }
+Func *harmonics_(double frequency, size_t max_harmonic, harmonics_weight weight) { return harmonics(const_(frequency), max_harmonic, weight); }
+
 /** @brief Create a triangle wave oscillator with variable frequency */
 Func *triangle_skew(Func *frequency, Func *skew) { return triangle_create(mul(param(EvalParamPitchTick), frequency), skew); }
 /** @brief Create a triangle wave oscillator with variable frequency */
