@@ -1,6 +1,6 @@
-//usr/bin/gcc "$0" -o bin/below -Wall -Wextra -O3 -lm -lportaudio && ./bin/below "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/below -Wall -Wextra -O3 -lm -lportaudio $(command -v sdl2-config >/dev/null && echo -DCSYNTH_CLI_VIZ -lSDL2) && ./bin/below "$@"; exit $?
 #include "../../src/func/all.h"
-#include "../../src/run/play.h"
+#include "../../src/run/cli.h"
 
 static func note(func frequency, double length)
 {
@@ -68,10 +68,10 @@ static func channel(func keys, func drums, func bass, bool right)
     return add(mul_(.39, room_sound), mul_(.95, bass));
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     func keys = piano();
     func drums = pulse();
     func bass = bass_line();
-    return play_time_stereo(15, channel(keys, drums, bass, false), channel(keys, drums, bass, true));
+    return cli_time_stereo(argc, argv, 15, channel(keys, drums, bass, false), channel(keys, drums, bass, true));
 }

@@ -1,6 +1,6 @@
-//usr/bin/gcc "$0" -o bin/window_seat -Wall -Wextra -O3 -lm -lportaudio && ./bin/window_seat "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/window_seat -Wall -Wextra -O3 -lm -lportaudio $(command -v sdl2-config >/dev/null && echo -DCSYNTH_CLI_VIZ -lSDL2) && ./bin/window_seat "$@"; exit $?
 #include "../../src/func/all.h"
-#include "../../src/run/play.h"
+#include "../../src/run/cli.h"
 
 static func note(double time, func pitch, double touch)
 {
@@ -14,7 +14,7 @@ static func chord(func bass, func low, func mid, func high)
                note(.05, mid, .62), note(.09, high, .7));
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     func chords = mix_fix_(2.4,
                            chord(D2, Fs3, Cs4, E4),
@@ -32,5 +32,5 @@ int main(void)
 
     func tremolo = add_(.9, mul_(.05, sine_(4.2)));
     func keys = mul(tremolo, add(chords, melody));
-    return play_time(16, mul_(.55, fade_out_(16, 2, keys)));
+    return cli_time(argc, argv, 16, mul_(.55, fade_out_(16, 2, keys)));
 }

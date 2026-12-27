@@ -1,6 +1,6 @@
-//usr/bin/gcc "$0" -o bin/cross_traffic -Wall -Wextra -O3 -lm -lportaudio && ./bin/cross_traffic "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/cross_traffic -Wall -Wextra -O3 -lm -lportaudio $(command -v sdl2-config >/dev/null && echo -DCSYNTH_CLI_VIZ -lSDL2) && ./bin/cross_traffic "$@"; exit $?
 #include "../../src/func/all.h"
-#include "../../src/run/play_keyboard.h"
+#include "../../src/run/cli.h"
 
 // Each character is a sixteenth note at 120 bpm.
 static func bar(const char *steps, func sound)
@@ -8,7 +8,7 @@ static func bar(const char *steps, func sound)
     return pattern_(steps, .125, 0, sound);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     func kick = loop_(2, bar(".     . .  .    ", bdrum()));
     func backbeat = loop_(2, bar("    .       .  .", snare_crisp()));
@@ -25,5 +25,5 @@ int main(void)
     func bass = mul(pulse, triangle(notes));
     func kit = add(mute('1', kick), mute('2', backbeat), mute('3', hats));
     func mix = add(mul_(.55, kit), mul_(.4, mute('4', bass)));
-    return play_keyboard(mix);
+    return cli_keyboard(argc, argv, mix);
 }

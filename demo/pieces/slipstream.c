@@ -1,6 +1,5 @@
-//usr/bin/gcc "$0" -o bin/slipstream -Wall -Wextra -O3 -lm -lportaudio && ./bin/slipstream "$@"; exit $?
-#include "../../src/io/writer.h"
-#include "../../src/run/play.h"
+//usr/bin/gcc "$0" -o bin/slipstream -Wall -Wextra -O3 -lm -lportaudio $(command -v sdl2-config >/dev/null && echo -DCSYNTH_CLI_VIZ -lSDL2) && ./bin/slipstream "$@"; exit $?
+#include "../../src/run/cli.h"
 #include "../sketches/breakbeat.h"
 
 // Slipstream, 174 BPM. The piano rolls up the chord while the pad swells behind it.
@@ -117,10 +116,5 @@ int main(int argc, char **argv)
     func left = channel(false);
     func right = channel(true);
     double duration = 66 * BAR + .5;
-    if (argc == 2 && !strcmp(argv[1], "--wav"))
-    {
-        // Match the player's half-gain output.
-        return write_stereo(duration, "output/slipstream.wav", mul_(.5, left), mul_(.5, right));
-    }
-    return play_time_stereo(duration, left, right);
+    return cli_time_stereo(argc, argv, duration, left, right);
 }

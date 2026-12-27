@@ -2,8 +2,9 @@
 #define UNDERTOW_H
 
 #include "../../src/func/all.h"
-#include "../../src/io/writer.h"
-#include "../../src/run/play.h"
+#include "../../src/io/reader.h"
+#include "../../src/io/sampler.h"
+#include "../../src/util/cleanup.h"
 
 // Undertow. 168 bpm. T is a sixteenth. The instruments share a clock, not a phrase length.
 #define T (15.0 / 168)
@@ -877,26 +878,6 @@ static PcmBuffer render_dive(void)
     dive();
     recoil();
     return (PcmBuffer){master, CUE + EXTRA, 2, SAMPLE_RATE};
-}
-
-static int perform(int argc, char **argv, const char *filename, PcmBuffer (*score)(void))
-{
-    if (argc > 2 || (argc == 2 && strcmp(argv[1], "--wav")))
-    {
-        fprintf(stderr, "usage: %s [--wav]\n", argv[0]);
-        return 1;
-    }
-    fprintf(stderr, "Rendering Undertow before %s...\n", argc == 2 ? "writing the WAV" : "playback");
-    PcmBuffer song = score();
-    if (!song.samples)
-        return 1;
-    if (argc == 2)
-        return writer_write_filename(&song, filename);
-
-    func tick = _(1.0 / song.sample_rate);
-    func left = wav_create(song, false, 0, tick);
-    func right = wav_create(song, false, 1, tick);
-    return play_time_stereo((double)song.sample_count / song.sample_rate, left, right);
 }
 
 #endif // UNDERTOW_H

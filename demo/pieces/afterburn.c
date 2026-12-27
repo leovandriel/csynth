@@ -1,6 +1,6 @@
-//usr/bin/gcc "$0" -o bin/afterburn -Wall -Wextra -O3 -lm -lportaudio && ./bin/afterburn "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/afterburn -Wall -Wextra -O3 -lm -lportaudio $(command -v sdl2-config >/dev/null && echo -DCSYNTH_CLI_VIZ -lSDL2) && ./bin/afterburn "$@"; exit $?
 #include "../../src/func/all.h"
-#include "../../src/run/play.h"
+#include "../../src/run/cli.h"
 
 static const double beat = 60. / 92;
 static const double pickup = 1.25;
@@ -474,7 +474,7 @@ static func mix(bool right)
     return mul_(pow(10., -2.2 / 20), in_room(right, add(mul_(.66173, guitar(right)), mul_(.52, backing(right)))));
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
-    return play_time_stereo(76, mix(false), mix(true));
+    return cli_time_stereo(argc, argv, 76, mix(false), mix(true));
 }

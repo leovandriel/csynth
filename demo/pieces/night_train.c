@@ -1,6 +1,6 @@
-//usr/bin/gcc "$0" -o bin/night_train -Wall -Wextra -O3 -lm -lportaudio && ./bin/night_train "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/night_train -Wall -Wextra -O3 -lm -lportaudio $(command -v sdl2-config >/dev/null && echo -DCSYNTH_CLI_VIZ -lSDL2) && ./bin/night_train "$@"; exit $?
 #include "../../src/func/all.h"
-#include "../../src/run/play.h"
+#include "../../src/run/cli.h"
 
 // One bar at 96 bpm. Leave out the last two plucks for a little space.
 static func bar(func bass, func low, func middle, func high, func reply)
@@ -13,7 +13,7 @@ static func bar(func bass, func low, func middle, func high, func reply)
     return add(mul_(.4, swell), mul_(.45, add(a, b, c, d)));
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     // Each bar draws from the same sequence, once per phrase.
     // Only the chosen bar advances to its next variation.
@@ -43,5 +43,5 @@ int main(void)
     func chords = seq_loop_(2.5, first, second, third, fourth);
     func left = reverb_(.46875, .35, chords);
     func right = reverb_(.625, .3, chords);
-    return play_stereo(left, right);
+    return cli_stereo(argc, argv, left, right);
 }

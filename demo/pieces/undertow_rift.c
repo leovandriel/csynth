@@ -1,4 +1,5 @@
-//usr/bin/gcc "$0" -o bin/undertow_rift -Wall -Wextra -O3 -lm -lportaudio && ./bin/undertow_rift "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/undertow_rift -Wall -Wextra -O3 -lm -lportaudio $(command -v sdl2-config >/dev/null && echo -DCSYNTH_CLI_VIZ -lSDL2) && ./bin/undertow_rift "$@"; exit $?
+#include "../../src/run/cli.h"
 #include "./undertow.h"
 
 // Rift. Use the preceding performance as two reels: the finished stereo
@@ -338,15 +339,16 @@ static void arrange(void)
     }
 }
 
-static PcmBuffer render_rift(void)
-{
-    if (!render_dive().samples)
-        return (PcmBuffer){0};
-    arrange();
-    return (PcmBuffer){rift, LENGTH, 2, SAMPLE_RATE};
-}
-
 int main(int argc, char **argv)
 {
-    return perform(argc, argv, "output/undertow_rift.wav", render_rift);
+    Cli options;
+    csError error = cli_parse(argc, argv, &options);
+    if (error || options.help)
+        return error;
+
+    fprintf(stderr, "Rendering Undertow Rift...\n");
+    if (!render_dive().samples)
+        return 1;
+    arrange();
+    return cli_pcm(&options, (PcmBuffer){rift, LENGTH, 2, SAMPLE_RATE});
 }
