@@ -18,7 +18,9 @@ Progress progress_begin(const char *label, size_t frames)
 {
     // Keep short skips and redirected output quiet.
     return (Progress){.label = frames && isatty(STDERR_FILENO) ? label : NULL,
-                      .frames = frames, .percent = -1, .next = time_sec() + .15};
+                      .frames = frames,
+                      .percent = -1,
+                      .next = time_sec() + .15};
 }
 
 void progress_update(Progress *progress, size_t frame)

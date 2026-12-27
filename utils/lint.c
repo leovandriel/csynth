@@ -57,7 +57,7 @@ static int check_file(char *path)
     }
     else if (run_tidy && !failed)
     {
-        return process_run("clang-tidy", "--quiet", path, "--", "-x", "c");
+        return process_run("clang-tidy", "--quiet", "--warnings-as-errors=*", path, "--", "-x", "c");
     }
     return failed;
 }

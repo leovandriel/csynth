@@ -201,9 +201,11 @@ static double fret_pitch(Fret note, double t, double left, bool ending)
         // The pickup leans into the downbeat. Later bends take their time.
         double rise = .22 + .075 * cos(note.at);
         if (note.at < 16)
+        {
             rise = note.at < 0 ? .086 : note.at < 4 ? .114
                                     : note.at < 9   ? .146
                                                     : .169;
+        }
         double x = t / rise;
         double cents = 1200 * log2(note.to / note.from);
         double reach = .76 * math_smoothstep(x * 1.32) + .24 * math_smoothstep((x - .39) / .61);
@@ -264,11 +266,17 @@ static void start_fret(Lead *lead, Fret note, double left, bool tapped)
     {
         lead->current.age = 0;
         if (tapped)
+        {
             lead->strength = .83;
+        }
         else if (note.from != note.to)
+        {
             lead->strength = 1.16;
+        }
         else
+        {
             lead->strength = .64 + .32 * math_smoothstep((left - .08) / .24) + .12 * cos(note.at * 5);
+        }
     }
     else if (note.glide < .1)
     {
@@ -335,12 +343,16 @@ static double lead_eval(__U size_t count, Gen **args, Eval *eval, void *context)
     lead->attack = strength * (tapped ? .91 * math_smoothstep(t / note.glide) : 1);
     // Advance the scrape noise twice as fast on picked notes.
     if (!note.glide)
+    {
         (void)gen_eval(args[0], eval);
+    }
     double pick = pick_scrape(lead->stroke, lead->direction, strength, gen_eval(args[0], eval));
     lead->stroke += dt;
     lead->current.pitch = pitch;
     if (note.harmonics)
+    {
         lead->current.age = .55 * t;
+    }
     double string = string_sample(&lead->current, lead->phase);
     lead->current.age += dt;
 
@@ -360,7 +372,9 @@ static double lead_eval(__U size_t count, Gen **args, Eval *eval, void *context)
     string *= math_smoothstep((lead->stroke - lead->contact) / .0009);
     double release = 1;
     if (is_tap(next))
+    {
         release = math_smoothstep(left / next.glide);
+    }
     else if (!next.glide)
     {
         double fade = next.to ? .006 : .085;
@@ -403,7 +417,9 @@ static func bar(double root_hz, bool right, int energy, size_t count, const Bass
     // Play an octave above the bass. Spread the fifth across the speakers.
     func strum = guitar_power_chord_(_(2 * root_hz), right ? 1.497 : 1.504, energy ? .96 : 2);
     if (energy == 2)
+    {
         strum = loop_(2 * beat, fade_out_(2 * beat, .04 * beat, strum));
+    }
     return fade_out_(4 * beat, .04 * beat, add(mul_(.79 * pow(10., -3. / 20), bass), mul_(.32, strum)));
 }
 

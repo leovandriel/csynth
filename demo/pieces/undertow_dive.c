@@ -7,7 +7,9 @@ int main(int argc, char **argv)
     Cli options;
     csError error = cli_parse(argc, argv, &options);
     if (error || options.help)
+    {
         return error;
+    }
 
     return cli_pcm(&options, render_dive());
 }

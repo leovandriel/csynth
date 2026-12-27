@@ -26,12 +26,16 @@ typedef struct
 void waveguide_excite(Waveguide *s, double position, double strength)
 {
     if (!(position > 0 && position < 1))
+    {
         return;
+    }
     for (int i = 0; i < WAVEGUIDE_SIZE; i++)
     {
         double x = 2. * i / WAVEGUIDE_SIZE - 2 * s->phase;
         if (x < 0)
+        {
             x += 2;
+        }
         double r = x <= 1 ? x : 2 - x;
         s->wave[i] += (x <= 1 ? .5 : -.5) * strength * fmin(r / position, (1 - r) / (1 - position));
     }
@@ -51,7 +55,9 @@ static double waveguide_read(const Waveguide *s, double x)
 double waveguide_next(Waveguide *s, double frequency, double tick, double pickup)
 {
     if (!(frequency > 0 && tick > 0 && tick < .5))
+    {
         return 0;
+    }
     s->phase += tick;
     if (s->phase >= 1)
     {
@@ -69,7 +75,9 @@ double waveguide_next(Waveguide *s, double frequency, double tick, double pickup
         }
     }
     if (!(pickup > 0 && pickup < 1))
+    {
         return 0;
+    }
     double x = .5 * pickup, p = s->phase, h = s->spacing;
     double displacement = waveguide_read(s, p + x) - waveguide_read(s, p - x);
     if (h == 0 || s->velocity == 0)

@@ -150,7 +150,8 @@ static Gen *gen_build(Func *func, SourceList *sources)
         }
     }
     // Only the default reset needs a snapshot of the initialized context.
-    if (!func->init_cb)
+    init_callback init = func->init_cb;
+    if (!init)
     {
         gen->reset = func->initial;
     }
@@ -176,9 +177,9 @@ static Gen *gen_build(Func *func, SourceList *sources)
             return NULL;
         }
     }
-    if (func->init_cb)
+    if (init)
     {
-        csError error = func->init_cb(count, gen->args, gen->context);
+        csError error = init(count, gen->args, gen->context);
         if (error)
         {
             gen_dispose(gen, false);

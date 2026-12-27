@@ -25,10 +25,14 @@ void test_waveguide(void)
     waveguide_excite(&wave, .25, -1);
     double cycle[8];
     for (size_t i = 0; i < ARRAY_SIZE(cycle); i++)
+    {
         cycle[i] = gen_eval(gen, NULL);
+    }
     assert_double_equal(cycle[7], 1);
     for (size_t i = 0; i < ARRAY_SIZE(cycle); i++)
+    {
         assert_double_equal(gen_eval(gen, NULL), cycle[i]);
+    }
     gen_free(gen);
     func_free();
 }

@@ -37,7 +37,7 @@ static double harmonics_eval(__U size_t count, Gen **args, Eval *eval, void *con
     // sin(x + d) = 2 cos(d) sin(x) - sin(x - d). For odd harmonics only,
     // advance by two, starting with sin(-angle) instead of sin(0).
     size_t step = context->odd_only ? 2 : 1;
-    double coefficient = 2 * math_cos_turns(step * phase);
+    double coefficient = 2 * math_cos_turns((double)step * phase);
     double current = math_sin_turns(phase);
     double previous = context->odd_only ? -current : 0;
     double sum = 0;

@@ -14,14 +14,20 @@ void test_string_waveguide(void)
         double x = gen_eval(a, &eval);
         assert(isfinite(x));
         if (i < 1000)
+        {
             early += x * x;
+        }
         if (i >= 43000)
+        {
             late += x * x;
+        }
     }
     assert(early > late && late > 0);
     gen_reset(a);
     for (int i = 0; i < 512; i++)
+    {
         assert_double_equal(gen_eval(a, &eval), gen_eval(b, &eval));
+    }
     gen_free(a);
     gen_free(b);
     func_free();

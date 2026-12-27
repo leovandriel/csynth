@@ -20,7 +20,9 @@ static void test_lag_rate(int rate)
     assert_double_range(value, peak - 1e-12, peak + 1e-12);
     sample = 0;
     for (int i = 0; i < rate / 20; i++)
+    {
         value = gen_eval(level, &eval);
+    }
     double tail = peak * exp(-1);
     assert_double_range(value, tail - 1e-12, tail + 1e-12);
     gen_free(level);

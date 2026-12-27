@@ -70,9 +70,13 @@ static func fast_kicks(accents_voice hit, bool last, Part part)
                           "9      6  8     ",
                           T, hit);
     if (!last)
+    {
         return seq_fix_(PAIR, ground, echo, both, rise);
+    }
     if (part == TAPE)
+    {
         return seq_fix_(PAIR, fall, trip, rise, close);
+    }
     // Land squarely after the stop. Bring the displaced kick back
     // only after the snare has played the short-long figure in full.
     func lean = accents_("9     6   8     "
@@ -196,7 +200,9 @@ static func fast_kit(bool right, bool last, Part part)
                       T, snare_crisp_touch);
     func sn = last ? seq_fix_(PAIR, c, a, d, a) : seq_fix_(PAIR, dry, answer, build, d);
     if (last && part == LIVE_KIT)
+    {
         sn = seq_fix_(PAIR, plain, dry, d, a);
+    }
     func h = accents_("6 847 536 835 73"
                       "5 736 845 637   ",
                       T, hihat_closed_touch);
@@ -391,7 +397,9 @@ static func backbeat(int i, Part part)
     func snare = add(snare_crisp_touch_(i % 2 ? 1 : .92), delay_(.003, mul_(.45, snare_deep_touch_(.76))));
     func hit = delay_(4 * T, distortion_(.59, snare));
     if (part == TAPE || i < 12 || i > 25)
+    {
         return hit;
+    }
 
     // Move the accent off the backbeat a triplet at a time. The quiet
     // double just before the empty beat becomes the pickup on the way out.
@@ -432,10 +440,11 @@ static func backbeat(int i, Part part)
 static func half_bar(int i, bool right, Part part)
 {
     const HalfBar *bar = &turns[i];
-    int count = strlen(bar->kick);
-    double step = 8 * T / count;
+    double step = 8 * T / (double)strlen(bar->kick);
     if (part == DUCK)
+    {
         return accents_(bar->kick, step, dip);
+    }
     func low = mul_(.88, accents_(bar->kick, step, kick_punch_touch));
     func back = backbeat(i, part);
     func hats = mul_(right ? .61 : .39, accents_(bar->hats, step, hihat_closed_touch));
@@ -448,16 +457,24 @@ static func half_bar(int i, bool right, Part part)
         func wood = mul_(right ? .49 : .74, rim_wood_(436));
         func notes = add(delay_(gap, wood), delay_((bar->fill - 1) * gap, drum));
         if (bar->fill == 6)
+        {
             notes = add(notes, delay_(2 * gap, accents_("635", gap, snare_tight_touch)));
+        }
         if (bar->fill == 4)
+        {
             notes = add(notes, delay_(2 * gap, snare_tight_touch_(.5)));
+        }
         detail = delay_(4 * T, notes);
     }
     // The hats pick the triplet pulse back up.
     if (i == 12 || i == 14 || i == 24 || i == 26)
+    {
         detail = add(detail, delay_(2 * step, mul_(right ? .29 : .54, hihat_open_touch_(.69))));
+    }
     if (i == 24 || i == 26)
+    {
         detail = add(detail, delay_(5 * step, mul_(right ? .45 : .59, rim_wood_(436))));
+    }
     return smooth_(8 * T, 7.93 * T, mul_(i >= 12 && i < 28 ? 1.15 : 1.07, add(low, back, hats, taps, detail)));
 }
 
@@ -465,10 +482,14 @@ static func turnarounds(bool right, Part part)
 {
     func bars[34] = {dvd(param(EvalParamTempoTick), _(8 * T))};
     for (int i = 0; i < 32; i++)
+    {
         bars[i + 1] = half_bar(i, right, part);
+    }
     bars[33] = part == DUCK ? dip(_(.77)) : mul_(.77, kick_punch());
     if (part == DUCK)
+    {
         return seq_fix_create(34, bars);
+    }
     func stick = figure(6, rim_wood_(518), mul_(.74, rim_wood_(436)), rim_wood_(391));
     return add(seq_fix_create(34, bars), delay_(14 * 16 * T, mul_(right ? .40 : .61, stick)));
 }
@@ -552,16 +573,20 @@ static double swell(double x, double a, double b, double c, double d)
 static void splice(double at, double source, double length, double speed, double gain)
 {
     const double unit = BAR_FRAMES / 16.;
-    int start = lround(at * unit), end = lround((at + length) * unit);
+    int start = (int)lround(at * unit), end = (int)lround((at + length) * unit);
     for (int i = start; i < end; i++)
     {
         double pos = source * unit + (i - start) * speed;
         int j = (int)pos;
         if (pos < 0 || j + 1 >= CUE || i >= EXTRA)
+        {
             break;
+        }
         double w = gain * glide_at(i, start, start + 14) * glide_at(i, end, end - 120);
         for (int c = 0; c < 2; c++)
-            cuts[i][c] += w * (dry[j][c] + (pos - j) * (dry[j + 1][c] - dry[j][c]));
+        {
+            cuts[i][c] = (float)(cuts[i][c] + w * (dry[j][c] + (pos - j) * (dry[j + 1][c] - dry[j][c])));
+        }
     }
 }
 
@@ -578,8 +603,12 @@ static void recut(void)
     splice(64, 544, 48, 2. / 3, 1.0);
     // Openings in the slow beat let the original hats through.
     for (int i = 34; i < 112; i += 4)
+    {
         if (i % 6 != 4)
+        {
             splice(i, i % 8 == 2 ? 18 : 30, 1.5, 1, .28 + .011 * (i - 34));
+        }
+    }
     splice(58, 7, 2, -.5, .56);
     splice(60, 4, 1.75, 1, .55);
 
@@ -620,7 +649,9 @@ static void recut(void)
     {
         splice(259 + 6 * n, 4, 1.8, .93 + n * .012, .58 - .043 * n);
         if (n > 1)
+        {
             splice(257 + 6 * n, 30, 1, 1, .68);
+        }
     }
     splice(256, 864, 42, 4. / 3, .9);
     splice(298, 10, 2, 1, 1);
@@ -703,7 +734,7 @@ static void hold_snare(void)
                 double read = start + (j + radius) * rate;
                 int k = (int)read;
                 double v = dry[k][c] + (read - k) * (dry[k + 1][c] - dry[k][c]);
-                chamber[mid + j][c] += .34 * (1 + cos(M_PI * j / radius)) * v;
+                chamber[mid + j][c] = (float)(chamber[mid + j][c] + .34 * (1 + cos(M_PI * j / radius)) * v);
             }
         }
     }
@@ -826,7 +857,7 @@ static void recoil(void)
             dust[c] += .071 * (hit - dust[c]);
             int a = i - (c ? 3263 : 2347), b = i - 11813;
             double tail = (a >= 0 ? .62 * chamber[a][c] : 0) + (b >= 0 ? .29 * chamber[b][1 - c] : 0);
-            chamber[i][c] = send * (hit - dust[c]) + .047 * rasp * weight + tail;
+            chamber[i][c] = (float)(send * (hit - dust[c]) + .047 * rasp * weight + tail);
             double mix = (1 - hollow) * hit + bass + tail;
             int k = 2 * (CUE + i) + c;
             double result = master[k] / 32768. + .81 * tanh(1.15 * mix);
@@ -841,7 +872,9 @@ static PcmBuffer render_dive(void)
 {
     func parts[4] = {channel(false), channel(true)};
     for (int c = 0; c < 2; c++)
+    {
         parts[2 + c] = seq_abs(_(0), breakbeat(c, TAPE), _(6 * ROUND), turnarounds(c, TAPE));
+    }
     Sampler *s = sampler_create(SAMPLE_RATE, 4, parts);
     if (!s)
     {
@@ -858,7 +891,9 @@ static PcmBuffer render_dive(void)
         {
             master[2 * i + c] = sampler_quantize(s->channels[c]->value);
             if (i < CUE)
-                dry[i][c] = s->channels[c + 2]->value;
+            {
+                dry[i][c] = (float)s->channels[c + 2]->value;
+            }
         }
     }
     sampler_free(s);

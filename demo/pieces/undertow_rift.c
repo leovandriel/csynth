@@ -13,16 +13,20 @@ static sample_t rift[2 * LENGTH];
 
 static double reel(double pos, int c)
 {
-    int frame = lround(pos * (BAR_FRAMES / 16.));
+    long frame = lround(pos * (BAR_FRAMES / 16.));
     if (frame < 0 || frame >= CUE + EXTRA)
+    {
         return 0;
+    }
     return master[2 * frame + c] / 32768.;
 }
 
 static double edit(double x, int c, double at, double from, double until)
 {
     if (x < at || x >= until)
+    {
         return 0;
+    }
     return swell(x, at, at + .004, until - .041, until) * reel(x - at + from, c);
 }
 
@@ -33,9 +37,13 @@ static double clock_curve(double x)
 {
     double z = x - 544;
     if (z < 0)
+    {
         return z * .6;
+    }
     if (z > 200)
+    {
         return 160 + z - 200;
+    }
     return .8 * z - (40 / M_PI) * sin(M_PI * z / 200);
 }
 
@@ -46,9 +54,13 @@ static double time_of(double y)
     {
         double m = (a + b) * .5;
         if (clock_curve(m) < y)
+        {
             a = m;
+        }
         else
+        {
             b = m;
+        }
     }
     return .5 * (a + b);
 }
@@ -85,11 +97,17 @@ static void score_middle(void)
     // The midpoint of the space between each pair of snares gradually
     // takes on the weight of a backbeat.
     for (int i = 34; i < 151; i += 2)
+    {
         if (i % 4 == 2 || (i > 81 && i % 8 == 0))
+        {
             moving_hit(i, i % 8 == 2 ? 30 : 18, .99, 1, .26 + .64 * glide_at(i, 42, 120));
+        }
+    }
     static const int feet[] = {64, 70, 74, 80, 83, 90, 95, 99, 106, 112, 118, 121, 128, 134, 138, 143, 146};
     for (size_t j = 0; j < sizeof feet / sizeof *feet; j++)
+    {
         moving_hit(feet[j], j % 2 ? 10 : 0, 1.95, 1, j % 3 == 1 ? .8 : 1);
+    }
     for (int i = 68; i <= 148; i += 8)
     {
         double v = glide_at(i, 66, 114);
@@ -249,13 +267,21 @@ static void arrange(void)
         double coda = glide_at(end, -.04, 0);
         int p = 0;
         if (x < 32)
-            p = i + 200 * unit;
+        {
+            p = (int)(i + 200 * unit);
+        }
         else if (x >= 544 && x < 744)
-            p = i - 544 * unit;
+        {
+            p = (int)(i - 544 * unit);
+        }
         else if (z >= 0 && z < 128)
-            p = i - 816 * unit;
+        {
+            p = (int)(i - 816 * unit);
+        }
         else if (end >= 0 && end < 72)
-            p = i - 1008 * unit;
+        {
+            p = (int)(i - 1008 * unit);
+        }
         double raw = p ? .5 * (cuts[p][0] + cuts[p][1]) : 0;
         body += .012 * (raw - body);
         foot = follower(foot, body, .0011);
@@ -307,7 +333,9 @@ static void arrange(void)
                            edit(x, c, 1176, 1216, 1368);
             // Pull the first missing snare backwards into the next kick.
             if (x > 122 && x < 126)
+            {
                 print += .76 * swell(x, 122, 124, 125.95, 126) * reel(14 - .5 * (x - 122), c);
+            }
             double layer = glass(s, c, i, strain, open, hz);
             double ice = layer * (wet * .39 + .1 * inhale + .2 * hollow);
             double drum = p ? cuts[p][c] : 0;
@@ -335,7 +363,9 @@ static void arrange(void)
             mix *= cutoff * glide_at(x, 1509, 1462);
             double peak = fabs(mix);
             if (peak > .72)
+            {
                 mix = copysign(.72 + .16 * tanh((peak - .72) / .16), mix);
+            }
             rift[2 * i + c] = sampler_quantize(mix);
         }
     }
@@ -347,10 +377,14 @@ int main(int argc, char **argv)
     Cli options;
     csError error = cli_parse(argc, argv, &options);
     if (error || options.help)
+    {
         return error;
+    }
 
     if (!render_dive().samples)
+    {
         return 1;
+    }
     arrange();
     return cli_pcm(&options, (PcmBuffer){rift, LENGTH, 2, SAMPLE_RATE});
 }
