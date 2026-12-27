@@ -81,7 +81,7 @@ static struct
 #define DEVICE_COUNT (sizeof(devices) / sizeof(*devices))
 
 // Return -1 if a dependency is missing. Only tests need the linker flags.
-static int device_flags(const char *path, const char *line, char **flags)
+static inline int device_flags(const char *path, const char *line, char **flags)
 {
     int count = 0, skip = 0;
     for (size_t i = 0; i < DEVICE_COUNT; i++)
@@ -107,7 +107,7 @@ static int device_flags(const char *path, const char *line, char **flags)
     return skip ? -1 : count;
 }
 
-static void report_skipped(const char *tool, size_t skipped)
+static inline void report_skipped(const char *tool, size_t skipped)
 {
     fprintf(stderr, "%s skipped %zu file%s. Missing headers for", tool, skipped, skipped == 1 ? "" : "s");
     for (size_t i = 0; i < DEVICE_COUNT; i++)

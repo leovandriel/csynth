@@ -611,13 +611,16 @@ standalone.
 
 ## Development
 
-Available utilities for development:
+Run `./utils/check.c` before submitting a PR. It checks conventions,
+formatting and all available tests. Add `--full` to require the optional
+libraries, build every demo and utility, and run clang-tidy. Neither
+command plays audio.
 
 - `./utils/test.c [pattern]` to run tests
 - `SANITIZE=1 ./utils/test.c` to check memory and undefined behavior
   (use `SANITIZE=undefined` for UBSan alone)
-- `./utils/format.c` to format all code
-- `./utils/lint.c` to lint the code
+- `./utils/format.c` to format code, or add `--check` to check without edits
+- `./utils/lint.c` to lint code, or add `--no-tidy` for conventions alone
 - `./utils/build.c` to compile and link available demos and utilities
 - `./utils/leak.c` to run function examples with allocation and file tracing
   (this can overwrite recordings in `output`)
@@ -627,8 +630,6 @@ Available utilities for development:
 - `./utils/inspect/alias.c` to compare oscillator harmonics and aliasing
 - `./utils/inspect/wav.c info output/beep.wav` to inspect a WAV file
 - `./utils/reload.c demo/tutorial/beep.c` to rebuild and run on save
-
-Before submitting a PR, please run `./utils/format.c` and `./utils/test.c`.
 
 See also the [design principles](DESIGN.md).
 
