@@ -10,6 +10,8 @@
 void cleanup_all(void)
 {
     func_free();
+    // A caller can still own resources here, such as the stream passed to a writer.
+#ifndef TRACE_AT_EXIT
 #ifdef ALLOC_TRACE
     if (!alloc_list_is_empty())
     {
@@ -25,6 +27,7 @@ void cleanup_all(void)
         file_list_dump();
         file_list_clear();
     }
+#endif
 #endif
 }
 

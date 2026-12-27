@@ -22,8 +22,8 @@ static int check_example(char *path)
     }
 
     // Read only the library flags. Never execute the example's launch line.
-    char *flags[32] = {"-O3", "-DALLOC_TRACE", "-DFILE_TRACE", "-DAUTO_EXIT=1", "-DLOG_LEVEL=3"};
-    size_t count = 5;
+    char *flags[32] = {"-O3", "-DTRACE_AT_EXIT", "-include", "utils/shared/trace.h", "-DAUTO_EXIT=1", "-DLOG_LEVEL=3"};
+    size_t count = 6;
     for (char *arg = strtok(line, " \t"); arg && strcmp(arg, "&&"); arg = strtok(NULL, " \t"))
     {
         if (!strncmp(arg, "-l", 2))

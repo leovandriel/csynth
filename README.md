@@ -613,8 +613,9 @@ standalone.
 
 Available utilities for development:
 
-- `./utils/test.c` to run all available tests
-- `./utils/test.c <pattern>` to run matching tests
+- `./utils/test.c [pattern]` to run tests
+- `SANITIZE=1 ./utils/test.c` to check memory and undefined behavior
+  (use `SANITIZE=undefined` for UBSan alone)
 - `./utils/format.c` to format all code
 - `./utils/lint.c` to lint the code
 - `./utils/leak.c` to run function examples with allocation and file tracing

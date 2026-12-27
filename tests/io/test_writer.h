@@ -182,6 +182,13 @@ void test_writer(void)
     test_writer_replace();
 
 #ifdef FILE_TRACE
+    // A caller-owned stream stays tracked across cleanup until we close it.
+    FILE *stream = fmemopen_(buffer, sizeof(buffer), "w");
+    assert_not_null(stream);
+    assert_long_equal(writer_write_channels_file(0, stream, 44100, ARGS_FUNC(const_(0))), csErrorNone);
+    assert_not_null(file_list_find(stream));
+    assert_long_equal(fclose_(stream), 0);
+
     // Only a valid render opens a file. Close it before cleanup.
     size_t closed = file_stat().close_count;
     assert_long_equal(write_mono(0, "/dev/null", const_(0)), csErrorNone);

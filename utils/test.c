@@ -1,12 +1,11 @@
 //usr/bin/gcc "$0" -o bin/test -Wall -Wextra -O3 && ./bin/test "$@"; exit $?
 
 #ifdef CSYNTH_TEST
+#include "./shared/trace.h"
 // Each isolated test compiles this same main with its header supplied by -include.
 int main(void)
 {
     CSYNTH_TEST();
-    alloc_list_dump();
-    assert(alloc_list_is_empty());
     return 0;
 }
 #else
@@ -24,20 +23,21 @@ static int run_test(char *path)
     char define[PATH_MAX];
     snprintf(define, sizeof(define), "-DCSYNTH_TEST=%.*s", (int)strlen(name) - 2, name);
     char *sanitize = getenv("SANITIZE");
-    char *flags[6 + DEVICE_COUNT + 5] = {"-include", path, define, "-DALLOC_TRACE", "-DFILE_TRACE", "-lm"};
-    int libraries = device_flags(path, NULL, flags + 6);
+    char *flags[32] = {"-include", path, define, "-DALLOC_TRACE", "-DFILE_TRACE", "-DTRACE_AT_EXIT", "-Werror", "-lm"};
+    size_t i = 8;
+    int libraries = device_flags(path, NULL, flags + i);
     if (libraries < 0)
     {
         skipped++;
         return 0;
     }
-    if (sanitize && !strcmp(sanitize, "1"))
+    i += (size_t)libraries;
+    if (sanitize && (!strcmp(sanitize, "1") || !strcmp(sanitize, "undefined")))
     {
-        size_t i = 6 + libraries;
         flags[i++] = "-g";
-        flags[i++] = "-fsanitize=address,undefined";
+        flags[i++] = !strcmp(sanitize, "1") ? "-fsanitize=address,undefined" : "-fsanitize=undefined";
         flags[i++] = "-fno-sanitize-recover=all";
-        flags[i] = "-fno-omit-frame-pointer";
+        flags[i++] = "-fno-omit-frame-pointer";
     }
     int status = compile_c("utils/test.c", "bin/test-case", flags);
     if (!status)
@@ -126,7 +126,7 @@ int main(int argc, char **argv)
         report_skipped("Tests", skipped);
         if (!tests_run)
         {
-            return 0;
+            return 1;
         }
     }
     if (!tests_run)
