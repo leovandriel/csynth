@@ -81,24 +81,31 @@ static int check_source(char *path)
         fprintf(stderr, "\nExample missing: %s (because %s)\n", example, path);
         return 1;
     }
-    FILE *all = fopen_("src/func/all.h", "r");
-    if (!all)
+    // -MP gives each included header a target of its own. Different
+    // relative paths can refer to the same file through category headers.
+    FILE *deps = fopen_("bin/test-headers.d", "r");
+    if (!deps)
     {
-        perror("src/func/all.h");
+        perror("bin/test-headers.d");
         return 1;
     }
-    char include[PATH_MAX + 16], line[sizeof(include)];
-    snprintf(include, sizeof(include), "#include \"./%s\"", relative + 5);
-    while (fgets(line, sizeof(line), all))
+    char line[PATH_MAX + 16], target[PATH_MAX], included[PATH_MAX];
+    while (fgets(line, sizeof(line), deps))
     {
-        if (!strncmp(line, include, strlen(include)))
+        char *colon = strchr(line, ':');
+        if (!colon)
         {
-            fclose_(all);
+            continue;
+        }
+        *colon = '\0';
+        if (!strcmp(file_name(line), name) && realpath(line, included) && realpath(path, target) && !strcmp(included, target))
+        {
+            fclose_(deps);
             return 0;
         }
     }
-    fclose_(all);
-    fprintf(stderr, "\nInclude missing in all.h: %s\n", include);
+    fclose_(deps);
+    fprintf(stderr, "\nHeader missing from all.h: %s\n", path);
     return 1;
 }
 
@@ -127,7 +134,8 @@ int main(int argc, char **argv)
         fprintf(stderr, "No tests found for pattern: %s\n", argc == 2 ? argv[1] : "");
         return 1;
     }
-    if (argc == 1 && for_each_file("src", ".h", check_source))
+    if (argc == 1 && (process_run("gcc", "-MM", "-MP", "-x", "c", "src/func/all.h", "-MF", "bin/test-headers.d") ||
+                      for_each_file("src", ".h", check_source)))
     {
         return 1;
     }
