@@ -12,11 +12,9 @@ static double continuous_eval(__U size_t count, Gen **args, Eval *eval, __U void
 /**
  * @brief Wrap a function to prevent it from being reset.
  *
- * Funcs can call `gen_reset` on their input to revert the state, e.g. in `loop`
- * to allow for looping. The `continuous` func prevents the propagation of such
- * a reset, allowing the func argument to continue independently of such a loop.
- * This allows for combining looped and non-looped funcs in cases where nesting
- * is required. See `dynamic.c` for an example.
+ * The input keeps its state across resets and advances only when evaluated.
+ * In seq_loop_(.5, continuous(phrase), ZERO), the phrase pauses during the
+ * rest and resumes where it left off. See demo/sketches/rests.c.
  *
  * @param input Input function to wrap.
  * @return Func* Continuous function.

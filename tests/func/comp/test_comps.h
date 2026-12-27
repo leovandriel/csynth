@@ -20,8 +20,34 @@ static void test_quiet_duration(int rate)
     func_free();
 }
 
+static void test_rests(void)
+{
+    Eval eval = {0};
+    eval.params[EvalParamTempoTick] = .25;
+    Func *phrase = seq_loop_(.25, _(1), _(2), _(3));
+    Gen *restart = gen_create(seq_loop_(.25, phrase, _(0)));
+    Gen *resume = gen_create(seq_loop_(.25, continuous(phrase), _(0)));
+    Gen *mute = gen_create(mul(seq_loop_(.25, _(1), _(0)), phrase));
+
+    // Only the muted phrase advances through the rests.
+    double restarted[] = {1, 0, 1, 0, 1, 0};
+    double resumed[] = {1, 0, 2, 0, 3, 0};
+    double muted[] = {1, 0, 3, 0, 2, 0};
+    for (size_t i = 0; i < ARRAY_SIZE(restarted); i++)
+    {
+        assert_double_equal(gen_eval(restart, &eval), restarted[i]);
+        assert_double_equal(gen_eval(resume, &eval), resumed[i]);
+        assert_double_equal(gen_eval(mute, &eval), muted[i]);
+    }
+    gen_free(restart);
+    gen_free(resume);
+    gen_free(mute);
+    func_free();
+}
+
 void test_comps(void)
 {
+    test_rests();
     test_sample_rates(test_quiet_duration);
     Eval eval = {0};
     eval.params[EvalParamTempoTick] = .125;
