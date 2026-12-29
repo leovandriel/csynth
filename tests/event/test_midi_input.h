@@ -5,7 +5,6 @@
 #include "../../src/func/control/key.h"
 #include "../../src/func/control/midi_keyboard.h"
 #include "../../src/func/control/selector.h"
-#include "../../src/func/gen/param.h"
 #include "../util/test.h"
 
 static void test_midi_destinations(void)
@@ -71,7 +70,7 @@ static void test_input_overflow(void)
     Midi m = {0};
     MidiChannels channels = {.channel = {[1] = &m}};
     Gen *key = gen_create(key_create(&m, 60, const_(1)));
-    Gen *keyboard = gen_create(midi_keyboard_create(&m, 2, param(EvalParamVelocity)));
+    Gen *keyboard = gen_create(midi_keyboard_create(&m, 2, const_(1)));
     control_queue_start();
     for (int i = 0; i < 3; i++)
     {
@@ -113,7 +112,7 @@ static void test_concurrent_input(void)
     Midi m = {0};
     MidiChannels channels = {.channel = {[1] = &m}};
     Gen *selector = gen_create(selector_create('x', ARGS_FUNC(_(1), _(2))));
-    Gen *keyboard = gen_create(midi_keyboard_create(&m, 2, param(EvalParamVelocity)));
+    Gen *keyboard = gen_create(midi_keyboard_create(&m, 2, const_(1)));
     pthread_t producer;
     control_queue_start();
     assert_long_equal(pthread_create(&producer, NULL, test_input_producer, &channels), 0);

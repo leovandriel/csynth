@@ -3,11 +3,13 @@
 #include "../../../src/run/midi_run.h"
 #include "../../../src/run/play.h"
 
+static func piano(func touch)
+{
+    return piano_electric_touch(C4, touch);
+}
+
 int main(void)
 {
     Midi keys = {0};
-    // Let the instrument shape both tone and volume from each note's velocity.
-    func tone = piano_electric_touch(C4, velocity());
-    func synth = notes_voice(&keys, tone);
-    return play(synth, midi(&keys));
+    return play(notes_voice(&keys, piano), midi(&keys));
 }

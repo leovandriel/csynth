@@ -116,7 +116,7 @@ void test_controls(void)
     Midi m = {0};
     Gen *single = gen_create(key(&m, 60, ONE));
     Gen *keys = gen_create(notes(&m, ONE));
-    Gen *custom = gen_create(notes_voice(&m, square_touch(velocity())));
+    Gen *custom = gen_create(notes_voice(&m, square_touch));
     midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 60, 32});
     midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 64, 127});
     double soft = 32.0 / 127;

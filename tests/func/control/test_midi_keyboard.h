@@ -68,7 +68,7 @@ static Func *touch_age(Func *touch)
 static void test_voice_touch(void)
 {
     Midi m = {0};
-    Func *voice = midi_keyboard_create(&m, 1, touch_age(param(EvalParamVelocity)));
+    Func *voice = midi_keyboard_voice(&m, 1, touch_age);
     Gen *a = gen_create(voice);
     Gen *b = gen_create(voice);
     midi_state_note(&m, 60, .25);
@@ -92,7 +92,7 @@ void test_midi_keyboard(void)
     test_voice_priority();
     test_held_voice();
     Midi m = {0};
-    Gen *gen = gen_create(midi_keyboard_create(&m, 2, param(EvalParamVelocity)));
+    Gen *gen = gen_create(midi_keyboard_create(&m, 2, _(1)));
     midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 60, 64});
     midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 64, 32});
     assert_double_equal(gen_eval(gen, NULL), 96.0 / 127);
@@ -115,6 +115,7 @@ void test_midi_keyboard(void)
     gen_free(gen);
     assert_long_equal(event_list_size(), 0);
     logger_set_level(LoggerLevelMute);
+    assert_null(midi_keyboard_voice(&m, 1, NULL));
     assert_null(midi_keyboard_create(NULL, 2, _(1)));
     assert_null(midi_keyboard_create(&m, 2, NULL));
     assert_null(midi_keyboard_create(&m, 0, _(1)));

@@ -67,17 +67,15 @@ Func *replay_(Func *input) { return replay(DEFAULT_REC_FILENAME, input); }
 /** @brief Shorthand for `actuate_create`. */
 Func *actuate(int key) { return actuate_create(key); }
 
-/** Velocity within a single voice. */
-Func *velocity(void) { return param(EvalParamVelocity); }
 Func *key(Midi *midi, unsigned number, Func *input) { return key_create(midi, number, input); }
 
 /** Play the most recent held notes. Middle C plays at the written pitch. */
-Func *poly(Midi *midi, size_t count, Func *input) { return midi_keyboard_create(midi, count, mul(velocity(), input)); }
+Func *poly(Midi *midi, size_t count, Func *input) { return midi_keyboard_create(midi, count, input); }
 Func *mono(Midi *midi, Func *input) { return poly(midi, 1, input); }
 Func *notes(Midi *midi, Func *input) { return poly(midi, DEFAULT_POLYPHONY, input); }
 
 /** Let the instrument shape its own response to velocity. */
-Func *notes_voice(Midi *midi, Func *input) { return midi_keyboard_create(midi, DEFAULT_POLYPHONY, input); }
+Func *notes_voice(Midi *midi, Func *(*voice)(Func *touch)) { return midi_keyboard_voice(midi, DEFAULT_POLYPHONY, voice); }
 
 /** Raw controller position between zero and one. */
 Func *cc(Midi *midi, unsigned number) { return midi_value_create(midi, number); }
