@@ -347,13 +347,40 @@ CSynth supports MIDI input through
 [midi_run.h](./src/run/midi_run.h) and link with `-lm -lportaudio -lportmidi`.
 
 Use one `Midi` per channel. Connect channel 1 to the default device with
-`midi(&keys)`. Use a controller to detune the voices.
+`midi(&keys)`. Middle C plays the written pitch. Each note has its own
+envelope and velocity.
 
 ```c
     Midi keys = {0};
+    func tone = decay_(.5, saw(C4));
+    return play(notes(&keys, tone), midi(&keys));
+```
+
+Two instruments can play the same channel with different voice counts.
+Try [voices](demo/live/voices.c) with `./demo/live/voices.c --demo` to
+watch the bass follow one key while the piano builds a chord.
+
+```c
+    Midi keys = {0};
+    func bass = mono(&keys, bass_sub_color_(C2, 0));
+    func piano = poly(&keys, 4, piano_electric(C4));
+    return play(add(mul_(.4, bass), mul_(.25, piano)), midi(&keys));
+```
+
+`poly` plays the most recently pressed keys that are still down. `mono`
+plays one and `notes` plays up to ten. Releasing a key can bring back an
+older held note with a fresh attack. Notes that keep playing retain their
+envelopes. These shorthands apply velocity as gain.
+
+A `key` stops on release and a `pad` rings out. Route the drum pads on
+channel 10 separately and share one detune knob across all voices.
+
+```c
+    Midi keys = {0}, kit = {0};
     func range = share(knob_(&keys, 70, 0, .02));
-    func tone = unison(5, range, saw(C0));
-    return play(midi_keyboard(1, tone), midi(&keys));
+    func tone = unison(5, range, saw(C4));
+    func drums = pad(&kit, 41, bdrum());
+    return play(add(notes(&keys, tone), drums), midi(&keys, [10] = &kit));
 ```
 
 Here [knob_](./src/func/control/controls.h) maps controller 70 on channel 1

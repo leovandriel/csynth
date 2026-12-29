@@ -79,8 +79,35 @@ static void test_knob_ex_target(void)
     func_free();
 }
 
+static void test_layers(void)
+{
+    Midi m = {0};
+    Eval eval = {.params = {[EvalParamPitchTick] = 1}};
+    Func *pitch = param(EvalParamPitchTick);
+    Gen *bass = gen_create(mono(&m, pitch));
+    Gen *chord = gen_create(poly(&m, 2, pitch));
+    // Three notes arrive in one block. Both readers choose independently.
+    midi_state_note(&m, 60, 1);
+    midi_state_note(&m, 72, .75);
+    midi_state_note(&m, 84, .5);
+    assert_double_equal(gen_eval(bass, &eval), 2);
+    assert_double_equal(gen_eval(chord, &eval), 3.5);
+    midi_state_note(&m, 84, 0);
+    assert_double_equal(gen_eval(chord, &eval), 2.5);
+    assert_double_equal(gen_eval(bass, &eval), 1.5);
+    assert_double_equal(eval.params[EvalParamPitchTick], 1);
+    gen_free(chord);
+    gen_free(bass);
+}
+
+static Func *square_touch(Func *touch)
+{
+    return mul(touch, touch);
+}
+
 void test_controls(void)
 {
+    test_layers();
     test_knob_ex_target();
     test_sample_rates(test_knob_rate);
     test_knob_time();
@@ -88,21 +115,24 @@ void test_controls(void)
     // The shorthands apply velocity once. A custom voice can choose a different curve.
     Midi m = {0};
     Gen *single = gen_create(key(&m, 60, ONE));
-    Gen *keys = gen_create(midi_keyboard(1, ONE));
-    Gen *custom = gen_create(midi_keyboard_voice(1, mul(velocity(), velocity())));
-    eval.params[EvalParamVelocity] = .25;
-    midi_state_note(&m, 60, 32. / 127);
-    control_event_broadcast_midi(0, MidiTypeNoteOn, 0, 60, 32);
-    control_event_broadcast_midi(0, MidiTypeNoteOn, 0, 64, 127);
+    Gen *keys = gen_create(notes(&m, ONE));
+    Gen *custom = gen_create(notes_voice(&m, square_touch(velocity())));
+    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 60, 32});
+    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 64, 127});
     double soft = 32.0 / 127;
     assert_double_equal(gen_eval(single, &eval), soft);
     assert_double_equal(gen_eval(keys, &eval), soft + 1);
     assert_double_equal(gen_eval(custom, &eval), soft * soft + 1);
-    assert_double_equal(eval.params[EvalParamVelocity], .25);
-    midi_state_note(&m, 60, 0);
-    control_event_broadcast_midi(0, MidiTypeNoteOff, 0, 60, 0);
+    midi_state_receive(&m, (MidiKey){MidiTypeNoteOff, 0, 60, 0});
     assert_double_equal(gen_eval(single, &eval), 0);
     assert_double_equal(gen_eval(custom, &eval), 1);
+    // The freed slot gets a new velocity. Reset rebuilds both active notes.
+    midi_state_note(&m, 67, .5);
+    assert_double_equal(gen_eval(custom, &eval), 1.25);
+    gen_reset(custom);
+    assert_double_equal(gen_eval(custom, &eval), 1.25);
+    midi_state_note(&m, 64, .25);
+    assert_double_equal(gen_eval(custom, &eval), .3125);
     gen_free(single);
     gen_free(keys);
     gen_free(custom);

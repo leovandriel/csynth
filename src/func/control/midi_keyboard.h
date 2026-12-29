@@ -5,200 +5,128 @@
 
 #include "../../core/func.h"
 #include "../../core/gen.h"
-#include "../../event/control_event.h"
+#include "../../event/midi_state.h"
 
-/**
- * @brief A key on a MIDI keyboard.
- */
-typedef struct
+// Only the note being played sees its pitch and velocity.
+static double midi_keyboard_sample(Gen *voice, Eval *eval, double ratio, double velocity)
 {
-    /** @brief Generator assigned to this key for the lifetime of the note. */
-    Gen *voice;
-    /** @brief MIDI key number. */
-    uint8_t number;
-    /** @brief Velocity of the key press. */
-    double velocity;
-    /** @brief Gain multiplier. */
-    double factor;
-    /** @brief Whether to reset the input. */
-    bool reset;
-} MidiKeyboardKey;
-
-/** @see midi_keyboard_create */
-typedef struct
-{
-    /** @brief Super struct, allowing use of control_event_free. */
-    ControlEventContext parent;
-    /** @brief MIDI channel to listen to. */
-    uint8_t channel;
-    /** @brief Number of keys active. */
-    size_t count;
-    /** @brief Maximum number of keys active. */
-    size_t capacity;
-    /** @brief Array of active keys. */
-    MidiKeyboardKey *keys;
-    /** @brief Number of semitones in an octave. */
-    size_t semitones;
-} MidiKeyboardContext;
-
-static double midi_keyboard_eval(__U size_t count, __U Gen **args, Eval *eval, void *context_)
-{
-    MidiKeyboardContext *context = (MidiKeyboardContext *)context_;
     Eval local;
     if (!eval)
     {
         local = (Eval){.compute_flag = true};
         eval = &local;
     }
-    double pitch = eval->params[EvalParamPitchTick];
-    double velocity = eval->params[EvalParamVelocity];
-    double output = 0.;
-    for (size_t i = 0; i < context->count; i++)
-    {
-        MidiKeyboardKey *key = &context->keys[i];
-        if (key->reset)
-        {
-            gen_reset(key->voice);
-            key->reset = false;
-        }
-        eval->params[EvalParamPitchTick] = pitch * key->factor;
-        eval->params[EvalParamVelocity] = key->velocity;
-        output += gen_eval(key->voice, eval);
-    }
-    eval->params[EvalParamPitchTick] = pitch;
+    double tick = eval->params[EvalParamPitchTick];
+    double touch = eval->params[EvalParamVelocity];
+    eval->params[EvalParamPitchTick] = tick * ratio;
     eval->params[EvalParamVelocity] = velocity;
+    double output = gen_eval(voice, eval);
+    eval->params[EvalParamPitchTick] = tick;
+    eval->params[EvalParamVelocity] = touch;
     return output;
 }
 
-static void midi_keyboard_handle_event(ControlEvent *event, void *context_)
+typedef struct
 {
-    MidiKeyboardContext *context = (MidiKeyboardContext *)context_;
-    if (event->key.type == ControlEventTypeAllNotesOff)
+    uint8_t key;
+    double hits, ratio;
+} MidiVoice;
+
+typedef struct
+{
+    const Midi *midi;
+    uint64_t revision;
+    MidiVoice voices[];
+} MidiKeyboard;
+
+// Keep the newest held keys. Each uninterrupted note stays on its generator,
+// even when a different note is released or the order of the chord changes.
+static void midi_keyboard_update(MidiKeyboard *keyboard, size_t count, Gen **args)
+{
+    const Midi *midi = keyboard->midi;
+    keyboard->revision = midi->revision;
+    size_t first = midi->held_count > count ? midi->held_count - count : 0;
+    bool wanted[MIDI_NOTE_COUNT] = {0};
+    for (size_t i = first; i < midi->held_count; i++)
     {
-        context->count = 0;
+        wanted[midi->held[i]] = true;
     }
-    else if (event->key.type == ControlEventTypeMidi && event->key.midi.channel == context->channel)
+    for (size_t i = 0; i < count; i++)
     {
-        if (event->key.midi.type == MidiTypeNoteOn)
+        MidiVoice *v = &keyboard->voices[i];
+        if (v->hits && wanted[v->key] && v->hits == midi->pads[v->key].hits)
         {
-            size_t index = context->count < context->capacity ? context->count++ : context->count - 1;
-            context->keys[index] = (MidiKeyboardKey){
-                .voice = context->keys[index].voice,
-                .number = event->key.midi.data1,
-                .velocity = (double)event->key.midi.data2 / 127.0,
-                .factor = exp2((double)event->key.midi.data1 / (double)context->semitones),
-                .reset = true,
-            };
+            wanted[v->key] = false;
         }
-        else if (event->key.midi.type == MidiTypeNoteOff)
+        else
         {
-            uint8_t number = event->key.midi.data1;
-            for (size_t i = 0; i < context->count; i++)
+            v->hits = 0;
+        }
+    }
+    size_t slot = 0;
+    for (size_t i = first; i < midi->held_count; i++)
+    {
+        int key = midi->held[i];
+        if (wanted[key])
+        {
+            while (keyboard->voices[slot].hits)
             {
-                if (context->keys[i].number == number)
-                {
-                    // Move the held note with its voice and recycle the released one.
-                    MidiKeyboardKey released = context->keys[i];
-                    context->keys[i] = context->keys[--context->count];
-                    context->keys[context->count] = released;
-                    break;
-                }
+                slot++;
             }
+            keyboard->voices[slot] = (MidiVoice){key, midi->pads[key].hits, exp2((key - 60) / 12.)};
+            gen_reset(args[slot]);
         }
     }
 }
 
-static csError midi_keyboard_init(size_t count, Gen **args, void *context_)
+static double midi_keyboard_eval(size_t count, Gen **args, Eval *eval, void *context)
 {
-    MidiKeyboardContext *context = (MidiKeyboardContext *)context_;
-    MidiKeyboardKey *keys = (MidiKeyboardKey *)malloc_(context->capacity * sizeof(MidiKeyboardKey));
-    if (keys == NULL)
+    MidiKeyboard *keyboard = context;
+    const Midi *midi = keyboard->midi;
+    if (keyboard->revision != midi->revision)
     {
-        return error_type(csErrorMemoryAlloc);
+        midi_keyboard_update(keyboard, count, args);
     }
+    if (!midi->held_count)
+    {
+        return 0;
+    }
+    double sum = 0;
     for (size_t i = 0; i < count; i++)
     {
-        keys[i].voice = args[i];
-    }
-    context->keys = keys;
-    csError error = control_event_add(&context->parent);
-    if (error)
-    {
-        free_(keys);
-    }
-    return error;
-}
-
-void midi_keyboard_free(__U size_t count, void *context_)
-{
-    MidiKeyboardContext *context = (MidiKeyboardContext *)context_;
-    free_(context->keys);
-    csError error = control_event_remove((ControlEventContext *)context);
-    error_catch(error);
-}
-
-/**
- * @brief A keyboard control function that maps a MIDI key to a pitch of a
- * single function. Each voice receives its own normalized EvalParamVelocity
- * and chooses how to use it.
- *
- * @param channel MIDI channel to listen to.
- * @param semitones Number of semitones in an octave.
- * @param count Maximum number of keys active.
- * @param inputs Input functions, usual identical.
- * @return Func*
- */
-Func *midi_keyboard_create(int channel, size_t semitones, size_t count, Func **inputs)
-{
-    if (!count || count > SIZE_MAX / sizeof(MidiKeyboardKey) || !inputs || !semitones)
-    {
-        return error_null(csErrorInvalidArgument);
-    }
-    for (size_t i = 0; i < count; i++)
-    {
-        if (!inputs[i])
+        const MidiVoice *v = &keyboard->voices[i];
+        if (v->hits)
         {
-            return error_null(csErrorInvalidArgument);
+            sum += midi_keyboard_sample(args[i], eval, v->ratio, midi->pads[v->key].velocity);
         }
     }
-    MidiKeyboardContext initial = {
-        .parent = {.handle_event = midi_keyboard_handle_event},
-        .channel = channel - 1,
-        .capacity = count,
-        .semitones = semitones,
-    };
-    return func_create_args(midi_keyboard_init, midi_keyboard_eval, midi_keyboard_free, NULL, sizeof(MidiKeyboardContext), &initial, FuncFlagNone, count, inputs, "input");
+    return sum;
 }
 
-/**
- * @brief A keyboard control function that maps a MIDI key to a pitch of a
- * single function. Each voice receives its own normalized EvalParamVelocity
- * and chooses how to use it.
- *
- * @param channel MIDI channel to listen to.
- * @param semitones Number of semitones in an octave.
- * @param count Maximum number of keys active.
- * @param input Input function, usual identical.
- * @return Func*
- */
-Func *midi_keyboard_count(int channel, size_t semitones, size_t count, Func *input)
+/** Play up to count notes. The voice can use velocity() to shape its sound. */
+Func *midi_keyboard_create(const Midi *midi, size_t count, Func *input)
 {
-    if (!count || count > SIZE_MAX / sizeof(MidiKeyboardKey) || !input)
+    if (!midi || !input || !count || count > MIDI_NOTE_COUNT)
     {
         return error_null(csErrorInvalidArgument);
     }
-    Func **inputs = (Func **)malloc_(count * sizeof(Func *));
-    if (inputs == NULL)
+    size_t size = sizeof(MidiKeyboard) + count * sizeof(MidiVoice);
+    MidiKeyboard *initial = calloc_(1, size);
+    if (!initial)
     {
         return error_null(csErrorMemoryAlloc);
     }
-    for (size_t i = 0; i < count; i++)
+    initial->midi = midi;
+    Func *mix = func_create_args(NULL, midi_keyboard_eval, NULL, NULL, size, initial, FuncFlagNone, count, NULL, "voice");
+    free_(initial);
+    if (mix)
     {
-        inputs[i] = input;
+        for (size_t i = 0; i < count; i++)
+        {
+            mix->args[i] = input;
+        }
     }
-    Func *output = midi_keyboard_create(channel, semitones, count, inputs);
-    free_(inputs);
-    return output;
+    return mix;
 }
 
 #endif // CSYNTH_MIDI_KEYBOARD_H

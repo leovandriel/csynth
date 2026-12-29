@@ -7,7 +7,7 @@ int main(void)
 {
     Midi keys = {0};
     // Let the instrument shape both tone and volume from each note's velocity.
-    func tone = piano_electric_touch(C0, velocity());
-    func synth = midi_keyboard_voice(1, tone);
+    func tone = piano_electric_touch(C4, velocity());
+    func synth = notes_voice(&keys, tone);
     return play(synth, midi(&keys));
 }

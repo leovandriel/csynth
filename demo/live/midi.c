@@ -4,8 +4,6 @@
 #include "../../src/run/play.h"
 #include "../../src/run/viz.h"
 
-#define PITCH_SHIFT_SEMITONES (-12)
-
 int main(void)
 {
     Midi keys = {0}, kit = {0};
@@ -17,10 +15,10 @@ int main(void)
     func reverb_time = gauge("rev-time", knob_(&keys, 75, 0, .5));
     func reverb_decay = gauge("rev-decay", knob_ex_(&keys, 76, .01, .99));
     func post_gain = gauge("gain", knob_(&keys, 77, 1, 10));
-    func note = saw(C0);
+    func note = saw(C4);
     note = unison(5, detune_knob, note);
     note = octaves(-4, octaves_knob, note);
-    func synth = midi_keyboard_shift_(1, PITCH_SHIFT_SEMITONES, note);
+    func synth = notes(&keys, note);
     synth = bend_(&keys, 1.06, synth);
     synth = distortion(distortion_knob, synth);
     synth = highpass(hpf_knob, _(1), synth);

@@ -25,8 +25,8 @@
 #include "./trigger.h"
 
 #define DEFAULT_REC_FILENAME "output/default.rec"
-#define MIDI_KEYBOARD_NOTE_COUNT 10
 #define KEYBOARD_SEMITONES 12
+#define DEFAULT_POLYPHONY 10
 
 /** @brief Shorthand for `trigger_create`. */
 Func *trigger(int key, Func *input) { return trigger_create(key, input); }
@@ -67,6 +67,18 @@ Func *replay_(Func *input) { return replay(DEFAULT_REC_FILENAME, input); }
 /** @brief Shorthand for `actuate_create`. */
 Func *actuate(int key) { return actuate_create(key); }
 
+/** Velocity within a single voice. */
+Func *velocity(void) { return param(EvalParamVelocity); }
+Func *key(Midi *midi, unsigned number, Func *input) { return key_create(midi, number, input); }
+
+/** Play the most recent held notes. Middle C plays at the written pitch. */
+Func *poly(Midi *midi, size_t count, Func *input) { return midi_keyboard_create(midi, count, mul(velocity(), input)); }
+Func *mono(Midi *midi, Func *input) { return poly(midi, 1, input); }
+Func *notes(Midi *midi, Func *input) { return poly(midi, DEFAULT_POLYPHONY, input); }
+
+/** Let the instrument shape its own response to velocity. */
+Func *notes_voice(Midi *midi, Func *input) { return midi_keyboard_create(midi, DEFAULT_POLYPHONY, input); }
+
 /** Raw controller position between zero and one. */
 Func *cc(Midi *midi, unsigned number) { return midi_value_create(midi, number); }
 
@@ -100,10 +112,6 @@ Func *knob_ex_time(Midi *midi, unsigned control, Func *min, Func *max, double se
 Func *knob_ex(Midi *midi, unsigned control, Func *min, Func *max) { return knob_ex_time(midi, control, min, max, .02); }
 Func *knob_ex_(Midi *midi, unsigned control, double min, double max) { return knob_ex(midi, control, const_(min), const_(max)); }
 
-/** @brief Note velocity from zero to one, local to the current voice. */
-Func *velocity(void) { return param(EvalParamVelocity); }
-Func *key(Midi *midi, unsigned number, Func *input) { return key_create(midi, number, input); }
-
 /** Apply the channel's pitch wheel to the pitch clock. */
 Func *bend(Midi *midi, Func *factor, Func *input)
 {
@@ -117,14 +125,6 @@ Func *keyboard(keyboard_control_func control, Func *input) { return keyboard_cre
 Func *keyboard_shift(keyboard_control_func control, Func *semitones, Func *input) { return keyboard(control, pitch_shift_ratio(semitones, const_(KEYBOARD_SEMITONES), input)); }
 /** @brief Shorthand for `keyboard_shift`, using double arguments. */
 Func *keyboard_shift_(keyboard_control_func control, double semitones, Func *input) { return keyboard_shift(control, const_(semitones), input); }
-/** @brief Play an instrument that handles velocity itself. */
-Func *midi_keyboard_voice(int channel, Func *input) { return midi_keyboard_count(channel, KEYBOARD_SEMITONES, MIDI_KEYBOARD_NOTE_COUNT, input); }
-/** @brief Play each voice with velocity as gain. */
-Func *midi_keyboard(int channel, Func *input) { return midi_keyboard_voice(channel, mul(velocity(), input)); }
-/** @brief Shorthand for `midi_keyboard_count`, using pitch shift. */
-Func *midi_keyboard_shift(int channel, Func *semitones, Func *input) { return midi_keyboard(channel, pitch_shift_ratio(semitones, const_(KEYBOARD_SEMITONES), input)); }
-/** @brief Shorthand for `midi_keyboard_shift`, using double arguments. */
-Func *midi_keyboard_shift_(int channel, double semitones, Func *input) { return midi_keyboard_shift(channel, const_(semitones), input); }
 
 Func *looper_keyboard(int key, Func *interval, Func *input) { return looper_keyboard_create(key, dvd(param(EvalParamTempoTick), interval), input); }
 Func *looper_keyboard_(int key, double interval, Func *input) { return looper_keyboard(key, const_(interval), input); }
