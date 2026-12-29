@@ -6,6 +6,7 @@
 #include "./bandlimited.h"
 #include "./const.h"
 #include "./crack.h"
+#include "./field.h"
 #include "./gauss.h"
 #include "./harmonics.h"
 #include "./impulse.h"
