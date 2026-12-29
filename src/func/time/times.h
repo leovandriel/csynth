@@ -4,6 +4,7 @@
 #include "../gen/const.h"
 #include "../gen/param.h"
 #include "../op/ops.h"
+#include "./changed.h"
 #include "./continuous.h"
 #include "./delay.h"
 #include "./loop.h"
