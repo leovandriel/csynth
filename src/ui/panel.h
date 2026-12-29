@@ -22,6 +22,7 @@ typedef enum
 {
     PanelPlot,
     PanelGauge,
+    PanelKeys,
     PanelAttack,
     PanelScope,
     PanelSpectrum,
@@ -33,6 +34,7 @@ typedef struct VizPanel
     VizSource source;
     double min, max;
     PanelKind kind;
+    const atomic_uchar *notes;
 
     // Only groups have children. viz() consumes the layout immediately.
     const char *title;
@@ -189,6 +191,14 @@ static inline csError panel_prepare(PanelView *items, int count, int *bands)
     for (int i = 0; i < count; i++)
     {
         PanelView *row = &items[i];
+        if (row->panel.kind == PanelKeys)
+        {
+            if (!row->panel.notes)
+            {
+                return error_type(csErrorInvalidArgument);
+            }
+            continue;
+        }
         csError error = panel_bind(row, colors);
         if (error)
         {
@@ -209,7 +219,7 @@ static inline csError panel_prepare(PanelView *items, int count, int *bands)
         bool first = true;
         for (int j = 0; j < i; j++)
         {
-            if (items[j].signal == row->signal)
+            if (items[j].panel.kind != PanelKeys && items[j].signal == row->signal)
             {
                 first = false;
                 row->color = items[j].color;
@@ -301,6 +311,10 @@ static void panel_push(PanelWindow *w, double value)
 
 static void panel_sample(PanelView *row, size_t index, MonitorFrame frame)
 {
+    if (row->panel.kind == PanelKeys)
+    {
+        return;
+    }
     bool mix = row->panel.source.mix;
     if (row->panel.kind == PanelGauge)
     {

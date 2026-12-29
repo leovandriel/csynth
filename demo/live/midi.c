@@ -69,7 +69,7 @@ int main(int argc, char **argv)
         row(gauge_(drive, 0, 2), gauge_(level, -10, 0)),
         row(gauge_(detune, .001, 1), gauge_(time, 0, .5)),
         row(gauge_(decay, .01, .99), gauge_(gain, 1, 10)));
-    RunLoop view = viz(tab("mix", scope(viz_mix()), spectrogram(viz_mix())), tab("drums", hits), tab("knobs", knobs, scope(viz_mix())));
+    RunLoop view = viz(tab("mix", piano_keys(keys.down), scope(viz_mix()), spectrogram(viz_mix())), tab("drums", hits), tab("knobs", knobs, scope(viz_mix())));
 
     Demo demo = {.channels.channel = {[1] = &keys, [10] = &kit}};
     RunLoop input = argc > 1 && !strcmp(argv[1], "--demo")

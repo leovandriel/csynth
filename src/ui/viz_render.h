@@ -45,14 +45,14 @@ static void viz_render_ink(SDL_Renderer *renderer, uint32_t color, Uint8 alpha)
 static void viz_render_label(VizRender *view, int x, int y, int right, const char *text)
 {
     int size = 2 * view->scale;
-    static const char alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-. []";
+    static const char alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-. []#";
     static const unsigned glyphs[] = {
         0x699f99, 0xe9e99e, 0x788887, 0xe9999e, 0xf8e88f, 0xf8e888, 0x78b997,
         0x99f999, 0xe4444e, 0x111196, 0x9acaa9, 0x88888f, 0x9ff999, 0x9ddb99,
         0x699996, 0xe99e88, 0x6999b7, 0xe99ea9, 0x78611e, 0xe44444, 0x999996,
         0x999964, 0x999ff9, 0x996699, 0x996444, 0xf1248f,
         0x699996, 0x4c444e, 0x69168f, 0xe1611e, 0x99f111, 0xf8e11e, 0x68e996,
-        0xf12244, 0x696996, 0x699716, 0x000f00, 0x000004, 0, 0x644446, 0x622226};
+        0xf12244, 0x696996, 0x699716, 0x000f00, 0x000004, 0, 0x644446, 0x622226, 0x6f66f6};
     for (; *text && x + 4 * size <= right; text++, x += 5 * size)
     {
         const char *p = strchr(alphabet, SDL_toupper((unsigned char)*text));
@@ -386,6 +386,61 @@ static void viz_render_gauge(VizRender *view, const PanelView *row, SDL_Rect box
     viz_render_label(view, SDL_max(x, box.x), y, right, text);
 }
 
+static void viz_render_keys(VizRender *view, const atomic_uchar *notes, SDL_Rect box)
+{
+    int scale = view->scale;
+    if (box.h < 36 * scale)
+    {
+        return;
+    }
+    static const char *names[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+    char label[48];
+    viz_render_ink(view->renderer, 0xff97a2bd, 255);
+    int right = box.x + box.w - 8 * scale;
+    viz_render_label(view, box.x + 9 * scale, box.y + 8 * scale, right, "Keys");
+
+    // Snapshot once per frame so the names and key colors agree.
+    uint8_t velocity[128];
+    int x = box.x + 76 * scale;
+    for (int n = 0; n < 128; n++)
+    {
+        velocity[n] = atomic_load_explicit(&notes[n], memory_order_relaxed);
+        if (velocity[n])
+        {
+            snprintf(label, sizeof(label), "%s%d  %d", names[n % 12], n / 12 - 1, velocity[n]);
+            viz_render_ink(view->renderer, 0xff5fefdb, 255);
+            viz_render_label(view, x, box.y + 8 * scale, right, label);
+            x += (int)(strlen(label) + 3) * 10 * scale;
+        }
+    }
+    int top = box.y + 28 * scale;
+    int height = box.h - 32 * scale;
+    // MIDI 0 to 127 spans 75 white keys. Center black keys on their shared edges.
+    for (int black = 0; black < 2; black++)
+    {
+        int white = 0;
+        for (int n = 0; n < 128; n++)
+        {
+            bool sharp = names[n % 12][1] == '#';
+            int left = box.x + white * box.w / 75;
+            white += !sharp;
+            if (sharp != black)
+            {
+                continue;
+            }
+            int w = sharp ? SDL_max(1, box.w / 115) : SDL_max(1, box.x + white * box.w / 75 - left - 1);
+            SDL_Rect key = {left - (sharp ? w / 2 : 0), top, w, sharp ? height * 3 / 5 : height};
+            uint32_t color = sharp ? 0xff070a18 : 0xff9caac8;
+            if (velocity[n])
+            {
+                color = sharp ? 0xffffa24a : 0xff5fefdb;
+            }
+            viz_render_ink(view->renderer, color, 255);
+            SDL_RenderFillRect(view->renderer, &key);
+        }
+    }
+}
+
 static void viz_render_traces(VizRender *view)
 {
     const VizPage *page = &view->pages[view->active];
@@ -412,6 +467,11 @@ static void viz_render_traces(VizRender *view)
             box.x += 1;
             box.w -= 1;
         }
+        if (p.kind == PanelKeys)
+        {
+            viz_render_keys(view, p.notes, box);
+            continue;
+        }
         if (p.kind == PanelGauge)
         {
             viz_render_gauge(view, row, box);
@@ -426,6 +486,7 @@ static void viz_render_traces(VizRender *view)
         box.h -= scale + 1;
         switch (p.kind)
         {
+        case PanelKeys:
         case PanelGauge:
             break;
         case PanelAttack:

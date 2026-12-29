@@ -180,6 +180,23 @@ static void test_viz_gauge(void)
     func_free();
 }
 
+static void test_viz_keys(void)
+{
+    atomic_uchar down[128] = {0};
+    RunLoop loop = viz(piano_keys(down), scope(viz_mix()));
+    Viz *run = loop.context;
+    assert_long_equal(loop.init(run), csErrorNone);
+    PanelView *items = run->display.items;
+    assert(items[0].panel.notes == down);
+    assert_null(items[0].window);
+    assert_null(items[0].history);
+    assert_not_null(items[1].window);
+    atomic_store(&down[61], 90);
+    viz_render_push(&run->display, 0, (MonitorFrame){.tick = 1. / 44100});
+    viz_render_draw(&run->display);
+    run_loop_free(1, &loop, 1);
+}
+
 void test_viz(void)
 {
     // Give the loop its own terminal so it never reads the developer's keys.
@@ -225,6 +242,7 @@ void test_viz(void)
     test_viz_attack();
     test_viz_tabs();
     test_viz_gauge();
+    test_viz_keys();
 
     // label() can be nested. Both observe the samples the player computed.
     func signal = label("out", label("in", _(.25)));

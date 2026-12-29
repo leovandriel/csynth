@@ -37,6 +37,12 @@ static inline VizSource viz_instance(VizSource source, size_t index)
 #define spectrogram_(x, hz) ((VizPanel){.source = VIZ_SOURCE(x), .max = (hz), .kind = PanelSpectrogram})
 #define spectrogram(x) spectrogram_(x, 0)
 
+// One velocity per key, from C-1 to G9. Keep the array alive during playback.
+static inline VizPanel piano_keys(const atomic_uchar down[static 128])
+{
+    return (VizPanel){.kind = PanelKeys, .notes = down};
+}
+
 static inline VizPanel viz_group(bool horizontal, size_t count, const VizPanel *children)
 {
     return (VizPanel){.horizontal = horizontal, .count = count, .children = children};

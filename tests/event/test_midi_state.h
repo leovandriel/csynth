@@ -8,8 +8,10 @@ void test_midi_state(void)
     midi_state_receive(&m, (MidiKey){MidiTypePolyphonicPressure, 0, 127, 47});
     assert_double_equal(m.pads[127].velocity, 100. / 127);
     assert_double_equal(m.pads[127].gate, 1);
+    assert_long_equal(atomic_load(&m.down[127]), 100);
     midi_state_receive(&m, (MidiKey){MidiTypeNoteOff, 0, 127, 64});
     assert_double_equal(m.pads[127].gate, 0);
+    assert_long_equal(atomic_load(&m.down[127]), 0);
     assert_double_equal(m.pads[127].pressure, 47. / 127);
     assert_double_equal(m.pads[127].velocity, 100. / 127);
 
@@ -39,10 +41,16 @@ void test_midi_state(void)
     assert_long_equal(m.held[60], 61);
     assert_long_equal(m.held[MIDI_NOTE_COUNT - 1], 60);
     assert_double_equal(m.pads[60].hits, 2);
+    assert_long_equal(atomic_load(&m.down[60]), 80);
     midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 60, 0});
     assert_long_equal(m.held_count, MIDI_NOTE_COUNT - 1);
     assert_double_equal(m.pads[60].gate, 0);
+    assert_long_equal(atomic_load(&m.down[60]), 0);
     midi_state_release(&m);
+    for (int i = 0; i < MIDI_NOTE_COUNT; i++)
+    {
+        assert_long_equal(atomic_load(&m.down[i]), 0);
+    }
     assert_long_equal(m.held_count, 0);
     assert_double_equal(m.pads[0].gate, 0);
     assert_double_equal(m.pads[127].gate, 0);

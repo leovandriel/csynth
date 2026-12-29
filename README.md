@@ -461,7 +461,8 @@ shows the stereo output on an oscilloscope and a spectrogram.
 
 Use [gauge](demo/func/monitor/gauge.c) to read a label's latest value.
 `gauge_(gain, 0, 1)` adds a bar showing where it falls in the range.
-The [MIDI demo](demo/live/midi.c) shows all eight knobs on one tab.
+The [MIDI demo](demo/live/midi.c) uses `piano_keys(keys.down)` to show held notes
+and their velocities on the Mix tab. The Knobs tab shows all eight controls.
 
 Panels stack vertically. Use `row(...)` for side-by-side panels and
 `tab("name", ...)` for separate layouts, as in the [breakbeat demo](demo/live/viz.c).

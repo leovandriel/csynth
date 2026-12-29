@@ -1,6 +1,8 @@
 #ifndef CSYNTH_MIDI_STATE_H
 #define CSYNTH_MIDI_STATE_H
 
+#include <math.h>
+#include <stdatomic.h>
 #include <string.h>
 
 #include "./control_event.h"
@@ -18,6 +20,8 @@ typedef struct
 {
     double cc[MIDI_NOTE_COUNT], bend, program, pressure;
     MidiPad pads[MIDI_NOTE_COUNT];
+    // Safe to read outside the rendering thread. Released notes read zero.
+    atomic_uchar down[MIDI_NOTE_COUNT];
     // Held keys in press order, oldest first. Retriggers move to the end.
     uint8_t held[MIDI_NOTE_COUNT];
     size_t held_count;
@@ -28,7 +32,9 @@ static inline void midi_state_release(Midi *midi)
 {
     while (midi->held_count)
     {
-        midi->pads[midi->held[--midi->held_count]].gate = 0;
+        unsigned key = midi->held[--midi->held_count];
+        midi->pads[key].gate = 0;
+        atomic_store_explicit(&midi->down[key], 0, memory_order_relaxed);
     }
     midi->revision++;
 }
@@ -52,13 +58,16 @@ static inline void midi_state_note(Midi *midi, unsigned key, double velocity)
             }
         }
     }
+    uint8_t level = 0;
     pad->gate = velocity > 0;
     if (pad->gate)
     {
         midi->held[midi->held_count++] = key;
         pad->velocity = velocity;
         pad->hits++;
+        level = (uint8_t)fmin(127, fmax(1, velocity * 127 + .5));
     }
+    atomic_store_explicit(&midi->down[key], level, memory_order_relaxed);
     midi->revision++;
 }
 
