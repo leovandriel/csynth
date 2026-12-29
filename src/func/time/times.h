@@ -7,6 +7,7 @@
 #include "./continuous.h"
 #include "./delay.h"
 #include "./loop.h"
+#include "./restart.h"
 #include "./sample.h"
 #include "./scale.h"
 #include "./share.h"
