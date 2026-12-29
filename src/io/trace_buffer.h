@@ -9,6 +9,7 @@ typedef struct TraceInstance
 {
     struct Trace *track;
     struct TraceInstance *next, *captured;
+    _Atomic double latest; // Scalar readers need no sample history.
     double *samples;
 } TraceInstance;
 
@@ -103,8 +104,13 @@ static inline void trace_buffer_end(void)
 
 static inline void trace_buffer_add(TraceInstance *v, double time, double value)
 {
+    if (!isfinite(value))
+    {
+        return;
+    }
+    atomic_store_explicit(&v->latest, value, memory_order_relaxed);
     MonitorBlock block = trace_buffer_cursor.block;
-    if (!block.count || !v->samples || !isfinite(value))
+    if (!block.count || !v->samples)
     {
         return;
     }

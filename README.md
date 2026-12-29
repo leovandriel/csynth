@@ -464,6 +464,11 @@ Panels stack vertically. Use `row(...)` for side-by-side panels and
 Click a tab or press Tab or Shift+Tab to switch. Closing the window leaves
 playback running. Press Esc or Ctrl+C to stop.
 
+For a terminal readout, include [report.h](src/run/report.h) and use
+`play(song, report_run(stderr))`. The [filter demo](demo/func/filter/biquad.c)
+prints the latest value of each label when it changes, up to ten times per
+second. Repeated instances appear as `gain`, `gain[1]` and so on.
+
 To measure playback, include [perf.h](src/run/perf.h) and use
 `play_perf` or `play_perf_stereo`. Both accept the same optional run loops
 as `play` and `play_stereo`.

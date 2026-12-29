@@ -13,6 +13,7 @@ static csError label_init(__U size_t count, __U Gen **args, void *context)
         v->track = NULL;
         return csErrorNone;
     }
+    atomic_init(&v->latest, NAN);
     TraceInstance **end = &v->track->instances;
     while (*end)
     {
