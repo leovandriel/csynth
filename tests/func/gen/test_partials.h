@@ -18,10 +18,10 @@ static void test_shape(size_t count, Partial *parts, size_t control_count, const
 static void test_partial_controls(void)
 {
     Eval eval = {0};
-    double first = 0;
+    double first = 0, third = 0;
     Func *x = field(&first);
     Func *y = param(EvalParamTempoTick);
-    Func *z = param(EvalParamDisplayTick);
+    Func *z = field(&third);
     Gen *fixed = gen_create(partials_at(ZERO, 1, test_shape));
     Gen *single = gen_create(partials_at(ZERO, 1, test_shape, x));
     assert_double_equal(gen_eval(fixed, &eval), 1);
@@ -43,7 +43,7 @@ static void test_partial_controls(void)
     assert_double_equal(gen_eval(a, &eval), 2);
     assert_long_equal(shape_calls, 3);
     first = 0;
-    eval.params[EvalParamDisplayTick] = .75;
+    third = .75;
     assert_double_equal(gen_eval(a, &eval), 3.75);
     assert_double_equal(gen_eval(a, &eval), 3.75);
     assert_long_equal(shape_calls, 4);

@@ -357,6 +357,35 @@ static void viz_render_highlight(VizRender *view, const PanelView *plot, SDL_Rec
     }
 }
 
+static void viz_render_gauge(VizRender *view, const PanelView *row, SDL_Rect box)
+{
+    int scale = view->scale;
+    if (box.h < 16 * scale)
+    {
+        return;
+    }
+    VizPanel p = row->panel;
+    double value = row->signal ? atomic_load_explicit(&row->signal->latest, memory_order_relaxed) : row->peak;
+    char text[32] = "--";
+    if (isfinite(value))
+    {
+        snprintf(text, sizeof(text), "%.5g", value);
+    }
+    int y = box.y + (box.h - 12 * scale) / 2;
+    int right = box.x + box.w - 9 * scale;
+    int x = right - 10 * scale * (int)strlen(text);
+    viz_render_ink(view->renderer, row->color, 255);
+    viz_render_label(view, box.x + 9 * scale, y, x - 8 * scale, p.source.name);
+    if (p.max > p.min && isfinite(value))
+    {
+        double level = math_clamp((value - p.min) / (p.max - p.min), 0, 1);
+        SDL_Rect bar = {box.x, box.y + box.h - 3 * scale, (int)(level * box.w), 2 * scale};
+        SDL_RenderFillRect(view->renderer, &bar);
+    }
+    viz_render_ink(view->renderer, 0xffe4e9ff, 255);
+    viz_render_label(view, SDL_max(x, box.x), y, right, text);
+}
+
 static void viz_render_traces(VizRender *view)
 {
     const VizPage *page = &view->pages[view->active];
@@ -383,6 +412,11 @@ static void viz_render_traces(VizRender *view)
             box.x += 1;
             box.w -= 1;
         }
+        if (p.kind == PanelGauge)
+        {
+            viz_render_gauge(view, row, box);
+            continue;
+        }
         if (box.h >= 48 * scale)
         {
             viz_render_header(view, row, box);
@@ -392,6 +426,8 @@ static void viz_render_traces(VizRender *view)
         box.h -= scale + 1;
         switch (p.kind)
         {
+        case PanelGauge:
+            break;
         case PanelAttack:
             viz_render_plot(r, row, 0, box);
             break;
@@ -457,8 +493,9 @@ static csError viz_render_init(VizRender *view)
     for (int i = 0; i < view->count; i++)
     {
         PanelBox box = view->items[i].box;
+        int height = view->items[i].panel.kind == PanelGauge ? 40 : 144;
         view->width = SDL_max(view->width, (int)fmin(bounds.w, ceil(380 / (box.right - box.left))));
-        view->height = SDL_max(view->height, (int)fmin(bounds.h - 40, ceil(144 / (box.bottom - box.top)) + 24 + top));
+        view->height = SDL_max(view->height, (int)fmin(bounds.h - 40, ceil(height / (box.bottom - box.top)) + 24 + top));
     }
     view->window = SDL_CreateWindow("CSynth", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, view->width, view->height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
     view->renderer = view->window ? SDL_CreateRenderer(view->window, -1, 0) : NULL;

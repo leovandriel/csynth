@@ -27,6 +27,8 @@ static inline VizSource viz_instance(VizSource source, size_t index)
 #define VIZ_SOURCE(x) _Generic((x), Func *: viz_reference, const Func *: viz_reference, VizSource: viz_source, default: viz_name)(x)
 #define instance(x, i) viz_instance(VIZ_SOURCE(x), i)
 #define plot_(x, lo, hi) ((VizPanel){.source = VIZ_SOURCE(x), .min = (lo), .max = (hi)})
+#define gauge_(x, lo, hi) ((VizPanel){.source = VIZ_SOURCE(x), .kind = PanelGauge, .min = (lo), .max = (hi)})
+#define gauge(x) gauge_(x, 0, 0)
 #define plot(x) plot_(x, -1, 1)
 #define attack(x) ((VizPanel){.source = VIZ_SOURCE(x), .kind = PanelAttack, .min = -1, .max = 1})
 #define scope(x) ((VizPanel){.source = VIZ_SOURCE(x), .kind = PanelScope, .min = -1, .max = 1})
@@ -328,6 +330,7 @@ static size_t viz_layout(size_t count, const VizPanel *panels, PanelLeaf *out)
  * sets a fixed range. attack(x) holds the latest 40 ms attack, scaled to
  * its peak. scope(x) triggers on a rising zero crossing. spectrum_(x, hz)
  * and spectrogram_(x, hz) set the upper frequency of the 4096-sample FFT.
+ * gauge(x) reads the latest value. gauge_(x, lo, hi) also shows its range.
  * viz_mix() selects the stereo output. Its scope overlays both channels.
  * Plot and spectrum panels keep peaks from either channel. The attack
  * panel follows the channel with the larger absolute sample value.

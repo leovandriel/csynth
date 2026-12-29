@@ -28,7 +28,6 @@ typedef enum
 typedef enum
 {
     EvalParamNone = 0,
-    EvalParamDisplayTick,
     EvalParamPitchTick,
     EvalParamTempoTick,
     EvalParamSustainTick,

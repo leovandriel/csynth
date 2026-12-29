@@ -2,22 +2,13 @@
 #define CSYNTH_MONITORS_H
 
 #include "../../ui/display.h"
-#include "../gen/param.h"
 #include "../op/ops.h"
 #include "./dump.h"
 #include "./fps.h"
-#include "./gauge.h"
 #include "./label.h"
 #include "./mem.h"
 #include "./print.h"
 #include "./record.h"
-
-/** @brief Shorthand for `gauge_create`, including a display label. */
-Func *gauge(const char *label, Func *input)
-{
-    display_label(label);
-    return gauge_create(label, param_create(EvalParamDisplayTick), input);
-}
 
 #define record_channels(_filename, _sample_rate, ...) (record_filename(_filename, _sample_rate, ARGS_FUNC(__VA_ARGS__)))
 /** Record at the sampler's wall rate, even under pitch or tempo changes. */

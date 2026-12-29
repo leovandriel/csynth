@@ -459,6 +459,10 @@ shows the stereo output on an oscilloscope and a spectrogram.
     play(mul_(.3, bass), viz(row(plot(bass), spectrogram(bass))));
 ```
 
+Use [gauge](demo/func/monitor/gauge.c) to read a label's latest value.
+`gauge_(gain, 0, 1)` adds a bar showing where it falls in the range.
+The [MIDI demo](demo/live/midi.c) shows all eight knobs on one tab.
+
 Panels stack vertically. Use `row(...)` for side-by-side panels and
 `tab("name", ...)` for separate layouts, as in the [breakbeat demo](demo/live/viz.c).
 Click a tab or press Tab or Shift+Tab to switch. Closing the window leaves
@@ -556,7 +560,7 @@ directly in C. See [func.h](src/core/func.h) for details.
 | [comp](src/func/comp) | Arrange sounds and phrases | `seq_fix`, `mix_abs`, `cycle` |
 | [control](src/func/control) | Respond to keyboard and MIDI events | `trigger`, `knob` |
 | [bank](src/func/bank) | Play instruments and model rooms | `piano_electric`, `room` |
-| [monitor](src/func/monitor) | Inspect or record a signal | `gauge`, `label`, `record` |
+| [monitor](src/func/monitor) | Inspect or record a signal | `label`, `fps`, `record` |
 
 The [sampler](src/io/sampler.h) builds [generator trees](src/core/gen.h)
 from the function graph. By default, each use of a function gets its own
@@ -580,7 +584,6 @@ this, CSynth uses different evaluation rates:
 
 - `COMPUTE_RATE` sets how often the sampler raises `compute_flag` for
   expensive calculations like updating filter coefficients.
-- `DISPLAY_RATE` sets the tick used by display functions such as `gauge`.
 
 ## Dependencies
 

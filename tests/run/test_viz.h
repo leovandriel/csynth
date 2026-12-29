@@ -157,6 +157,29 @@ static void test_viz_tabs(void)
     func_free();
 }
 
+static void test_viz_gauge(void)
+{
+    Func *gain = label("gain", _(.75));
+    Func *f = label("tone", gain);
+    Sampler *sampler = trace_buffer_sampler(48000, ARGS_FUNC(f));
+    assert_not_null(sampler);
+    RunLoop loop = viz(gauge_(gain, 0, 1), row(gauge(f), plot(f)));
+    Viz *run = loop.context;
+    assert_long_equal(loop.init(run), csErrorNone);
+    PanelView *items = run->display.items;
+    assert_null(items[0].signal->samples);
+    assert_null(items[0].window);
+    assert_ptr_equal(items[1].signal, items[2].signal);
+    assert_not_null(items[1].signal->samples);
+    sample_t samples[512];
+    player_callback(NULL, samples, 512, NULL, 0, sampler);
+    assert_long_equal(loop.tick(run).run, csContinue);
+    assert_double_equal(atomic_load(&items[0].signal->latest), .75);
+    run_loop_free(1, &loop, 1);
+    sampler_free(sampler);
+    func_free();
+}
+
 void test_viz(void)
 {
     // Give the loop its own terminal so it never reads the developer's keys.
@@ -201,6 +224,7 @@ void test_viz(void)
     test_viz_close(loop, interrupt, master);
     test_viz_attack();
     test_viz_tabs();
+    test_viz_gauge();
 
     // label() can be nested. Both observe the samples the player computed.
     func signal = label("out", label("in", _(.25)));

@@ -65,11 +65,11 @@ int main(int argc, char **argv)
         row(plot(snare_hit), attack(snare_hit)),
         row(plot(hat), attack(hat)));
     VizPanel knobs = column(
-        row(plot_(lpf, 1, 20000), plot_(hpf, 1, 20000)),
-        row(plot_(drive, 0, 2), plot_(level, -10, 0)),
-        row(plot_(detune, .001, 1), plot_(time, 0, .5)),
-        row(plot_(decay, .01, .99), plot_(gain, 1, 10)));
-    RunLoop view = viz(tab("mix", scope(viz_mix()), spectrogram(viz_mix())), tab("drums", hits), tab("knobs", knobs));
+        row(gauge_(lpf, 1, 20000), gauge_(hpf, 1, 20000)),
+        row(gauge_(drive, 0, 2), gauge_(level, -10, 0)),
+        row(gauge_(detune, .001, 1), gauge_(time, 0, .5)),
+        row(gauge_(decay, .01, .99), gauge_(gain, 1, 10)));
+    RunLoop view = viz(tab("mix", scope(viz_mix()), spectrogram(viz_mix())), tab("drums", hits), tab("knobs", knobs, scope(viz_mix())));
 
     Demo demo = {.channels.channel = {[1] = &keys, [10] = &kit}};
     RunLoop input = argc > 1 && !strcmp(argv[1], "--demo")

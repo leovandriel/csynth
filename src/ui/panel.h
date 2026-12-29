@@ -21,6 +21,7 @@ typedef struct
 typedef enum
 {
     PanelPlot,
+    PanelGauge,
     PanelAttack,
     PanelScope,
     PanelSpectrum,
@@ -137,7 +138,9 @@ static csError panel_bind(PanelView *row, int index)
     VizPanel p = row->panel;
     VizSource source = p.source;
     bool frequency = p.kind == PanelSpectrum || p.kind == PanelSpectrogram;
-    if ((!source.mix && !source.name && !source.func) || !isfinite(p.min) || !isfinite(p.max) || (frequency ? p.max < 0 : p.max <= p.min))
+    bool valid_range = frequency ? p.max >= 0 : p.kind == PanelGauge ? p.max >= p.min
+                                                                     : p.max > p.min;
+    if ((!source.mix && !source.name && !source.func) || !isfinite(p.min) || !isfinite(p.max) || !valid_range)
     {
         return error_type(csErrorInvalidArgument);
     }
@@ -176,7 +179,7 @@ static csError panel_bind(PanelView *row, int index)
     {
         return error_type_message(csErrorNotFound, "No instance %zu of '%s'", source.index, track->label);
     }
-    return trace_buffer_capture(row->signal);
+    return p.kind == PanelGauge ? csErrorNone : trace_buffer_capture(row->signal);
 }
 
 // Allocate one history per time plot and one analysis window per signal.
@@ -210,7 +213,7 @@ static inline csError panel_prepare(PanelView *items, int count, int *bands)
             {
                 first = false;
                 row->color = items[j].color;
-                if (!row->history && items[j].window)
+                if (row->panel.kind != PanelGauge && !row->history && items[j].window)
                 {
                     row->window = items[j].window;
                 }
@@ -225,7 +228,7 @@ static inline csError panel_prepare(PanelView *items, int count, int *bands)
             }
         }
         colors += first;
-        if (!row->history && !row->window)
+        if (row->panel.kind != PanelGauge && !row->history && !row->window)
         {
             row->window = calloc_(row->panel.source.mix ? 2 : 1, sizeof(PanelWindow));
             if (!row->window)
@@ -299,6 +302,14 @@ static void panel_push(PanelWindow *w, double value)
 static void panel_sample(PanelView *row, size_t index, MonitorFrame frame)
 {
     bool mix = row->panel.source.mix;
+    if (row->panel.kind == PanelGauge)
+    {
+        if (mix)
+        {
+            row->peak = fmax(abs(frame.left), abs(frame.right)) / 32768.0;
+        }
+        return;
+    }
     double left = mix ? frame.left / 32768.0 : row->signal->samples[index];
     double right = mix ? frame.right / 32768.0 : left;
     if (row->owns_window)
