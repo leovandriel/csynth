@@ -102,10 +102,8 @@ Func *knob_ex_(Midi *midi, unsigned control, double min, double max) { return kn
 
 /** @brief Note velocity from zero to one, local to the current voice. */
 Func *velocity(void) { return param(EvalParamVelocity); }
-/** @brief Play a single key with velocity as gain. Use key_create for a custom response. */
-Func *key(int channel, int pitch, Func *input) { return key_create(channel, pitch, mul(velocity(), input)); }
-/** @brief Shorthand for `pad_create`. */
-Func *pad(int channel, int pad, Func *input) { return pad_create(channel, pad, input); }
+Func *key(Midi *midi, unsigned number, Func *input) { return key_create(midi, number, input); }
+
 /** Apply the channel's pitch wheel to the pitch clock. */
 Func *bend(Midi *midi, Func *factor, Func *input)
 {

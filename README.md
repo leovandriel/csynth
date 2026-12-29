@@ -297,8 +297,9 @@ the [computer keyboard](demo/live/keyboard.c). The bottom row starts at Z.
 `presses(&keys, ' ')` counts space bar presses. Use it as the index in
 `pick` to switch sounds. For a drum hit, `tap` uses `changed` to turn each
 new count into a pulse and `restart` to start the sound on that pulse.
-`tap` remembers the last count across resets. It checks it only when
-sampled, so one or more hits during a rest trigger once when the sound resumes.
+Both `tap` and `pad` remember the last count across resets. They check it
+only when sampled, so one or more hits during a rest trigger once when
+the sound resumes.
 
 For a visualization window, use `play(song, viz_keys(&keys))` with
 [viz.h](src/run/viz.h) and SDL2. This reads keys from both the window

@@ -27,7 +27,7 @@ int main(void)
     synth = lowpass(lpf_knob, _(1), synth);
     synth = reverb(reverb_time, reverb_decay, synth);
     synth = mul(post_gain, synth);
-    func drums = add(pad(10, 40, snare()), pad(10, 41, bdrum()), pad(10, 42, hihat()));
+    func drums = add(pad(&kit, 40, snare()), pad(&kit, 41, bdrum()), pad(&kit, 42, hihat()));
     func all = add(mul_(.2, synth), mul_(5, drums));
     return play(all, midi(&keys, [10] = &kit), viz());
 }

@@ -7,6 +7,6 @@ int main(void)
 {
     Midi keys = {0};
     // Play MIDI note 50 on channel 1.
-    func note = key(1, 50, decay_(.5, sine(C4)));
+    func note = key(&keys, 50, decay_(.5, sine(C4)));
     return play(note, midi(&keys));
 }

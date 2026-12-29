@@ -70,14 +70,14 @@ static void test_input_overflow(void)
 {
     Midi m = {0};
     MidiChannels channels = {.channel = {[1] = &m}};
-    Gen *key = gen_create(key_create(1, 60, const_(1)));
+    Gen *key = gen_create(key_create(&m, 60, const_(1)));
     Gen *keyboard = gen_create(midi_keyboard_count(1, 12, 2, const_(1)));
     control_queue_start();
     for (int i = 0; i < 3; i++)
     {
         midi_input_send(&channels, 0, MidiTypeNoteOn, 0, 60, 64);
         control_queue_drain();
-        assert_double_equal(gen_eval(key, NULL), 1);
+        assert_double_equal(gen_eval(key, NULL), 64. / 127);
         assert_double_equal(gen_eval(keyboard, NULL), 1);
 
         // Fill the ring, then release using both MIDI encodings.

@@ -86,10 +86,12 @@ void test_controls(void)
     test_knob_time();
     Eval eval = {.compute_flag = true};
     // The shorthands apply velocity once. A custom voice can choose a different curve.
-    Gen *single = gen_create(key(1, 60, ONE));
+    Midi m = {0};
+    Gen *single = gen_create(key(&m, 60, ONE));
     Gen *keys = gen_create(midi_keyboard(1, ONE));
     Gen *custom = gen_create(midi_keyboard_voice(1, mul(velocity(), velocity())));
     eval.params[EvalParamVelocity] = .25;
+    midi_state_note(&m, 60, 32. / 127);
     control_event_broadcast_midi(0, MidiTypeNoteOn, 0, 60, 32);
     control_event_broadcast_midi(0, MidiTypeNoteOn, 0, 64, 127);
     double soft = 32.0 / 127;
@@ -97,6 +99,7 @@ void test_controls(void)
     assert_double_equal(gen_eval(keys, &eval), soft + 1);
     assert_double_equal(gen_eval(custom, &eval), soft * soft + 1);
     assert_double_equal(eval.params[EvalParamVelocity], .25);
+    midi_state_note(&m, 60, 0);
     control_event_broadcast_midi(0, MidiTypeNoteOff, 0, 60, 0);
     assert_double_equal(gen_eval(single, &eval), 0);
     assert_double_equal(gen_eval(custom, &eval), 1);
