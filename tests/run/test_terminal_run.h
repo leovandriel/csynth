@@ -12,11 +12,13 @@ void test_terminal_run(void)
 {
     ControlEventContext listener = {.handle_event = handle_key};
     assert_long_equal(control_event_add(&listener), csErrorNone);
-    RunLoop loop = terminal_run_with('q');
+    Keys keys = {0};
+    RunLoop loop = terminal_run_with(&keys, 'q');
     // Feed one byte at a time, without changing the user's terminal mode.
     assert_long_equal(ungetc('a', stdin), 'a');
     assert_long_equal(loop.tick(loop.context).run, csContinue);
     assert_long_equal(received_key, 'a');
+    assert_double_equal(keys.presses['a'], 1);
     assert_long_equal(ungetc('q', stdin), 'q');
     assert_long_equal(loop.tick(loop.context).run, csBreak);
     assert_long_equal(received_key, 'a');

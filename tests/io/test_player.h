@@ -1,3 +1,4 @@
+#include "../../src/event/keyboard_input.h"
 #include "../../src/func/control/trigger.h"
 #include "../../src/func/gen/const.h"
 #include "../../src/io/player.h"
@@ -15,7 +16,7 @@ void test_player(void)
     assert_long_equal(samples[1], sampler_quantize(-.125));
 
     assert(monitor_start());
-    control_input_keyboard(0, 'k');
+    keyboard_input_send(NULL, 0, 'k');
     assert_long_equal(player_callback(NULL, samples, 2, NULL, 0, sampler), paContinue);
     assert_long_equal(samples[0], sampler_quantize(.25));
     assert_long_equal(samples[2], sampler_quantize(.25));

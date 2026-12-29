@@ -6,6 +6,7 @@
 #include <objc/objc.h>
 #endif
 
+#include "../event/keyboard_input.h"
 #include "../func/monitor/label.h"
 #include "../ui/terminal.h"
 #include "../ui/viz_render.h"
@@ -53,6 +54,7 @@ static inline VizPanel viz_tab(const char *title, double seconds, size_t count, 
 typedef struct
 {
     VizRender display;
+    Keys *keys;
     bool terminal_checked, terminal_active;
     struct termios original;
     double start, seconds;
@@ -228,7 +230,7 @@ static csRunOrError viz_tick(void *context)
     }
     if (terminal_key > 0)
     {
-        control_input_keyboard(time_sec() - run->start, terminal_key);
+        keyboard_input_send(run->keys, time_sec() - run->start, terminal_key);
     }
     // macOS needs the main event queue serviced even without a window.
     SDL_Event event;
@@ -266,7 +268,7 @@ static csRunOrError viz_tick(void *context)
             }
             else
             {
-                control_input_keyboard(time_sec() - run->start, key.sym);
+                keyboard_input_send(run->keys, time_sec() - run->start, key.sym);
             }
         }
     }
@@ -334,7 +336,7 @@ static size_t viz_layout(size_t count, const VizPanel *panels, PanelLeaf *out)
  * ...) overrides the viz_time() history length for one tab. Keep names
  * alive through playback. All tabs continue tracking while hidden.
  */
-RunLoop viz_create(double seconds, size_t count, const VizPanel *panels)
+RunLoop viz_create(Keys *keys, double seconds, size_t count, const VizPanel *panels)
 {
     size_t leaves = count && panels ? viz_layout(count, panels, NULL) : 0;
     if (leaves > (SIZE_MAX - sizeof(Viz)) / sizeof(PanelLeaf) || leaves > INT_MAX / VIZ_BAND)
@@ -344,6 +346,7 @@ RunLoop viz_create(double seconds, size_t count, const VizPanel *panels)
     Viz *run = calloc_(1, sizeof(Viz) + leaves * sizeof(PanelLeaf));
     if (run)
     {
+        run->keys = keys;
         run->seconds = seconds;
         run->requested = leaves;
         if (!count)
@@ -359,7 +362,10 @@ RunLoop viz_create(double seconds, size_t count, const VizPanel *panels)
     return (RunLoop){.init = viz_init, .tick = viz_tick, .free = viz_free, .context = run, .manage_context = true};
 }
 
-#define viz_time(__seconds, ...) viz_create(__seconds, ARGS_TYPE(VizPanel, __VA_ARGS__))
+#define viz_time(__seconds, ...) viz_create(NULL, __seconds, ARGS_TYPE(VizPanel, __VA_ARGS__))
 #define viz(...) viz_time(4, __VA_ARGS__)
+
+/** Read both terminal and window keystrokes into the same Keys. */
+#define viz_keys(__keys, ...) viz_create(__keys, 4, ARGS_TYPE(VizPanel, __VA_ARGS__))
 
 #endif // CSYNTH_VIZ_H

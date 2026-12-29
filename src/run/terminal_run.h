@@ -1,7 +1,7 @@
 #ifndef CSYNTH_TERMINAL_RUN_H
 #define CSYNTH_TERMINAL_RUN_H
 
-#include "../event/control_queue.h"
+#include "../event/keyboard_input.h"
 #include "../ui/terminal.h"
 #include "../util/error.h"
 #include "../util/time.h"
@@ -10,6 +10,7 @@
 typedef struct
 {
     struct termios term;
+    Keys *keys;
     int exit_key;
     double start;
 } TerminalRun;
@@ -45,7 +46,7 @@ csRunOrError terminal_run_tick(void *context)
     }
     if (key > 0)
     {
-        control_input_keyboard(time_sec() - run->start, key);
+        keyboard_input_send(run->keys, time_sec() - run->start, key);
     }
     return (csRunOrError){.run = csContinue};
 }
@@ -58,11 +59,12 @@ void terminal_run_free(void *context)
     interrupt_run_free(NULL);
 }
 
-RunLoop terminal_run_with(int exit_key)
+RunLoop terminal_run_with(Keys *keys, int exit_key)
 {
     TerminalRun *run = (TerminalRun *)malloc_(sizeof(TerminalRun));
     if (run != NULL)
     {
+        run->keys = keys;
         run->exit_key = exit_key;
     }
     return (RunLoop){
@@ -76,7 +78,10 @@ RunLoop terminal_run_with(int exit_key)
 
 RunLoop terminal_run(void)
 {
-    return terminal_run_with(EXIT_KEY);
+    return terminal_run_with(NULL, EXIT_KEY);
 }
+
+/** Read terminal presses into caller-owned keys. Leave redirected input alone. */
+#define computer(__keys) (isatty(STDIN_FILENO) ? terminal_run_with((__keys), EXIT_KEY) : (RunLoop){0})
 
 #endif // CSYNTH_TERMINAL_RUN_H

@@ -1,6 +1,6 @@
 #include <pthread.h>
 
-#include "../../src/event/control_queue.h"
+#include "../../src/event/keyboard_input.h"
 #include "../../src/func/control/key.h"
 #include "../../src/func/control/midi_keyboard.h"
 #include "../../src/func/control/selector.h"
@@ -25,11 +25,11 @@ static void test_input_delivery(void)
 {
     ControlEventContext listener = {.handle_event = capture_input};
     assert_long_equal(control_event_add(&listener), csErrorNone);
-    control_input_keyboard(0, 'a');
+    keyboard_input_send(NULL, 0, 'a');
     assert_long_equal(received_count, 1);
 
     control_queue_start();
-    control_input_keyboard(.25, 'b');
+    keyboard_input_send(NULL, .25, 'b');
     control_input_midi(.5, MidiTypeController, 1, 70, 64);
     assert_long_equal(received_count, 1);
     assert_double_equal(midi_state_get(MidiTypeController, 1, 70), 0);
@@ -43,7 +43,7 @@ static void test_input_delivery(void)
     // Replay and actuate already run in the generator tree.
     control_event_broadcast_keyboard(.75, 'c');
     assert_long_equal(received_count, 4);
-    control_input_keyboard(1, 'd');
+    keyboard_input_send(NULL, 1, 'd');
     control_queue_stop();
     control_queue_start();
     control_queue_drain();
@@ -68,7 +68,7 @@ static void test_input_overflow(void)
         // Fill the ring, then release using both MIDI encodings.
         for (size_t j = 0; j < CONTROL_QUEUE_CAPACITY; j++)
         {
-            control_input_keyboard(.1, 'x');
+            keyboard_input_send(NULL, .1, 'x');
         }
         control_input_midi(.2, i == 0 ? MidiTypeNoteOff : MidiTypeNoteOn, 0, 60, 0);
         control_input_midi(.3, MidiTypeNoteOn, 0, 60, 64);
@@ -87,7 +87,7 @@ static void *test_input_producer(__U void *unused)
 {
     for (int i = 0; i < 10000; i++)
     {
-        control_input_keyboard(i, 'x');
+        keyboard_input_send(NULL, i, 'x');
         control_input_midi(i, MidiTypeNoteOn, 0, 60, 64);
         control_input_midi(i, MidiTypeNoteOff, 0, 60, 0);
     }
