@@ -2,20 +2,20 @@
 #include <stdio.h>
 
 #include "../../src/func/all.h"
-#include "../../src/run/play_keyboard.h"
+#include "../../src/run/play.h"
+#include "../../src/run/terminal_run.h"
 
 int main(void)
 {
     printf("Play notes with %s and drums with q w e.\n", KEYBOARD_KEYS);
     puts("Press Space to switch between electric piano (default) and saw synth. Esc quits.");
 
-    func drums = mul_(2, add(trigger('q', bdrum()), trigger('w', snare()), trigger('e', hihat())));
-    func piano = piano_electric(C4);
-    func synth = unison_(5, .01, saw(C4));
+    Keys keys = {0};
+    func drums = add(tap(&keys, 'q', bdrum()), tap(&keys, 'w', snare()), tap(&keys, 'e', hihat()));
 
-    // Sample the switch at each strike so ringing notes keep their instrument.
-    func instrument = sample(selector(' ', ZERO, ONE));
-    func note = pick(instrument, piano, synth);
-    func keys = mul_(.5, keyboard(trigger, decay_(.5, note)));
-    return play_keyboard(add(drums, keys));
+    // Read the switch at each strike so ringing notes keep their instrument.
+    func instrument = sample(presses(&keys, ' '));
+    func note = pick(instrument, piano_electric(C4), unison_(5, .01, saw(C4)));
+    func melody = typing(&keys, decay_(.5, note));
+    return play(add(mul_(2, drums), mul_(.5, melody)), computer(&keys));
 }

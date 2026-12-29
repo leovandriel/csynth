@@ -11,6 +11,7 @@
 #include "./actuate.h"
 #include "./key.h"
 #include "./keyboard.h"
+#include "./keys.h"
 #include "./looper.h"
 #include "./midi_keyboard.h"
 #include "./midi_value.h"

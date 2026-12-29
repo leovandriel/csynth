@@ -284,26 +284,37 @@ keep playing while the loop restarts the envelope.
 
 ## UI
 
-To control function parameters with the keyboard, include
-[play_keyboard.h](src/run/play_keyboard.h) and use `play_keyboard` instead
-of `play`. This is based on an [event](src/event/event.h)
-system that broadcasts keyboard input and state changes.
+Include [terminal_run.h](src/run/terminal_run.h) alongside `play.h` to play
+the [computer keyboard](demo/live/keyboard.c). The bottom row starts at Z.
 
-Keyboard input is read by [terminal](src/ui/terminal.h) and broadcasted to
-gating functions. The most basic example of this is
-[mute](src/func/control/mute.h), which multiplies input by 1 and 0 alternating
-at every space bar press.
+```c
+    Keys keys = {0};
+    func melody = typing(&keys, decay_(.5, sine(C4)));
+    func kick = tap(&keys, ' ', bdrum());
+    return play(add(melody, kick), computer(&keys));
+```
+
+`presses(&keys, ' ')` counts space bar presses. Use it as the index in
+`pick` to switch sounds. For a drum hit, `tap` uses `changed` to turn each
+new count into a pulse and `restart` to start the sound on that pulse.
+`tap` remembers the last count across resets. It checks it only when
+sampled, so one or more hits during a rest trigger once when the sound resumes.
+
+For a visualization window, use `play(song, viz_keys(&keys))` with
+[viz.h](src/run/viz.h) and SDL2. This reads keys from both the window
+and the terminal. Use `computer(&keys)` for terminal input alone.
+
+Keep `Keys` and `Midi` alive until `play` returns. Each reader sends the
+destination with the event. The audio thread updates it before the next
+block. In your own render loop you can update a variable between samples
+and read it with [field](demo/func/gen/field.c).
+
+[play_keyboard.h](src/run/play_keyboard.h) also supports event-based
+controls such as [mute](src/func/control/mute.h), which switches the sound
+off and on at every space bar press.
 
 ```c
     play_keyboard(mute(' ', sine(A4)));
-```
-
-To emulate a key on a keyboard or drum pad, use the
-[trigger](src/func/control/trigger.h) function, which resets to initial state on
-every key press:
-
-```c
-    play_keyboard(trigger(' ', decay_(.5, sine(A4))));
 ```
 
 There is also [stepper](src/func/control/stepper.h) to control with the up/down
@@ -311,13 +322,6 @@ keys and [selector](src/func/control/selector.h) to switch between functions:
 
 ```c
     play_keyboard(selector(' ', sine(A3), sine(A4), sine(A5)));
-```
-
-These controls can be combined to create a
-[keyboard](src/func/control/keyboard.h):
-
-```c
-    play_keyboard(keyboard(trigger, decay_(.5, sine(C4))));
 ```
 
 Key strokes can also be recorded and replayed with
