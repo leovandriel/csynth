@@ -31,10 +31,11 @@ piano and saw synth. Use `q w e` for kick, snare and hi-hat, and `Esc` to quit.
 ./demo/live/keyboard.c
 ```
 
-Or, if you have a MIDI keyboard, try this demo (requires PortMidi and SDL2).
+Watch a synth, drum pads and eight knobs in the MIDI demo (requires PortMidi
+and SDL2). Omit `--demo` to play it with a MIDI keyboard.
 
 ```shell
-./demo/live/midi.c
+./demo/live/midi.c --demo
 ```
 
 Watch a breakbeat as it plays (requires SDL2). Click the Drums tab to compare
@@ -399,10 +400,9 @@ knob, or pad, run:
 ./utils/inspect/midi.c
 ```
 
-To learn more about how to use MIDI, take a look at the
-[midi_keyboard](./demo/func/control/midi_keyboard.c) example. To see all
-available controls, see [controls](./src/func/control/). To learn more about how
-MIDI is implemented, see [midi.h](./src/ui/midi.h).
+The [live demo](demo/live/midi.c) labels the signals going into the synth
+so you can watch the knobs and drum attacks with `viz`. Run it with
+`--demo` to send simulated messages through the same input queue.
 
 ## I/O
 
