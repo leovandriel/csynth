@@ -6,8 +6,9 @@ int main(int argc, char **argv)
 {
     // Pass output/keys.rec to hear your own track on a different instrument.
     const char *path = argc > 1 ? argv[1] : "demo/func/control/melody.rec";
-    func keys = keyboard(trigger, mul_(.3, decay_(.18, triangle(C4))));
-    func song = replay(path, keys);
+    Keys keys = {0};
+    func melody = typing(&keys, mul_(.3, decay_(.18, triangle(C4))));
+    func song = replay(&keys, path, melody);
     if (!song)
     {
         func_free();

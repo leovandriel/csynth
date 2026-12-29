@@ -58,14 +58,12 @@ Func *track(const char *filename, Func *input) { return track_create(filename, i
 /** @brief Shorthand for `track_create` with default filename. */
 Func *track_(Func *input) { return track(DEFAULT_REC_FILENAME, input); }
 
-/** @brief Shorthand for `replay_create` with based on tempo tick. */
-Func *replay(const char *filename, Func *input) { return replay_create_filename(filename, param_create(EvalParamTempoTick), input); }
-/** @brief Shorthand for `replay_create` with default filename and tempo tick.
- * */
-Func *replay_(Func *input) { return replay(DEFAULT_REC_FILENAME, input); }
+/** Play recorded presses on the tempo clock before sampling the input. */
+Func *replay(Keys *keys, const char *filename, Func *input) { return replay_create_filename(keys, filename, param(EvalParamTempoTick), input); }
+Func *replay_(Keys *keys, Func *input) { return replay(keys, DEFAULT_REC_FILENAME, input); }
 
-/** @brief Shorthand for `actuate_create`. */
-Func *actuate(int key) { return actuate_create(key); }
+/** Put the press before its instrument in add to hear it on the same sample. */
+Func *actuate(Keys *keys, int key) { return actuate_create(keys, key); }
 
 Func *key(Midi *midi, unsigned number, Func *input) { return key_create(midi, number, input); }
 

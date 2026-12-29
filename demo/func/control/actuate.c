@@ -5,7 +5,8 @@
 int main(void)
 {
     // A virtual space bar strikes the bell twice per bar.
-    func taps = loop_(2, add(actuate(' '), delay_(.75, actuate(' '))));
-    func bell = trigger(' ', decay_(.35, sine(A4)));
+    Keys keys = {0};
+    func taps = loop_(2, add(actuate(&keys, ' '), delay_(.75, actuate(&keys, ' '))));
+    func bell = tap(&keys, ' ', decay_(.35, sine(A4)));
     return play(mul_(.4, add(taps, bell)));
 }

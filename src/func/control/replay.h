@@ -4,93 +4,76 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 #include "../../event/control_event.h"
+#include "../../event/keyboard_state.h"
 #include "../../io/key_list.h"
 
-/** @see replay_create */
 typedef struct
 {
-    /** @brief Linked list of keyboard events. */
+    Keys *keys;
     KeyList list;
-    /** @brief Current event, awaiting to be broadcasted. */
     KeyboardEvent *current;
-    /** @brief Current time of the replay. */
     double time;
 } ReplayContext;
 
-static double replay_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double replay_eval(__U size_t count, Gen **args, Eval *eval, void *context)
 {
-    ReplayContext *context = (ReplayContext *)context_;
-    while (context->current && context->current->time <= context->time)
+    ReplayContext *replay = context;
+    while (replay->current && replay->current->time <= replay->time)
     {
-        control_event_broadcast_keyboard(context->current->time, context->current->key);
-        context->current = context->current->next;
+        KeyboardEvent *press = replay->current;
+        keyboard_state_press(replay->keys, press->key);
+        control_event_broadcast_keyboard(press->time, press->key);
+        replay->current = press->next;
     }
     double tick = gen_eval(args[0], eval);
     double input = gen_eval(args[1], eval);
-    context->time += tick;
+    replay->time += tick;
     return input;
 }
 
-static void replay_cleanup(void *initial_)
+static void replay_cleanup(void *initial)
 {
-    ReplayContext *initial = (ReplayContext *)initial_;
-    key_list_clear(&initial->list);
+    ReplayContext *replay = initial;
+    key_list_clear(&replay->list);
 }
 
-/**
- * @brief Create a function that replays a keyboard events, emulating key
- * presses.
- *
- * @param list List of key events.
- * @param tick Function to determine the time between key presses.
- * @param input Input function to trigger.
- * @return Func* Replay function.
- */
-Func *replay_create(KeyList list, Func *tick, Func *input)
+/** Take ownership of the recording. Reset rewinds the recording and leaves
+ * the caller's key counts intact. Tick is measured in seconds per sample. */
+Func *replay_create(Keys *keys, KeyList list, Func *tick, Func *input)
 {
-    ReplayContext initial = {
-        .list = list,
-        .current = list.head,
-    };
-    return func_create(NULL, replay_eval, NULL, replay_cleanup, sizeof(ReplayContext), &initial, FuncFlagNone, tick, input);
+    if (!keys || !tick || !input)
+    {
+        key_list_clear(&list);
+        return error_null(csErrorInvalidArgument);
+    }
+    ReplayContext initial = {.keys = keys, .list = list, .current = list.head};
+    Func *song = func_create(NULL, replay_eval, NULL, replay_cleanup, sizeof(initial), &initial, FuncFlagNone, tick, input);
+    if (!song)
+    {
+        key_list_clear(&list);
+    }
+    return song;
 }
 
-/**
- * @brief Create a function that replays a keyboard event file, emulating key
- * presses.
- *
- * @param file File handle of the replay file.
- * @param tick Function to determine the time between key presses.
- * @param input Input function to trigger.
- * @return Func* Replay function.
- */
-Func *replay_create_file(FILE *file, Func *tick, Func *input)
+Func *replay_create_file(Keys *keys, FILE *file, Func *tick, Func *input)
 {
     KeyList list = {0};
     if (key_list_read_file(&list, file) != csErrorNone)
     {
         return NULL;
     }
-    return replay_create(list, tick, input);
+    return replay_create(keys, list, tick, input);
 }
 
-/**
- * @brief Create a function that replays a keyboard event file, emulating key
- * presses.
- *
- * @param filename Filename of the replay file.
- * @param tick Function to determine the time between key presses.
- * @param input Input function to trigger.
- * @return Func* Replay function.
- */
-Func *replay_create_filename(const char *filename, Func *tick, Func *input)
+Func *replay_create_filename(Keys *keys, const char *filename, Func *tick, Func *input)
 {
     KeyList list = {0};
     if (key_list_read_filename(&list, filename) != csErrorNone)
     {
+        key_list_clear(&list);
         return NULL;
     }
-    return replay_create(list, tick, input);
+    return replay_create(keys, list, tick, input);
 }
 
 #endif // CSYNTH_REPLAY_H

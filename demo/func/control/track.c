@@ -1,6 +1,7 @@
 //usr/bin/gcc "$0" -o bin/track -Wall -Wextra -O3 -lm -lportaudio && ./bin/track "$@"; exit $?
 #include "../../../src/func/all.h"
-#include "../../../src/run/play_keyboard.h"
+#include "../../../src/run/play.h"
+#include "../../../src/run/terminal_run.h"
 
 int main(void)
 {
@@ -9,6 +10,7 @@ int main(void)
     {
         return 0;
     }
-    func keys = keyboard(trigger, mul_(.3, decay_(.18, sine(C4))));
-    return play_keyboard(track("output/keys.rec", keys));
+    Keys keys = {0};
+    func melody = typing(&keys, mul_(.3, decay_(.18, sine(C4))));
+    return play(track("output/keys.rec", melody), computer(&keys));
 }

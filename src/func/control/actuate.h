@@ -4,38 +4,36 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 #include "../../event/control_event.h"
+#include "../../event/keyboard_state.h"
 
-/** @see actuate_create */
 typedef struct
 {
-    /** @brief Keyboard key code to be broadcasted; can be char. */
+    Keys *keys;
     int key;
-    /** @brief Flag indicating the key has been broadcasted. */
     bool completed;
 } ActuateContext;
 
-static double actuate_eval(__U size_t count, __U Gen **args, __U Eval *eval, void *context_)
+static double actuate_eval(__U size_t count, __U Gen **args, Eval *eval, void *context)
 {
-    ActuateContext *context = (ActuateContext *)context_;
-    if (!context->completed && eval != NULL)
+    ActuateContext *press = context;
+    if (!press->completed)
     {
-        control_event_broadcast_keyboard(eval->wall_time, context->key);
-        context->completed = true;
+        keyboard_state_press(press->keys, press->key);
+        control_event_broadcast_keyboard(eval ? eval->wall_time : 0, press->key);
+        press->completed = true;
     }
-    return 0.0;
+    return 0;
 }
 
-/**
- * @brief Create a function that broadcasts a key event once, simulating a key
- * press.
- *
- * @param key The key code to be broadcasted, can be char, e.g. ' '.
- * @return Func* Actuate function.
- */
-Func *actuate_create(int key)
+/** Press once on the first sample and again after each reset. */
+Func *actuate_create(Keys *keys, int key)
 {
-    ActuateContext initial = {.key = key};
-    return func_create(NULL, actuate_eval, NULL, NULL, sizeof(ActuateContext), &initial, FuncFlagNone);
+    if (!keys)
+    {
+        return error_null(csErrorInvalidArgument);
+    }
+    ActuateContext initial = {.keys = keys, .key = key};
+    return func_create(NULL, actuate_eval, NULL, NULL, sizeof(initial), &initial, FuncFlagNone);
 }
 
 #endif // CSYNTH_ACTUATE_H

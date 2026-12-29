@@ -4,14 +4,15 @@
 
 int main(void)
 {
+    Keys keys = {0};
     func triggers = add(
-        trigger('q', hihat()),
-        trigger('w', snare()),
-        trigger('e', bdrum()));
+        tap(&keys, 'q', hihat()),
+        tap(&keys, 'w', snare()),
+        tap(&keys, 'e', bdrum()));
     func patterns = add(
-        pattern_("................", .25, .001, actuate('q')),
-        pattern_("  .   .   .   . ", .25, .001, actuate('w')),
-        pattern_(".    .  .    .  ", .25, .001, actuate('e')));
+        pattern_("................", .25, .001, actuate(&keys, 'q')),
+        pattern_("  .   .   .   . ", .25, .001, actuate(&keys, 'w')),
+        pattern_(".    .  .    .  ", .25, .001, actuate(&keys, 'e')));
     func machine = add(triggers, loop_(4, patterns));
     return play(machine);
 }

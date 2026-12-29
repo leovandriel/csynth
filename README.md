@@ -326,10 +326,20 @@ keys and [selector](src/func/control/selector.h) to switch between functions:
     play_keyboard(selector(' ', sine(A3), sine(A4), sine(A5)));
 ```
 
-Key strokes can also be recorded and replayed with
-[track](src/func/control/track.h) and [replay](src/func/control/replay.h). Key
-events are managed by [control_event](src/event/control_event.h). Press
-`Esc` or `Ctrl+C` to exit `play_keyboard`.
+[Record](demo/func/control/track.c) with `track("output/keys.rec", melody)`.
+[Replay](demo/func/control/replay.c) the same presses on another instrument
+by passing the same `Keys` to the recording and the instrument.
+
+```c
+    Keys keys = {0};
+    func melody = typing(&keys, decay_(.18, triangle(C4)));
+    return play(replay(&keys, "output/keys.rec", melody));
+```
+
+For a [programmed press](demo/func/control/actuate.c), put
+`actuate(&keys, 'q')` before `tap(&keys, 'q', drum)` in `add`. The press
+fires once and can fire again after a reset. Both `actuate` and `replay`
+also reach event listeners such as `mute` and `track`.
 
 In a custom run loop, you can use [display](src/ui/display.h) to show
 switches and numerical values in the terminal.
