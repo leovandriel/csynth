@@ -4,10 +4,11 @@
 static void test_knob_rate(int rate)
 {
     // Change pitch during a full turn without changing the 20 ms response.
+    Midi m = {0};
     Eval eval = {.wall_tick = 1.0 / rate};
-    Gen *knob = gen_create(knob_(1, 70, 0, 1));
-    Gen *exponential = gen_create(knob_ex_(1, 70, 1, 2));
-    midi_state_set(MidiTypeController, 0, 70, 127);
+    Gen *knob = gen_create(knob_(&m, 70, 0, 1));
+    Gen *exponential = gen_create(knob_ex_(&m, 70, 1, 2));
+    m.cc[70] = 1;
     int frames = rate / 50;
     for (int i = 1; i <= frames; i++)
     {
@@ -25,13 +26,14 @@ static void test_knob_rate(int rate)
 
 static void test_knob_time(void)
 {
+    Midi m = {0};
     Eval eval = {.wall_tick = .005};
-    Gen *linear = gen_create(knob_time(1, 70, _(100), _(500), .04));
-    Gen *exponential = gen_create(knob_ex_time(1, 70, _(100), _(1600), .04));
-    Gen *descending = gen_create(knob_ex_time(1, 70, _(1600), _(100), .04));
-    Gen *direct = gen_create(knob_time(1, 70, _(100), _(500), 0));
-    Gen *direct_ex = gen_create(knob_ex_time(1, 70, _(100), _(1600), -.1));
-    midi_state_set(MidiTypeController, 0, 70, 127);
+    Gen *linear = gen_create(knob_time(&m, 70, _(100), _(500), .04));
+    Gen *exponential = gen_create(knob_ex_time(&m, 70, _(100), _(1600), .04));
+    Gen *descending = gen_create(knob_ex_time(&m, 70, _(1600), _(100), .04));
+    Gen *direct = gen_create(knob_time(&m, 70, _(100), _(500), 0));
+    Gen *direct_ex = gen_create(knob_ex_time(&m, 70, _(100), _(1600), -.1));
+    m.cc[70] = 1;
     assert_double_equal(gen_eval(direct, &eval), 500);
     assert_double_equal(gen_eval(direct_ex, &eval), 1600);
     // Both mappings follow the ramp even when compute_flag stays false.
@@ -41,7 +43,7 @@ static void test_knob_time(void)
         assert_double_equal(gen_eval(exponential, &eval), 100 + 187.5 * i);
         assert_double_equal(gen_eval(descending, &eval), 1600 - 187.5 * i);
     }
-    midi_state_set(MidiTypeController, 0, 70, 0);
+    m.cc[70] = 0;
     assert_double_equal(gen_eval(direct, &eval), 100);
     assert_double_equal(gen_eval(direct_ex, &eval), 100);
     for (int i = 3; i >= 0; i--)
@@ -60,11 +62,12 @@ static void test_knob_time(void)
 
 static void test_knob_ex_target(void)
 {
+    Midi m = {0};
     Eval eval = {.wall_tick = .005};
     Func *end = param(EvalParamPitchTick);
-    Gen *knob = gen_create(knob_ex_time(1, 70, ONE, end, .02));
+    Gen *knob = gen_create(knob_ex_time(&m, 70, ONE, end, .02));
     eval.params[EvalParamPitchTick] = 16;
-    midi_state_set(MidiTypeController, 0, 70, 64);
+    m.cc[70] = 64. / 127;
     // An intermediate controller value has an exponential target.
     double target = pow(16, 64.0 / 127);
     assert_double_equal(gen_eval(knob, &eval), target);

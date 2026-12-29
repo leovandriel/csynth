@@ -345,42 +345,20 @@ CSynth supports MIDI input through
 [PortMidi](https://github.com/PortMidi/portmidi). Include
 [midi_run.h](./src/run/midi_run.h) and link with `-lm -lportaudio -lportmidi`.
 
-A basic example of this is a MIDI keyboard based on the sawtooth function:
+Use one `Midi` per channel. Connect channel 1 to the default device with
+`midi(&keys)`. Use a controller to detune the voices.
 
 ```c
-    func tone = saw(C0);
-    func synth = midi_keyboard(1, tone);
-    return play_midi(synth);
-```
-
-Here, `play_midi` connects to the default MIDI device and
-[midi_keyboard](./src/func/control/midi_keyboard.h) listens for MIDI events on
-channel `1`. It transposes the tone up by the MIDI note number in semitones.
-With a C0 source, use `midi_keyboard_shift_(1, -12, tone)` for concert pitch.
-
-To make the sound more interesting, let's add a
-[unison](./src/func/effect/unison.h) effect, using 5 voices and up to 1% detune:
-
-```c
-    func tone = unison_(5, .01, saw(C0));
-    func synth = midi_keyboard(1, tone);
-    return play_midi(synth);
-```
-
-`Controller` events give continuous control of a function input. For example, to
-add a controlled unison effect:
-
-```c
-    func range = knob_(1, 70, 0, .02);
+    Midi keys = {0};
+    func range = share(knob_(&keys, 70, 0, .02));
     func tone = unison(5, range, saw(C0));
-    func synth = midi_keyboard(1, tone);
-    return play_midi(synth);
+    return play(midi_keyboard(1, tone), midi(&keys));
 ```
 
 Here [knob_](./src/func/control/controls.h) maps controller 70 on channel 1
 to the range 0 to 0.02. By default, a full turn takes 20 ms to smooth out,
 regardless of note pitch. Smaller moves take proportionally less time.
-Use `knob_time(1, 70, _(0), _(.02), .05)` for a 50 ms sweep. A duration of
+Use `knob_time(&keys, 70, _(0), _(.02), .05)` for a 50 ms sweep. A duration of
 zero or less disables smoothing. `knob_ex_time` maps each controller
 value to an exponential target between two positive endpoints, then
 ramps linearly to that target.

@@ -1,5 +1,11 @@
+#include <pthread.h>
+
 #include "../../src/event/keyboard_input.h"
 #include "../../src/event/midi_input.h"
+#include "../../src/func/control/key.h"
+#include "../../src/func/control/midi_keyboard.h"
+#include "../../src/func/control/selector.h"
+#include "../../src/func/gen/const.h"
 #include "../util/test.h"
 
 static void test_midi_destinations(void)
@@ -60,9 +66,77 @@ static void test_full_queue_releases(void)
     control_queue_stop();
 }
 
+static void test_input_overflow(void)
+{
+    Midi m = {0};
+    MidiChannels channels = {.channel = {[1] = &m}};
+    Gen *key = gen_create(key_create(1, 60, const_(1)));
+    Gen *keyboard = gen_create(midi_keyboard_count(1, 12, 2, const_(1)));
+    control_queue_start();
+    for (int i = 0; i < 3; i++)
+    {
+        midi_input_send(&channels, 0, MidiTypeNoteOn, 0, 60, 64);
+        control_queue_drain();
+        assert_double_equal(gen_eval(key, NULL), 1);
+        assert_double_equal(gen_eval(keyboard, NULL), 1);
+
+        // Fill the ring, then release using both MIDI encodings.
+        for (size_t j = 0; j < CONTROL_QUEUE_CAPACITY; j++)
+        {
+            keyboard_input_send(NULL, .1, 'x');
+        }
+        midi_input_send(&channels, .2, i == 0 ? MidiTypeNoteOff : MidiTypeNoteOn, 0, 60, 0);
+        midi_input_send(&channels, .3, MidiTypeNoteOn, 0, 60, 64);
+        control_queue_drain();
+        assert_double_equal(gen_eval(key, NULL), 0);
+        assert_double_equal(gen_eval(keyboard, NULL), 0);
+    }
+    control_queue_stop();
+    gen_free(key);
+    gen_free(keyboard);
+    func_free();
+}
+
+static void *test_input_producer(void *context)
+{
+    for (int i = 0; i < 10000; i++)
+    {
+        keyboard_input_send(NULL, i, 'x');
+        midi_input_send(context, i, MidiTypeNoteOn, 0, 60, 64);
+        midi_input_send(context, i, MidiTypeNoteOff, 0, 60, 0);
+    }
+    return NULL;
+}
+
+static void test_concurrent_input(void)
+{
+    Midi m = {0};
+    MidiChannels channels = {.channel = {[1] = &m}};
+    Gen *selector = gen_create(selector_create('x', ARGS_FUNC(_(1), _(2))));
+    Gen *keyboard = gen_create(midi_keyboard_count(1, 12, 2, const_(1)));
+    pthread_t producer;
+    control_queue_start();
+    assert_long_equal(pthread_create(&producer, NULL, test_input_producer, &channels), 0);
+    for (int i = 0; i < 10000; i++)
+    {
+        control_queue_drain();
+        assert_double_range(gen_eval(selector, NULL), 1, 2);
+        assert_double_range(gen_eval(keyboard, NULL), 0, 1);
+    }
+    assert_long_equal(pthread_join(producer, NULL), 0);
+    control_queue_drain();
+    assert_double_equal(gen_eval(keyboard, NULL), 0);
+    control_queue_stop();
+    gen_free(keyboard);
+    gen_free(selector);
+    func_free();
+}
+
 void test_midi_input(void)
 {
     test_midi_destinations();
     test_full_queue_releases();
+    test_input_overflow();
+    test_concurrent_input();
     assert_long_equal(event_list_size(), 0);
 }

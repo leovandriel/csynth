@@ -67,35 +67,38 @@ Func *replay_(Func *input) { return replay(DEFAULT_REC_FILENAME, input); }
 /** @brief Shorthand for `actuate_create`. */
 Func *actuate(int key) { return actuate_create(key); }
 
+/** Raw controller position between zero and one. */
+Func *cc(Midi *midi, unsigned number) { return midi_value_create(midi, number); }
+
 /** Limit normalized knob movement to derivative units per second of wall time. */
-Func *knob_smooth(int channel, int control, Func *derivative)
+Func *knob_smooth(Midi *midi, unsigned control, Func *derivative)
 {
-    return slope_create(mul(param_wall_tick(), derivative), midi_value_create(MidiTypeController, channel, control));
+    return slope_create(mul(param_wall_tick(), derivative), cc(midi, control));
 }
 
 /** Seconds for a full turn. Nonpositive durations disable smoothing. */
-Func *knob_slew(int channel, int control, double seconds)
+Func *knob_slew(Midi *midi, unsigned control, double seconds)
 {
-    return seconds > 0 ? knob_smooth(channel, control, const_(1 / seconds)) : midi_value_create(MidiTypeController, channel, control);
+    return seconds > 0 ? knob_smooth(midi, control, const_(1 / seconds)) : cc(midi, control);
 }
 
 /** Map a smoothed controller linearly at audio rate. */
-Func *knob_time(int channel, int control, Func *min, Func *max, double seconds)
+Func *knob_time(Midi *midi, unsigned control, Func *min, Func *max, double seconds)
 {
-    return lerp(min, max, knob_slew(channel, control, seconds));
+    return lerp(min, max, knob_slew(midi, control, seconds));
 }
 
-Func *knob(int channel, int control, Func *min, Func *max) { return knob_time(channel, control, min, max, .02); }
-Func *knob_(int channel, int control, double min, double max) { return knob(channel, control, const_(min), const_(max)); }
+Func *knob(Midi *midi, unsigned control, Func *min, Func *max) { return knob_time(midi, control, min, max, .02); }
+Func *knob_(Midi *midi, unsigned control, double min, double max) { return knob(midi, control, const_(min), const_(max)); }
 
 /** Map each controller change exponentially and ramp to the target at audio rate. */
-Func *knob_ex_time(int channel, int control, Func *min, Func *max, double seconds)
+Func *knob_ex_time(Midi *midi, unsigned control, Func *min, Func *max, double seconds)
 {
-    return midi_value_ex_create(channel, control, min, max, seconds);
+    return midi_value_ex_create(cc(midi, control), min, max, seconds);
 }
 
-Func *knob_ex(int channel, int control, Func *min, Func *max) { return knob_ex_time(channel, control, min, max, .02); }
-Func *knob_ex_(int channel, int control, double min, double max) { return knob_ex(channel, control, const_(min), const_(max)); }
+Func *knob_ex(Midi *midi, unsigned control, Func *min, Func *max) { return knob_ex_time(midi, control, min, max, .02); }
+Func *knob_ex_(Midi *midi, unsigned control, double min, double max) { return knob_ex(midi, control, const_(min), const_(max)); }
 
 /** @brief Note velocity from zero to one, local to the current voice. */
 Func *velocity(void) { return param(EvalParamVelocity); }
@@ -103,11 +106,12 @@ Func *velocity(void) { return param(EvalParamVelocity); }
 Func *key(int channel, int pitch, Func *input) { return key_create(channel, pitch, mul(velocity(), input)); }
 /** @brief Shorthand for `pad_create`. */
 Func *pad(int channel, int pad, Func *input) { return pad_create(channel, pad, input); }
-/** @brief Shorthand for `midi_value_create`, using pitch bend and pitch tick.
- * */
-Func *bend(int channel, Func *factor, Func *input) { return scale(EvalParamPitchTick, pow_op(factor, midi_value_create(MidiTypePitchBend, channel, 0)), input); }
-/** @brief Shorthand for `bend`, using double arguments. */
-Func *bend_(int channel, double factor, Func *input) { return bend(channel, const_(factor), input); }
+/** Apply the channel's pitch wheel to the pitch clock. */
+Func *bend(Midi *midi, Func *factor, Func *input)
+{
+    return midi ? pitch(pow_op(factor, field(&midi->bend)), input) : error_null(csErrorInvalidArgument);
+}
+Func *bend_(Midi *midi, double factor, Func *input) { return bend(midi, const_(factor), input); }
 
 /** @brief Shorthand for `keyboard_create`, using KEYBOARD_SEMITONES. */
 Func *keyboard(keyboard_control_func control, Func *input) { return keyboard_create(KEYBOARD_SEMITONES, control, input); }

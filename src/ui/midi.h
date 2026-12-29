@@ -3,7 +3,7 @@
 
 #include <portmidi.h>
 
-#include "../event/control_queue.h"
+#include "../event/midi_input.h"
 #include "../util/logger.h"
 
 #define MIDI_EVENT_BUFFER_SIZE 1024
@@ -13,6 +13,7 @@ typedef struct
 {
     /** @brief PortMidi message stream. */
     PortMidiStream *stream;
+    MidiChannels channels;
 } MidiContext;
 
 csError midi_init(MidiContext *context)
@@ -59,7 +60,13 @@ csError midi_read_broadcast(MidiContext *context)
         PmError pm_error = count;
         if (pm_error == pmBufferOverflow)
         {
-            control_input_all_notes_off();
+            for (size_t i = 1; i <= MIDI_CHANNEL_COUNT; i++)
+            {
+                if (context->channels.channel[i])
+                {
+                    midi_input_release(context->channels.channel[i]);
+                }
+            }
             log_error("MIDI buffer overflow, events were lost");
             return csErrorNone;
         }
@@ -73,7 +80,7 @@ csError midi_read_broadcast(MidiContext *context)
         uint8_t channel = status & 0x0F;
         uint8_t data1 = Pm_MessageData1(buffer[i].message);
         uint8_t data2 = Pm_MessageData2(buffer[i].message);
-        control_input_midi(time, type, channel, data1, data2);
+        midi_input_send(&context->channels, time, type, channel, data1, data2);
     }
     return csErrorNone;
 }

@@ -8,40 +8,16 @@
 #include "../../core/gen.h"
 #include "../../event/midi_state.h"
 #include "../../util/math.h"
+#include "../gen/field.h"
 
-/** @see midi_value_create */
-typedef struct
+/** Read the normalized position of a MIDI controller. */
+Func *midi_value_create(Midi *midi, unsigned number)
 {
-    /** @brief MIDI type to get value for. */
-    MidiType type;
-    /** @brief MIDI channel to get value for. */
-    uint8_t channel;
-    /** @brief MIDI control number to get value for. */
-    uint8_t data1;
-} MidiValueContext;
-
-static double midi_value_eval(__U size_t count, __U Gen **args, __U Eval *eval, void *context_)
-{
-    MidiValueContext *context = (MidiValueContext *)context_;
-    return midi_state_get(context->type, context->channel, context->data1);
-}
-
-/**
- * @brief Create a function that gets a MIDI control value.
- *
- * @param type MIDI message type.
- * @param channel MIDI channel.
- * @param control MIDI control number.
- * @return Func* Value function.
- */
-Func *midi_value_create(MidiType type, int channel, int control)
-{
-    MidiValueContext initial = {
-        .type = type,
-        .channel = channel - 1,
-        .data1 = control,
-    };
-    return func_create(NULL, midi_value_eval, NULL, NULL, sizeof(MidiValueContext), &initial, FuncFlagSkipReset);
+    if (!midi || number >= MIDI_NOTE_COUNT)
+    {
+        return error_null(csErrorInvalidArgument);
+    }
+    return field(&midi->cc[number]);
 }
 
 typedef struct
@@ -85,10 +61,9 @@ static double midi_value_ex_eval(__U size_t count, Gen **args, Eval *eval, void 
 }
 
 /** Map raw MIDI positions exponentially, then smooth the output in wall time. */
-Func *midi_value_ex_create(int channel, int control, Func *start, Func *end, double seconds)
+Func *midi_value_ex_create(Func *position, Func *start, Func *end, double seconds)
 {
     MidiValueExContext initial = {.position = -1, .rate = seconds > 0 ? 1 / seconds : 0};
-    Func *position = midi_value_create(MidiTypeController, channel, control);
     return func_create(NULL, midi_value_ex_eval, NULL, NULL, sizeof(initial), &initial, FuncFlagNone, position, start, end);
 }
 

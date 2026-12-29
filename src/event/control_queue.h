@@ -4,8 +4,6 @@
 #include <stdatomic.h>
 
 #include "./control_event.h"
-#include "./midi_state.h"
-#include <string.h>
 
 // One producer (the run loop) and one consumer (the audio callback).
 #define CONTROL_QUEUE_CAPACITY 2048
@@ -79,34 +77,6 @@ static inline bool control_queue_send(ControlMessage message, bool release)
     return true;
 }
 
-static void control_input_apply(ControlEvent *event, __U void *target)
-{
-    if (event->key.type == ControlEventTypeMidi)
-    {
-        MidiKey key = event->key.midi;
-        midi_state_set(key.type, key.channel, key.data1, key.data2);
-    }
-    else if (event->key.type == ControlEventTypeAllNotesOff)
-    {
-        memset(midi_state_global.noteOn, 0, sizeof(midi_state_global.noteOn));
-    }
-}
-
-void control_input_all_notes_off(void)
-{
-    ControlEvent event = {.key = {.type = ControlEventTypeAllNotesOff}};
-    control_queue_send((ControlMessage){event, control_input_apply, &midi_state_global}, true);
-}
-
-void control_input_midi(double time, MidiType type, uint8_t channel, uint8_t data1, uint8_t data2)
-{
-    ControlEvent event = control_event_midi(time, type, channel, data1, data2);
-    if (!control_queue_send((ControlMessage){event, control_input_apply, &midi_state_global}, false) && event.key.midi.type == MidiTypeNoteOff)
-    {
-        control_input_all_notes_off();
-    }
-}
-
 // Take one snapshot per block. Events arriving during dispatch wait for the
 // next block. The producer can reuse these slots only after we finish reading.
 void control_queue_drain(void)
@@ -137,7 +107,6 @@ void control_queue_stop(void)
     control_queue_active = false;
     // No more audio blocks. Discard unplayed events instead of running handlers here.
     atomic_store(&control_queue_global.read, atomic_load(&control_queue_global.write));
-    memset(&midi_state_global, 0, sizeof(midi_state_global));
 }
 
 #endif // CSYNTH_CONTROL_QUEUE_H

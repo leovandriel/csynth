@@ -63,8 +63,7 @@ static int valid_declaration(const char *line, const char *name)
         if (!strncasecmp(word, name, strlen(name)) ||
             (!strcmp(name, "sort") && !strncmp(word, "g_sort_", 7)) ||
             (!strcmp(name, "scale") && !strncmp(word, "pitch_shift", 11)) ||
-            (!strcmp(name, "ppm_header") && !strncmp(word, "ppm_", 4)) ||
-            (!strcmp(name, "control_queue") && !strncmp(word, "control_input_", 14)))
+            (!strcmp(name, "ppm_header") && !strncmp(word, "ppm_", 4)))
         {
             return 1;
         }
