@@ -1,10 +1,11 @@
-#include "../../../src/func/gen/param.h"
+#include "../../../src/func/gen/field.h"
 #include "../../../src/func/monitor/label.h"
 #include "../../util/test.h"
 
 void test_label(void)
 {
-    Func *input = label("test", param(EvalParamVelocity));
+    double value = 0;
+    Func *input = label("test", field(&value));
     assert_not_null(input);
     assert_null(trace_buffer_list->instances);
     trace_buffer_registering = true;
@@ -23,7 +24,7 @@ void test_label(void)
 
     // A label without a reader passes through even out-of-range values.
     Eval eval = {.wall_tick = 1.0 / SAMPLE_RATE};
-    eval.params[EvalParamVelocity] = 5;
+    value = 5;
     assert_double_equal(gen_eval(first, &eval), 5);
     assert_null(a->samples);
 
@@ -32,10 +33,10 @@ void test_label(void)
     assert_long_equal(trace_buffer_capture(b), csErrorNone);
     trace_buffer_begin((MonitorBlock){.count = 2}, &eval);
     sampler_eval_next(&eval);
-    eval.params[EvalParamVelocity] = -2;
+    value = -2;
     assert_double_equal(gen_eval(second, &eval), -2);
     gen_reset(first);
-    eval.params[EvalParamVelocity] = .25;
+    value = .25;
     assert_double_equal(gen_eval(first, &eval), .25);
     sampler_eval_next(&eval);
     assert_double_equal(gen_eval(second, &eval), .25);

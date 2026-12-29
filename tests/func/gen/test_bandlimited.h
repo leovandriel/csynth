@@ -9,7 +9,8 @@ static void test_bandlimited_series(void)
     size_t rates[] = {44100, 48000};
     for (size_t r = 0; r < ARRAY_SIZE(rates); r++)
     {
-        Func *hz = param(EvalParamVelocity);
+        double pitch = 0;
+        Func *hz = field(&pitch);
         Gen *square_wave = gen_create(bandlimited_square(hz));
         Gen *saw_wave = gen_create(bandlimited_saw(hz));
         double phase = 0;
@@ -17,8 +18,7 @@ static void test_bandlimited_series(void)
         eval.params[EvalParamPitchTick] = 1.0 / (double)rates[r];
         for (size_t i = 0; i < 200; i++)
         {
-            double pitch = pitches[i % ARRAY_SIZE(pitches)];
-            eval.params[EvalParamVelocity] = pitch;
+            pitch = pitches[i % ARRAY_SIZE(pitches)];
             double odd = 0, all = 0;
             for (int n = 1; pitch && 2 * n * fabs(pitch) < (double)rates[r]; n++)
             {

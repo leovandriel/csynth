@@ -1,5 +1,5 @@
 #include "../../../../src/func/bank/strings/pluck.h"
-#include "../../../../src/func/gen/param.h"
+#include "../../../../src/func/gen/field.h"
 #include "../../../util/test.h"
 
 void test_pluck(void)
@@ -10,13 +10,13 @@ void test_pluck(void)
     assert_double_equal(gen_eval(third, NULL), -1.0 / 3);
 
     // The second harmonic changes sign as the pluck crosses the midpoint.
-    Gen *second = gen_create(pluck_weight(2, param_create(EvalParamVelocity)));
+    double position = 1.0 / 3;
+    Gen *second = gen_create(pluck_weight(2, field(&position)));
     Eval eval = {.compute_flag = true};
-    eval.params[EvalParamVelocity] = 1.0 / 3;
     assert_double_equal(gen_eval(second, &eval), .5);
-    eval.params[EvalParamVelocity] = .5;
+    position = .5;
     assert_double_equal(gen_eval(second, &eval), 0);
-    eval.params[EvalParamVelocity] = 2.0 / 3;
+    position = 2.0 / 3;
     assert_double_equal(gen_eval(second, &eval), -.5);
     gen_free(fundamental);
     gen_free(third);

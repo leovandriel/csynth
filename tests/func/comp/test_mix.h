@@ -1,4 +1,5 @@
 #include "../../../src/func/comp/comps.h"
+#include "../../../src/func/gen/field.h"
 #include "../../../src/func/time/times.h"
 #include "../../util/test.h"
 
@@ -37,13 +38,13 @@ void test_mix(void)
     gen_free(early);
 
     // A changing interval only affects notes that have yet to start.
-    Gen *live = gen_create(mix_fix(param(EvalParamVelocity), _(1), _(2), _(4)));
-    eval.params[EvalParamVelocity] = .125;
+    double interval = .125;
+    Gen *live = gen_create(mix_fix(field(&interval), _(1), _(2), _(4)));
     assert_double_equal(gen_eval(live, &eval), 1);
-    eval.params[EvalParamVelocity] = .5;
+    interval = .5;
     assert_double_equal(gen_eval(live, &eval), 3);
     assert_double_equal(gen_eval(live, &eval), 3);
-    eval.params[EvalParamVelocity] = 0;
+    interval = 0;
     assert_double_equal(gen_eval(live, &eval), 7);
     gen_free(live);
 

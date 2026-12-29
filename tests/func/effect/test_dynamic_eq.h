@@ -1,4 +1,5 @@
 #include "../../../src/func/effect/dynamic_eq.h"
+#include "../../../src/func/gen/field.h"
 #include "../../../src/io/sampler.h"
 #include "../../util/test.h"
 
@@ -41,7 +42,8 @@ void test_dynamic_eq(void)
 
     // The right side alone is below threshold. With linked detection,
     // both channels follow a mono signal of the same mean power.
-    Func *tone = mul(param(EvalParamVelocity), sine_(1000));
+    double amplitude = 0;
+    Func *tone = mul(field(&amplitude), sine_(1000));
     Func *pair[] = {tone, mul_(-.1, tone)};
     dynamic_eq_stereo_(1000, 1.3, -20, 4, pair);
     double scale = sqrt((1 + .1 * .1) / 2);
@@ -51,7 +53,7 @@ void test_dynamic_eq(void)
     for (size_t i = 0; i < 48000; i++)
     {
         // A sustained note, then a quiet tail long enough for release.
-        s->eval.params[EvalParamVelocity] = i < 12000 ? .28 : .03;
+        amplitude = i < 12000 ? .28 : .03;
         sampler_next(s);
         double left = s->channels[1]->value, right = s->channels[2]->value;
         assert(fabs(right + .1 * left) < 1e-12);
