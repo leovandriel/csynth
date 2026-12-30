@@ -40,6 +40,19 @@ void test_dynamic_eq(void)
     test_dynamic_eq_tone(48000, 1000, .2, -.85 * 10 * log10(2));
     test_dynamic_eq_tone(44100, 1000, .7, -4);
 
+    // A zero-depth EQ preserves the pitch of each voice.
+    Func *dry = sine_(440);
+    Func *wet = dynamic_eq_(1000, 1.3, -20, 0, dry);
+    Sampler *voices = sampler_create(48000, ARGS_FUNC(pitch_(2, dry), pitch_(2, wet), dry, wet));
+    assert_not_null(voices);
+    for (size_t i = 0; i < 1000; i++)
+    {
+        sampler_next(voices);
+        assert_double_equal(voices->channels[0]->value, voices->channels[1]->value);
+        assert_double_equal(voices->channels[2]->value, voices->channels[3]->value);
+    }
+    sampler_free(voices);
+
     // The right side alone is below threshold. With linked detection,
     // both channels follow a mono signal of the same mean power.
     double amplitude = 0;
