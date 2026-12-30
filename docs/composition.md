@@ -1,0 +1,45 @@
+# Composition
+
+## Cycling through notes
+
+The [composition example](../README.md#composition) uses `cycle` and `choose` to vary a loop.
+
+You can build a cycle from three operations. In
+[`cycle_by`](../src/func/comp/comps.h), `sum` counts steps,
+[`sample`](../demo/func/time/sample.c) advances the counter once per note,
+and [`pick`](../demo/func/comp/pick.c) plays the selected input.
+Wrap a melody in [`continuous`](../demo/func/time/continuous.c) to let it
+keep playing while the loop restarts the envelope.
+
+## Strumming a chord
+
+With an [array of functions](functions.md), we can build a sound with a
+plain old `for` loop. Let's strum a G chord on the guitar.
+
+```c
+    func chord[] = {G2, B2, D3, G3, B3, G4};
+    func notes[6];
+    for (int i = 0; i < 6; i++)
+    {
+        notes[i] = delay_(.1 * i, karplus_strong_(chord[i], .5));
+    }
+    func strum = add_create(6, notes);
+    play(strum);
+```
+
+Each pass through the loop creates a string using the
+[Karplus–Strong](../src/func/gen/karplus_strong.h) method. We pluck each string
+a tenth of a second after the previous one and mix all six with
+[add_create](../src/func/op/add.h). Try leaving out the delay.
+
+## Sharing a signal
+
+By default, each use of a function gets its own state. Use the same plucked
+string twice and delay the second one to hear a new pluck while the first
+is still ringing.
+
+Use [`share`](../src/func/time/share.h) to play a signal once and reuse its
+current sample. In [Night Train](../demo/pieces/night_train.c), the same
+chords feed two different reverbs. The sampler evaluates each source
+once per frame, before anything that reads it. A shared source keeps
+playing even when its listeners rest or restart.

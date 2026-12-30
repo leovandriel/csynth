@@ -1,0 +1,104 @@
+# Playing live
+
+## Computer keyboard
+
+Include [terminal_run.h](../src/run/terminal_run.h) alongside `play.h` to play
+the [computer keyboard](../demo/live/keyboard.c). The bottom row starts at Z.
+
+```c
+    Keys keys = {0};
+    func melody = typing(&keys, decay_(.5, sine(C4)));
+    func kick = tap(&keys, ' ', bdrum());
+    return play(add(melody, kick), computer(&keys));
+```
+
+`presses(&keys, ' ')` counts space bar presses. Use it as the index in
+`pick` to switch sounds. For a drum hit, `tap` uses `changed` to turn each
+new count into a pulse and `restart` to start the sound on that pulse.
+Both `tap` and `pad` remember the last count across resets. They check it
+only when sampled, so one or more hits during a rest trigger once when
+the sound resumes.
+
+For a visualization window, use `play(song, viz_keys(&keys))` with
+[viz.h](../src/run/viz.h) and SDL2. This reads keys from both the window
+and the terminal. Use `computer(&keys)` for terminal input alone.
+
+Keep `Keys` and `Midi` alive until `play` returns. Live input goes through
+a queue. The audio thread updates only the destination you supplied before
+sampling the next block. In your own render loop you can update a variable between samples
+and read it with [field](../demo/func/gen/field.c).
+
+Use `presses` as an index. [pick](../demo/func/control/selector.c) wraps around
+and advances only the selected input. To [pause](../demo/func/control/pause.c)
+a sound, pick between it and silence. To [mute](../demo/func/control/mute.c)
+it while it keeps playing, change its gain instead.
+
+```c
+    Keys keys = {0};
+    func voice = pick(presses(&keys, ' '), sine(A3), sine(A4), sine(A5));
+    return play(mute(&keys, 'm', voice), computer(&keys));
+```
+
+`toggle(&keys, 'x')` starts at zero and alternates between one and zero.
+The [looper](../demo/func/control/looper.c) records while its first input is
+positive and plays back otherwise. For example, `looper_(toggle(&keys, '1'), 2, synth)`
+records a two-second loop. A new take clears the old one and keeps time.
+For [pitch steps](../demo/func/control/stepper.c), subtract the counts of two keys.
+
+## Recording and replay
+
+[Record terminal presses](../demo/func/control/track.c) with
+`play(melody, computer_record(&keys, "output/keys.rec"))`. The file contains
+only presses accepted by this terminal reader, excluding programmed presses.
+[Replay](../demo/func/control/replay.c) the same presses on another instrument
+by passing the same `Keys` to the recording and the instrument.
+
+```c
+    Keys keys = {0};
+    func melody = typing(&keys, decay_(.18, triangle(C4)));
+    return play(replay(&keys, "output/keys.rec", melody));
+```
+
+For a [programmed press](../demo/func/control/actuate.c), put
+`actuate(&keys, 'q')` before `tap(&keys, 'q', drum)` in `add`. The press
+fires once and can fire again after a reset. Both `actuate` and `replay`
+update the same counts that `presses` reads.
+
+## Terminal input and output
+
+To see a changing value in the terminal, wrap the signal in `label`
+and pass [report_run(stderr)](../src/run/report.h) to `play`.
+
+`Keys` counts ASCII characters and ignores escape sequences such as arrow
+keys. To inspect the raw codes your terminal sends, run
+
+```shell
+./utils/inspect/terminal.c
+```
+
+## Visualization
+
+For live visualization, include [viz.h](../src/run/viz.h), link with `-lSDL2`
+and call `play(song, viz())`. By default, `viz()` plots each [labeled
+signal](../src/func/monitor/label.h) over four seconds. With no labels it
+shows the stereo output on an oscilloscope and a spectrogram.
+
+```c
+    func bass = label("bass", saw(A2));
+    play(mul_(.3, bass), viz(row(plot(bass), spectrogram(bass))));
+```
+
+Use [gauge](../demo/func/monitor/gauge.c) to read a label's latest value.
+`gauge_(gain, 0, 1)` adds a bar showing where it falls in the range.
+The [MIDI demo](../demo/live/midi.c) uses `piano_keys(keys.down)` to show held notes
+and their velocities on the Mix tab. The Knobs tab shows all eight controls.
+
+Panels stack vertically. Use `row(...)` for side-by-side panels and
+`tab("name", ...)` for separate layouts, as in the [breakbeat demo](../demo/live/viz.c).
+Click a tab or press Tab or Shift+Tab to switch. Closing the window leaves
+playback running. Press Esc or Ctrl+C to stop.
+
+For a terminal readout, include [report.h](../src/run/report.h) and use
+`play(song, report_run(stderr))`. The [filter demo](../demo/func/filter/biquad.c)
+prints the latest value of each label when it changes, up to ten times per
+second. Repeated instances appear as `gain`, `gain[1]` and so on.
