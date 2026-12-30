@@ -23,7 +23,7 @@ static void gen_dispose(Gen *gen, bool initialized)
         }
     }
     free_(gen->args);
-    if (!(func->flags & FuncFlagShared))
+    if (func->size)
     {
         free_(gen->context);
     }
@@ -39,92 +39,58 @@ void gen_free(Gen *gen)
     gen_dispose(gen, true);
 }
 
-// A source is a generator tree evaluated once per frame. Outputs and
-// share() use the same list. Only explicit shares reuse a source.
-typedef struct Source
+// A scope exists only while building. A successful lookup binds the
+// reader directly to a sample owned by the enclosing function or sampler.
+struct Scope
 {
-    Func *func;
-    Gen *gen;
-    double value;
-    struct Source *next;
-} Source;
+    scope_callback lookup;
+    void *owner;
+    size_t child;
+    const Scope *parent;
+};
 
-typedef struct
+static double *gen_lookup(const Scope *scope, Func *name)
 {
-    Source *first;
-    Source *last;
-} SourceList;
-
-static Gen *gen_build(Func *func, SourceList *sources);
-
-static Source *gen_source(Func *func, SourceList *sources)
-{
-    if (!sources)
+    for (; scope; scope = scope->parent)
     {
-        return error_null_message(csErrorInit, "share requires a sampler and cannot run inside a read-ahead function");
-    }
-    Func *input = func;
-    if (func && (func->flags & FuncFlagShared))
-    {
-        for (Source *source = sources->first; source; source = source->next)
+        double *value = scope->lookup(scope, name);
+        if (value)
         {
-            if (source->func == func)
-            {
-                return source;
-            }
+            return value;
         }
-        input = func->args[0];
     }
-    Gen *gen = gen_build(input, sources);
-    if (!gen)
-    {
-        return NULL;
-    }
-    Source *source = malloc_(sizeof(Source));
-    if (!source)
-    {
-        gen_free(gen);
-        return error_null(csErrorMemoryAlloc);
-    }
-    *source = (Source){.func = func, .gen = gen};
-
-    // Append after building the input so its dependencies run first.
-    if (sources->last)
-    {
-        sources->last->next = source;
-    }
-    else
-    {
-        sources->first = source;
-    }
-    sources->last = source;
-    return source;
+    return NULL;
 }
 
-static Gen *gen_build(Func *func, SourceList *sources)
+static double gen_read(__U size_t count, __U Gen **args, __U Eval *eval, void *context)
+{
+    return *(double *)context;
+}
+
+static Gen *gen_build(Func *func, const Scope *scope)
 {
     if (!func)
     {
         return error_null_message(csErrorInvalidArgument, "Missing function");
+    }
+    double *sample = gen_lookup(scope, func);
+    if (!sample && (func->flags & FuncFlagFrameRef))
+    {
+        return error_null_message(csErrorInit, "Unable to resolve %s on the sampler clock", func->name);
     }
     Gen *gen = calloc_(1, sizeof(Gen));
     if (!gen)
     {
         return error_null(csErrorMemoryAlloc);
     }
-    gen->func = func;
-    if (func->flags & FuncFlagShared)
+    if (sample)
     {
-        // This leaf borrows the source's current sample as its context.
-        Source *source = gen_source(func, sources);
-        if (!source)
-        {
-            free_(gen);
-            return NULL;
-        }
-        gen->context = &source->value;
+        static Func reader = {.name = "read", .eval_cb = gen_read, .flags = FuncFlagSkipReset};
+        gen->func = &reader;
+        gen->context = sample;
         return gen;
     }
+    gen->func = func;
     size_t count = func->count;
     if (count)
     {
@@ -164,13 +130,15 @@ static Gen *gen_build(Func *func, SourceList *sources)
             return error_null(csErrorMemoryAlloc);
         }
     }
-    if (func->flags & FuncFlagReadAhead)
+    if (func->flags & FuncFlagIsolated)
     {
-        sources = NULL;
+        scope = NULL;
     }
+    Scope local = {.lookup = func->scope_cb, .owner = gen, .parent = scope};
     for (size_t i = 0; i < count; i++)
     {
-        gen->args[i] = gen_build(func->args[i], sources);
+        local.child = i;
+        gen->args[i] = gen_build(func->args[i], local.lookup ? &local : scope);
         if (!gen->args[i])
         {
             gen_dispose(gen, false);

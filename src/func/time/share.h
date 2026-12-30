@@ -3,11 +3,6 @@
 
 #include "../../core/func.h"
 
-static double share_eval(__U size_t count, __U Gen **args, __U Eval *eval, void *context)
-{
-    return *(double *)context;
-}
-
 /**
  * Run the input once per frame on the sampler's clock. Reuse the returned
  * function to hear the same sample in every branch, even across channels.
@@ -21,7 +16,11 @@ static double share_eval(__U size_t count, __U Gen **args, __U Eval *eval, void 
  */
 Func *share_create(Func *input)
 {
-    return func_create(NULL, share_eval, NULL, NULL, 0, NULL, FuncFlagShared | FuncFlagSkipReset, input);
+    if (!input)
+    {
+        return error_null(csErrorInvalidArgument);
+    }
+    return func_create_name("share_eval", NULL, NULL, NULL, NULL, 0, NULL, FuncFlagFrameRef, ARGS_FUNC(input), "input");
 }
 
 #endif // CSYNTH_SHARE_H

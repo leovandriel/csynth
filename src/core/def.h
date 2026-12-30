@@ -10,6 +10,7 @@
 typedef struct Func Func;
 typedef Func *func;
 typedef struct Gen Gen;
+typedef struct Scope Scope;
 
 typedef enum
 {
@@ -19,10 +20,10 @@ typedef enum
     FuncFlagStopReset = 1 << 1,
     /** @brief Do not reset context. */
     FuncFlagSkipReset = 1 << 2,
-    /** @brief Reserved for share_create. Its single input becomes a sampler source. */
-    FuncFlagShared = 1 << 3,
-    /** @brief Inputs run ahead of the sampler and cannot read shared samples. */
-    FuncFlagReadAhead = 1 << 4,
+    /** @brief The sampler evaluates the reference's sole input once per frame. */
+    FuncFlagFrameRef = 1 << 3,
+    /** @brief Children run with no inherited samples. */
+    FuncFlagIsolated = 1 << 4,
 } FuncFlag;
 
 typedef enum
@@ -56,6 +57,7 @@ typedef struct
 } Eval;
 
 typedef double (*eval_callback)(size_t count, Gen **args, Eval *eval, void *context);
+typedef double *(*scope_callback)(const Scope *scope, Func *name);
 typedef int (*init_callback)(size_t count, Gen **args, void *context);
 typedef void (*reset_callback)(void *context, const void *initial);
 typedef void (*free_callback)(size_t count, void *context);
@@ -75,6 +77,8 @@ struct Func
     size_t size;
     /** @brief Function context initial value, used for reset. */
     void *initial;
+    /** @brief Choose the samples visible to an argument during construction. */
+    scope_callback scope_cb;
     /** @brief Invoked once during generator initialization. */
     init_callback init_cb;
     /** @brief Invoked for every eval cycle, i.e. for every sample. */

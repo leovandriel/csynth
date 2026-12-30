@@ -33,7 +33,7 @@ static Func *func_list_global = NULL;
  *   internal buffer like reverb or that open a file like wav. On failure,
  *   release any resources acquired by this callback before returning.
  * - eval_cb: Returns the value of the function, given inputs and time delta.
- *   This argument is required for all functions. There are no restrictions on
+ *   Only a frame reference can omit this callback. There are no restrictions on
  *   the domain, though for audio functions it is typically in the range [-1,
  *   1].
  * - free_cb: Called once after the last evaluation. This allows for undoing
@@ -145,6 +145,18 @@ Func *func_create_name(const char *name, init_callback init_cb, eval_callback ev
 
 #define func_create(__init_cb, __eval_cb, __free_cb, __cleanup_cb, __size, __context, __flags, ...) func_create_name(#__eval_cb, __init_cb, __eval_cb, __free_cb, __cleanup_cb, __size, __context, __flags, ARRAY_SIZE(ARRAY(Func *, __VA_ARGS__)), ARRAY(Func *, __VA_ARGS__), #__VA_ARGS__)
 #define func_create_args(__init_cb, __eval_cb, __free_cb, __cleanup_cb, __size, __context, __flags, __count, __args, __names) func_create_name(#__eval_cb, __init_cb, __eval_cb, __free_cb, __cleanup_cb, __size, __context, __flags, __count, __args, __names)
+
+/** Resolve a signal while building a child. Return NULL to search the
+ * enclosing scope. The context exists here, but init runs later. A bound
+ * sample must live at least as long as its readers. */
+Func *func_with_scope(Func *func, scope_callback scope)
+{
+    if (func)
+    {
+        func->scope_cb = scope;
+    }
+    return func;
+}
 
 /**
  * Supply a custom reset for contexts that own resources. The callback receives

@@ -98,6 +98,12 @@ void test_share(void)
 
     logger_set_level(LoggerLevelMute);
     assert_null(gen_create(source));
-    assert_null(sampler_create(8, ARGS_FUNC(source, share(NULL))));
+    assert_null(share(NULL));
+    // A valid reference can still fail while constructing its producer,
+    // after an earlier dependency has already been scheduled.
+    Func *broken = share(add(source, NULL));
+    assert_not_null(broken);
+    assert_null(sampler_create(8, ARGS_FUNC(broken)));
+    assert_null(sampler_create(8, ARGS_FUNC(add(source, broken))));
     func_free();
 }

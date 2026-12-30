@@ -114,7 +114,7 @@ Func *convolve_fft_create(size_t length, size_t block_size, Func *response, Func
         return error_null(csErrorInvalidArgument);
     }
     ConvolveFftContext initial = {.length = length, .block_size = block_size};
-    return func_create(convolve_fft_init, convolve_fft_eval, convolve_fft_free, NULL, sizeof(initial), &initial, FuncFlagReadAhead, response, input);
+    return func_create(convolve_fft_init, convolve_fft_eval, convolve_fft_free, NULL, sizeof(initial), &initial, FuncFlagIsolated, response, input);
 }
 
 static void convolve_fft_reset(void *context_, __U const void *initial)
@@ -156,7 +156,7 @@ Func *convolve_fft_tick_create(Func *tick, Func *response, Func *input)
     {
         return error_null(csErrorInvalidArgument);
     }
-    Func *func = func_create(NULL, convolve_fft_tick_eval, convolve_fft_free, NULL, sizeof(ConvolveFftContext), NULL, FuncFlagReadAhead, tick, response, input);
+    Func *func = func_create(NULL, convolve_fft_tick_eval, convolve_fft_free, NULL, sizeof(ConvolveFftContext), NULL, FuncFlagIsolated, tick, response, input);
     return func_with_reset(func, convolve_fft_reset);
 }
 

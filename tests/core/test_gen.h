@@ -53,8 +53,60 @@ static void test_gen_failed_init(void)
     assert_long_equal(test_gen_released, 3);
 }
 
+// A different scope policy. Inside the first argument, the second names
+// the previous output. The seed itself runs once, in the enclosing scope.
+typedef struct
+{
+    bool started;
+    double previous;
+} Feedback;
+
+static double *feedback_scope(const Scope *scope, Func *name)
+{
+    Gen *gen = scope->owner;
+    Feedback *state = gen->context;
+    if (scope->child == 0 && name == gen->func->args[1])
+    {
+        return &state->previous;
+    }
+    return NULL;
+}
+
+static double feedback_eval(__U size_t count, Gen **args, Eval *eval, void *context)
+{
+    Feedback *state = context;
+    if (!state->started)
+    {
+        state->previous = gen_eval(args[1], eval);
+        state->started = true;
+    }
+    state->previous = gen_eval(args[0], eval);
+    return state->previous;
+}
+
+static void test_gen_scope(void)
+{
+    Func *seed = const_create(1);
+    Func *body = mul_create(ARGS_FUNC(seed, const_create(.5)));
+    Func *feedback = func_create(NULL, feedback_eval, NULL, NULL, sizeof(Feedback), NULL, FuncFlagNone, body, seed);
+    func_with_scope(feedback, feedback_scope);
+    Gen *a = gen_create(feedback);
+    Gen *b = gen_create(feedback);
+    assert_double_equal(gen_eval(a, NULL), .5);
+    assert_double_equal(gen_eval(a, NULL), .25);
+    assert_double_equal(gen_eval(b, NULL), .5);
+    gen_reset(a);
+    assert_double_equal(gen_eval(a, NULL), .5);
+    assert_double_equal(gen_eval(b, NULL), .25);
+    assert_double_equal(gen_eval(b, NULL), .125);
+    gen_free(a);
+    gen_free(b);
+    func_free();
+}
+
 void test_gen(void)
 {
+    test_gen_scope();
     test_gen_count();
     test_gen_failed_init();
     assert_null(gen_create(NULL));

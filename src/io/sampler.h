@@ -12,6 +12,22 @@
 
 typedef int16_t sample_t;
 
+// A source is a generator tree evaluated once per frame. Outputs and
+// share() use the same list. Only explicit shares reuse a source.
+typedef struct Source
+{
+    Func *func;
+    Gen *gen;
+    double value;
+    struct Source *next;
+} Source;
+
+typedef struct
+{
+    Source *first;
+    Source *last;
+} SourceList;
+
 /**
  * @brief Sampler state
  */
@@ -47,6 +63,64 @@ void sampler_free(Sampler *sampler)
     free_(sampler);
 }
 
+static double *sampler_lookup(const Scope *scope, Func *name);
+
+static Source *sampler_source(Func *func, SourceList *sources)
+{
+    Func *producer = func;
+    if (func && (func->flags & FuncFlagFrameRef))
+    {
+        if (func->count != 1)
+        {
+            return error_null(csErrorInvalidArgument);
+        }
+        for (Source *source = sources->first; source; source = source->next)
+        {
+            if (source->func == func)
+            {
+                return source;
+            }
+        }
+        producer = func->args[0];
+    }
+    Scope root = {.lookup = sampler_lookup, .owner = sources};
+    Gen *gen = gen_build(producer, &root);
+    if (!gen)
+    {
+        return NULL;
+    }
+    Source *source = malloc_(sizeof(Source));
+    if (!source)
+    {
+        gen_free(gen);
+        return error_null(csErrorMemoryAlloc);
+    }
+    *source = (Source){.func = func, .gen = gen};
+
+    // Append after building the input so its dependencies run first.
+    if (sources->last)
+    {
+        sources->last->next = source;
+    }
+    else
+    {
+        sources->first = source;
+    }
+    sources->last = source;
+    return source;
+}
+
+// A shared input is always built at the root, outside its readers' scopes.
+static double *sampler_lookup(const Scope *scope, Func *name)
+{
+    if (!(name->flags & FuncFlagFrameRef))
+    {
+        return NULL;
+    }
+    Source *source = sampler_source(name, scope->owner);
+    return source ? &source->value : NULL;
+}
+
 /**
  * @brief Create a sampler with multiple channels.
  *
@@ -70,7 +144,7 @@ Sampler *sampler_create(size_t sample_rate, size_t count, Func **inputs)
     }
     for (size_t index = 0; index < count; index++)
     {
-        Source *channel = gen_source(inputs[index], &sampler->sources);
+        Source *channel = sampler_source(inputs[index], &sampler->sources);
         if (!channel)
         {
             sampler_free(sampler);
