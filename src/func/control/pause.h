@@ -20,6 +20,13 @@ typedef struct
     bool play_reset;
 } PauseContext;
 
+static void pause_reset_state(void *context, const void *initial)
+{
+    PauseContext *pause = context;
+    pause->paused = ((const PauseContext *)initial)->paused;
+    pause->reset = false;
+}
+
 static double pause_eval(__U size_t count, __U Gen **args, Eval *eval, void *context_)
 {
     PauseContext *context = (PauseContext *)context_;
@@ -61,7 +68,8 @@ Func *pause_create(int key, bool play_reset, bool paused, Func *input)
         .play_reset = play_reset,
         .paused = paused,
     };
-    return func_create(control_event_init, pause_eval, control_event_free, NULL, sizeof(PauseContext), &initial, FuncFlagNone, input);
+    Func *f = func_create(control_event_init, pause_eval, control_event_free, NULL, sizeof(PauseContext), &initial, FuncFlagNone, input);
+    return func_with_reset(f, pause_reset_state);
 }
 
 #endif // CSYNTH_PAUSE_H

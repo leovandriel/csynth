@@ -18,6 +18,13 @@ typedef struct
     bool reset;
 } TriggerContext;
 
+static void trigger_reset_state(void *context, __U const void *initial)
+{
+    TriggerContext *trigger = context;
+    trigger->on = false;
+    trigger->reset = false;
+}
+
 static double trigger_eval(__U size_t count, __U Gen **args, Eval *eval, void *context_)
 {
     TriggerContext *context = (TriggerContext *)context_;
@@ -57,7 +64,8 @@ Func *trigger_create(int key, Func *input)
             .type = ControlEventTypeKeyboard,
             .keyboard = key,
         }};
-    return func_create(control_event_init, trigger_eval, control_event_free, NULL, sizeof(TriggerContext), &initial, FuncFlagNone, input);
+    Func *f = func_create(control_event_init, trigger_eval, control_event_free, NULL, sizeof(TriggerContext), &initial, FuncFlagNone, input);
+    return func_with_reset(f, trigger_reset_state);
 }
 
 #endif // CSYNTH_TRIGGER_H

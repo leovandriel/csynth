@@ -16,6 +16,11 @@ typedef struct
     bool muted;
 } MuteContext;
 
+static void mute_reset_state(void *context, const void *initial)
+{
+    ((MuteContext *)context)->muted = ((const MuteContext *)initial)->muted;
+}
+
 static double mute_eval(__U size_t count, __U Gen **args, Eval *eval, void *context_)
 {
     MuteContext *context = (MuteContext *)context_;
@@ -50,7 +55,8 @@ Func *mute_create(int key, bool muted, Func *input)
         },
         .muted = muted,
     };
-    return func_create(control_event_init, mute_eval, control_event_free, NULL, sizeof(MuteContext), &initial, FuncFlagNone, input);
+    Func *f = func_create(control_event_init, mute_eval, control_event_free, NULL, sizeof(MuteContext), &initial, FuncFlagNone, input);
+    return func_with_reset(f, mute_reset_state);
 }
 
 #endif // CSYNTH_MUTE_H

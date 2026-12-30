@@ -19,7 +19,7 @@ void test_track(void)
     keyboard_input_send(&live, .75, 'z');
     assert_double_equal(gen_eval(gen, NULL), .75);
     gen_free(gen);
-    assert_long_equal(event_list_size(), 0);
+    assert_long_equal(control_event_count(), 0);
 
     KeyList keys = {0};
     assert_long_equal(key_list_read_filename(&keys, filename), csErrorNone);

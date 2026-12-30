@@ -17,7 +17,11 @@ void test_pause(void)
     assert_double_equal(gen_eval(gen, NULL), 0.6000000000000001);
     assert_double_equal(gen_eval(gen, NULL), 0.8000000000000000);
     assert_double_equal(gen_eval(gen, NULL), 1.0000000000000001);
+    control_event_broadcast_keyboard(0, 1);
+    gen_reset(gen);
+    assert_double_equal(gen_eval(gen, NULL), 0);
+    assert_double_equal(gen_eval(gen, NULL), .2);
     gen_free(gen);
     func_free();
-    event_free();
+    assert_long_equal(control_event_count(), 0);
 }

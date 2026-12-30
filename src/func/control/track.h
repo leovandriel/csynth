@@ -9,12 +9,11 @@
 /** @see track_create */
 typedef struct
 {
+    ControlEventContext parent;
     /** @brief Linked list of keyboard events. */
     KeyList list;
     /** @brief Filename of the track file. */
     const char *filename;
-    /** @brief Handle to the event listener. */
-    const void *handler;
 } TrackContext;
 
 static double track_eval(__U size_t count, Gen **args, Eval *eval, __U void *context_)
@@ -23,42 +22,22 @@ static double track_eval(__U size_t count, Gen **args, Eval *eval, __U void *con
     return gen_eval(args[0], eval);
 }
 
-static void track_handle_event(EventType type, const void *event_, void *context_)
+static void track_handle_event(ControlEvent *event, void *context_)
 {
-    TrackContext *context = (TrackContext *)context_;
-    if (type == EventTypeControl)
+    TrackContext *context = context_;
+    if (event->key.type == ControlEventTypeKeyboard)
     {
-        ControlEvent *event = (ControlEvent *)event_;
-        if (event->key.type == ControlEventTypeKeyboard)
-        {
-            KeyboardEvent keyboard_event = {
-                .key = event->key.keyboard,
-                .time = event->time,
-            };
-            csError error = key_list_add(&context->list, keyboard_event);
-            error_catch(error);
-        }
+        KeyboardEvent press = {.key = event->key.keyboard, .time = event->time};
+        csError error = key_list_add(&context->list, press);
+        error_catch(error);
     }
 }
 
-static csError track_init(__U size_t count, __U Gen **args, void *context_)
+static void track_free(size_t count, void *context_)
 {
-    TrackContext *context = (TrackContext *)context_;
-    const void *handler = event_add_handler(track_handle_event, context);
-    if (handler == NULL)
-    {
-        return error_type_message(csErrorInit, "Unable to add track handler");
-    }
-    context->handler = handler;
-    return csErrorNone;
-}
-
-static void track_free(__U size_t count, void *context_)
-{
-    TrackContext *context = (TrackContext *)context_;
-    csError error = event_remove_handler(context->handler);
-    error_catch(error);
-    error = key_list_write_filename(&context->list, context->filename);
+    TrackContext *context = context_;
+    control_event_free(count, context);
+    csError error = key_list_write_filename(&context->list, context->filename);
     error_catch(error);
     key_list_clear(&context->list);
 }
@@ -75,8 +54,8 @@ static void track_free(__U size_t count, void *context_)
  */
 Func *track_create(const char *filename, Func *input)
 {
-    TrackContext initial = {.filename = filename};
-    return func_create(track_init, track_eval, track_free, NULL, sizeof(TrackContext), &initial, FuncFlagSkipReset, input);
+    TrackContext initial = {.parent.handle_event = track_handle_event, .filename = filename};
+    return func_create(control_event_init, track_eval, track_free, NULL, sizeof(TrackContext), &initial, FuncFlagSkipReset, input);
 }
 
 #endif // CSYNTH_TRACK_H

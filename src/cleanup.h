@@ -2,7 +2,6 @@
 #define CSYNTH_CLEANUP_H
 
 #include "./core/func.h"
-#include "./event/event.h"
 #include "./io/file.h"
 
 /**
@@ -10,7 +9,6 @@
  */
 void cleanup_all(void)
 {
-    event_free();
     func_free();
 #ifdef ALLOC_TRACE
     if (!alloc_list_is_empty())

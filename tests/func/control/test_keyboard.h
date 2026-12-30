@@ -19,6 +19,6 @@ void test_keyboard(void)
     gen_reset(keys);
     assert_double_equal(gen_eval(keys, &eval), 0);
     gen_free(keys);
-    assert_long_equal(event_list_size(), 0);
+    assert_long_equal(control_event_count(), 0);
     func_free();
 }

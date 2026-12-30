@@ -32,7 +32,7 @@ static void control_queue_dispatch(ControlMessage message)
     {
         message.apply(&message.event, message.target);
     }
-    event_broadcast(EventTypeControl, &message.event);
+    control_event_broadcast(&message.event);
 }
 
 // A target belongs to the caller until playback stops. Without a live

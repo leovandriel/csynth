@@ -24,5 +24,5 @@ void test_terminal_run(void)
     assert_long_equal(received_key, 'a');
     run_loop_free(1, &loop, 0);
     assert_long_equal(control_event_remove(&listener), csErrorNone);
-    event_free();
+    assert_long_equal(control_event_count(), 0);
 }

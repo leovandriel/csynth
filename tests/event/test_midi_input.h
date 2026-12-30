@@ -137,5 +137,5 @@ void test_midi_input(void)
     test_full_queue_releases();
     test_input_overflow();
     test_concurrent_input();
-    assert_long_equal(event_list_size(), 0);
+    assert_long_equal(control_event_count(), 0);
 }

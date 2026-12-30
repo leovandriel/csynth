@@ -2,8 +2,7 @@
 #define CSYNTH_CONTROL_EVENT_H
 
 #include "../core/def.h"
-#include "./event.h"
-#include <stdbool.h>
+#include "../util/error.h"
 
 #define KEYBOARD_EVENT_UP 1792833
 #define KEYBOARD_EVENT_DOWN 1792834
@@ -72,16 +71,65 @@ typedef struct
 
 typedef void (*control_handle_event)(ControlEvent *event, void *context);
 
-/**
- * @brief Context for handling control events.
- */
-typedef struct
+// The listener belongs to its caller or generator. A reset must leave
+// the link intact, since other listeners may have been removed.
+typedef struct ControlEventContext
 {
-    /** @brief Handle to the event listener. */
-    const void *handler;
-    /** @brief Handle event callback. */
     control_handle_event handle_event;
+    struct ControlEventContext *next;
 } ControlEventContext;
+
+static ControlEventContext *control_listeners;
+
+static inline size_t control_event_count(void)
+{
+    size_t count = 0;
+    for (ControlEventContext *c = control_listeners; c; c = c->next)
+    {
+        count++;
+    }
+    return count;
+}
+
+csError control_event_add(ControlEventContext *context)
+{
+    if (!context || !context->handle_event)
+    {
+        return error_type(csErrorInvalidArgument);
+    }
+    for (ControlEventContext *c = control_listeners; c; c = c->next)
+    {
+        if (c == context)
+        {
+            return error_type(csErrorInvalidArgument);
+        }
+    }
+    context->next = control_listeners;
+    control_listeners = context;
+    return csErrorNone;
+}
+
+csError control_event_remove(ControlEventContext *context)
+{
+    for (ControlEventContext **link = &control_listeners; *link; link = &(*link)->next)
+    {
+        if (*link == context)
+        {
+            *link = context->next;
+            context->next = NULL;
+            return csErrorNone;
+        }
+    }
+    return error_type(csErrorNotFound);
+}
+
+static inline void control_event_broadcast(ControlEvent *event)
+{
+    for (ControlEventContext *c = control_listeners; c; c = c->next)
+    {
+        c->handle_event(event, c);
+    }
+}
 
 bool control_event_midi_equal(MidiKey key_a, MidiKey key_b)
 {
@@ -131,7 +179,7 @@ void control_event_broadcast_keyboard(double time, int key)
             .keyboard = key,
         },
     };
-    event_broadcast(EventTypeControl, &event);
+    control_event_broadcast(&event);
 }
 
 static inline ControlEvent control_event_midi(double time, MidiType type, uint8_t channel, uint8_t data1, uint8_t data2)
@@ -158,39 +206,7 @@ static inline ControlEvent control_event_midi(double time, MidiType type, uint8_
 void control_event_broadcast_midi(double time, MidiType type, uint8_t channel, uint8_t data1, uint8_t data2)
 {
     ControlEvent event = control_event_midi(time, type, channel, data1, data2);
-    event_broadcast(EventTypeControl, &event);
-}
-
-void control_event_handle_event(EventType type, const void *event_, void *context_)
-{
-    ControlEventContext *context = (ControlEventContext *)context_;
-    if (type == EventTypeControl)
-    {
-        ControlEvent *event = (ControlEvent *)event_;
-        context->handle_event(event, context);
-    }
-}
-
-csError control_event_add(ControlEventContext *context)
-{
-    const void *handler = event_add_handler(control_event_handle_event, context);
-    if (handler == NULL)
-    {
-        return error_type_message(csErrorInit, "Unable to add control event handler");
-    }
-    context->handler = handler;
-    return csErrorNone;
-}
-
-csError control_event_remove(ControlEventContext *context)
-{
-    csError error = event_remove_handler(context->handler);
-    if (error != csErrorNone)
-    {
-        return error;
-    }
-    context->handler = NULL;
-    return csErrorNone;
+    control_event_broadcast(&event);
 }
 
 csError control_event_init(__U size_t count, __U Gen **args, void *context)

@@ -12,6 +12,6 @@ void test_keyboard_input(void)
     assert_double_equal(keys.presses['q'], 1);
     control_queue_drain();
     assert_double_equal(keys.presses['q'], 2);
-    assert_long_equal(event_list_size(), 0);
+    assert_long_equal(control_event_count(), 0);
     control_queue_stop();
 }

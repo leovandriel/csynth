@@ -12,6 +12,7 @@ void test_control_event(void)
 {
     ControlEventContext listener = {.handle_event = test_control_capture};
     assert_long_equal(control_event_add(&listener), csErrorNone);
+    assert_long_equal(control_event_count(), 1);
     control_event_broadcast_keyboard(.25, 'z');
     assert_double_equal(test_control_received.time, .25);
     assert_long_equal(test_control_received.key.type, ControlEventTypeKeyboard);
@@ -27,6 +28,7 @@ void test_control_event(void)
     assert(!control_event_key_equal(note, test_control_received.key));
 
     assert_long_equal(control_event_remove(&listener), csErrorNone);
+    assert_long_equal(control_event_count(), 0);
     control_event_broadcast_keyboard(2, 'x');
     assert_double_equal(test_control_received.time, 1);
 }

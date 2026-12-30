@@ -37,7 +37,7 @@ void test_midi(void)
     assert_long_equal(note.key.midi.data1, 64);
     assert_long_equal(note.key.midi.data2, 90);
     assert_long_equal(control_event_remove(&listener), csErrorNone);
-    event_free();
+    assert_long_equal(control_event_count(), 0);
 
     Midi first = {0}, last = {0};
     context.channels = (MidiChannels){.channel = {[1] = &first, [16] = &last}};

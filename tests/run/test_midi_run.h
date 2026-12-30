@@ -7,7 +7,7 @@ void test_midi_run(void)
 {
     Midi m = {0};
     RunLoop loop = midi([3] = &m);
-    assert_long_equal(event_list_size(), 0);
+    assert_long_equal(control_event_count(), 0);
     control_queue_start();
     assert_long_equal(loop.tick(loop.context).run, csContinue);
     // The queue borrows the Midi, never the reader's channel map.

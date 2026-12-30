@@ -35,7 +35,7 @@ void test_pick(void)
     gen_reset(note);
     assert_double_equal(gen_eval(note, NULL), 2);
     gen_free(note);
-    event_free();
+    assert_long_equal(control_event_count(), 0);
 
     Gen *empty = gen_create(pick(ONE));
     assert_double_equal(gen_eval(empty, NULL), 0);

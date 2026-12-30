@@ -6,7 +6,7 @@ void test_selector(void)
 {
     Gen *empty = gen_create(selector_create(' ', 0, NULL));
     assert_double_equal(gen_eval(empty, NULL), 0);
-    assert_long_equal(event_list_size(), 0);
+    assert_long_equal(control_event_count(), 0);
     gen_free(empty);
 
     Gen *gen = gen_create(selector_create(' ', ARGS_FUNC(const_(220), const_(440), const_(880))));

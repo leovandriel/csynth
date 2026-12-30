@@ -23,7 +23,7 @@ void test_cycle(void)
         assert_double_equal(gen_eval(key, NULL), 1 + i % 2);
     }
     gen_free(key);
-    event_free();
+    assert_long_equal(control_event_count(), 0);
 
     // Outer resets also reach the inactive branch. It must not skip notes.
     Gen *nested = gen_create(cycle(cycle(_(1), _(2)), _(3)));

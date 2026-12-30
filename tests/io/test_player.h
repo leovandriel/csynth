@@ -32,5 +32,5 @@ void test_player(void)
     control_queue_stop();
     sampler_free(sampler);
     func_free();
-    event_free();
+    assert_long_equal(control_event_count(), 0);
 }

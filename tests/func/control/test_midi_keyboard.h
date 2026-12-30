@@ -113,7 +113,7 @@ void test_midi_keyboard(void)
     assert_double_equal(gen_eval(gen, &eval), .5);
     assert_double_equal(eval.params[EvalParamPitchTick], .125);
     gen_free(gen);
-    assert_long_equal(event_list_size(), 0);
+    assert_long_equal(control_event_count(), 0);
     logger_set_level(LoggerLevelMute);
     assert_null(midi_keyboard_voice(&m, 1, NULL));
     assert_null(midi_keyboard_create(NULL, 2, _(1)));
