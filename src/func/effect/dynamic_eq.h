@@ -20,7 +20,7 @@ Func *dynamic_eq_(double hz, double q, double threshold_db, double max_cut_db, F
 {
     Func *dry = share(input);
     Func *band = share(bandpass_(hz, q, dry));
-    Func *cut = dynamic_eq_cut(threshold_db, max_cut_db, mul(band, band));
+    Func *cut = dynamic_eq_cut(threshold_db, max_cut_db, sq(band));
     return sub(dry, mul(cut, band));
 }
 
@@ -34,7 +34,7 @@ void dynamic_eq_stereo_(double hz, double q, double threshold_db, double max_cut
         stereo[c] = share(stereo[c]);
         band[c] = share(bandpass_(hz, q, stereo[c]));
     }
-    Func *power = avg(mul(band[0], band[0]), mul(band[1], band[1]));
+    Func *power = avg(sq(band[0]), sq(band[1]));
     Func *cut = dynamic_eq_cut(threshold_db, max_cut_db, power);
     for (int c = 0; c < 2; c++)
     {

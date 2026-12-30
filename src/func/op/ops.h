@@ -16,6 +16,7 @@
 #include "./prod.h"
 #include "./sin.h"
 #include "./smooth.h"
+#include "./sq.h"
 #include "./step.h"
 #include "./sum.h"
 #include "./tanh.h"
@@ -62,8 +63,8 @@ Func *avg_create(size_t count, Func **inputs) { return avg_sum(add_create(count,
 Func *pow_op(Func *base, Func *exponent) { return pow_create(base, exponent); }
 /** @brief Creates a power function with constant exponent */
 Func *pow_op_(double exponent, Func *input) { return pow_op(const_(exponent), input); }
-/** @brief Creates a square function that outputs input^2 */
-Func *sq(Func *input) { return pow_op(input, const_(2)); }
+/** Audio rate. Square one sample with a single multiplication. */
+Func *sq(Func *input) { return sq_create(input); }
 /** @brief Creates a square root function that outputs input^0.5 */
 Func *sqr(Func *input) { return pow_op(input, const_(0.5)); }
 /** @brief Creates an exponential function that outputs e^input */
