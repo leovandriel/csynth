@@ -41,7 +41,7 @@ static void viz_render_ink(SDL_Renderer *renderer, uint32_t color, Uint8 alpha)
 }
 
 // One hex digit per row, from the top of a 4 x 6 cell.
-static inline uint32_t viz_glyph(unsigned char c)
+static inline uint32_t viz_render_glyph(unsigned char c)
 {
     // clang-format off
     static const uint32_t glyphs[128] = {
@@ -74,7 +74,7 @@ static void viz_render_label(VizRender *view, int x, int y, int right, const cha
     int size = 2 * view->scale;
     for (; *text && x + 4 * size <= right; text++, x += 5 * size)
     {
-        uint32_t bits = viz_glyph((unsigned char)*text);
+        uint32_t bits = viz_render_glyph((unsigned char)*text);
         for (int i = 0; i < 24; i++)
         {
             if (bits & (0x800000u >> i))

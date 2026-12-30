@@ -151,7 +151,7 @@ csError key_list_read_filename(KeyList *list, const char *filename)
     return csErrorNone;
 }
 
-static inline csError keyboard_event_write(FILE *file, KeyboardEvent event)
+static inline csError key_list_write_event(FILE *file, KeyboardEvent event)
 {
     double stamp = event.time * 1e3;
     if (!isfinite(stamp) || stamp < (double)LLONG_MIN || stamp >= (double)LLONG_MAX)
@@ -170,7 +170,7 @@ csError key_list_write_file(KeyList *list, FILE *file)
 {
     for (KeyboardEvent *event = list->head; event; event = event->next)
     {
-        csError error = keyboard_event_write(file, *event);
+        csError error = key_list_write_event(file, *event);
         if (error)
         {
             return error;
