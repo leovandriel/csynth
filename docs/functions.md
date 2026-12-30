@@ -61,6 +61,6 @@ See how to [strum a chord](composition.md#strumming-a-chord) with an array of fu
 | [comp](../src/func/comp) | Arrange sounds and phrases | `seq_fix`, `mix_abs`, `cycle` |
 | [control](../src/func/control) | Read keyboard and MIDI signals | `tap`, `knob` |
 | [bank](../src/func/bank) | Play instruments and model rooms | `piano_electric`, `room` |
-| [monitor](../src/func/monitor) | Inspect or record a signal | `label`, `fps`, `record` |
+| [monitor](../src/func/monitor) | Inspect or record a signal | `observe`, `fps`, `record` |
 
 See [Writing your own functions](internals.md#writing-your-own-functions) to extend the library.

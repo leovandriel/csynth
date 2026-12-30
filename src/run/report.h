@@ -1,94 +1,58 @@
 #ifndef CSYNTH_REPORT_H
 #define CSYNTH_REPORT_H
 
-#include "../io/trace_buffer.h"
+#include <math.h>
+#include <stdio.h>
+
 #include "../util/time.h"
+#include "../util/trace.h"
 #include "./run.h"
 
 typedef struct
 {
-    TraceInstance *signal;
-    size_t index;
-    double last;
-} ReportLine;
-
-typedef struct
-{
     FILE *stream;
-    double next;
-    size_t count;
-    ReportLine *lines;
+    Trace *trace;
+    const char *name;
+    double next, latest, last;
 } Report;
 
-// Playback has built the generators by the time the reader starts.
 static csError report_init(void *context)
 {
     Report *report = context;
-    size_t count = 0;
-    for (LabelTrack *t = trace_buffer_list; t; t = t->next)
-    {
-        for (TraceInstance *v = t->instances; v; v = v->next)
-        {
-            count++;
-        }
-    }
-    if (!count)
-    {
-        return csErrorNone;
-    }
-    report->lines = calloc_(count, sizeof(ReportLine));
-    if (!report->lines)
-    {
-        return csErrorMemoryAlloc;
-    }
-    for (LabelTrack *t = trace_buffer_list; t; t = t->next)
-    {
-        size_t index = 0;
-        for (TraceInstance *v = t->instances; v; v = v->next)
-        {
-            report->lines[report->count++] = (ReportLine){v, index++, NAN};
-        }
-    }
-    return csErrorNone;
+    return report->trace && report->name ? csErrorNone : error_type(csErrorInvalidArgument);
 }
 
 static csRunOrError report_tick(void *context)
 {
     Report *report = context;
-    double now = time_sec();
-    if (now >= report->next)
+    // Drain on every tick, even between prints. Sparse updates stay pending.
+    TracePoint p;
+    for (size_t n = 0; n < TRACE_CAPACITY && trace_read(report->trace, &p); n++)
     {
-        report->next = now + .1;
-        for (size_t i = 0; i < report->count; i++)
+        if (isfinite(p.value))
         {
-            ReportLine *line = &report->lines[i];
-            double value = atomic_load_explicit(&line->signal->latest, memory_order_relaxed);
-            if (isfinite(value) && value != line->last)
-            {
-                line->last = value;
-                fprintf(report->stream, "%s", line->signal->track->label);
-                if (line->index)
-                {
-                    fprintf(report->stream, "[%zu]", line->index);
-                }
-                fprintf(report->stream, " %.8g\n", value);
-            }
+            report->latest = p.value;
         }
+    }
+    double now = time_sec();
+    if (now >= report->next && isfinite(report->latest) && report->latest != report->last)
+    {
+        fprintf(report->stream, "%s %.8g\n", report->name, report->latest);
+        report->last = report->latest;
+        report->next = now + .1;
     }
     return (csRunOrError){.run = csContinue};
 }
 
-static void report_free(void *context) { free_(((Report *)context)->lines); }
-
-/** Print changed label values at up to 10 Hz on the run loop. */
-RunLoop report_run(FILE *stream)
+/** Read one trace and print changes at up to 10 Hz. */
+RunLoop report_run(FILE *stream, Trace *trace, const char *name)
 {
-    Report *report = calloc_(1, sizeof(Report));
+    Report *report = malloc_(sizeof(Report));
     if (report)
     {
-        report->stream = stream ? stream : stderr;
+        *report = (Report){.stream = stream ? stream : stderr, .trace = trace, .name = name, .latest = NAN, .last = NAN};
     }
-    return (RunLoop){.init = report_init, .tick = report_tick, .free = report_free, .context = report, .manage_context = true};
+    return (RunLoop){.init = report_init, .tick = report_tick, .context = report, .manage_context = true};
 }
 
 #endif // CSYNTH_REPORT_H

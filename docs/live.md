@@ -66,9 +66,6 @@ update the same counts that `presses` reads.
 
 ## Terminal input and output
 
-To see a changing value in the terminal, wrap the signal in `label`
-and pass [report_run(stderr)](../src/run/report.h) to `play`.
-
 `Keys` counts ASCII characters and ignores escape sequences such as arrow
 keys. To inspect the raw codes your terminal sends, run
 
@@ -135,7 +132,12 @@ alive until playback ends. The slider writes in steps of .01 on the audio
 thread. Read it with `field`. A slider alone works with `viz`. Buttons
 need `viz_keys`.
 
-For a terminal readout, include [report.h](../src/run/report.h) and use
-`play(song, report_run(stderr))`. The [filter demo](../demo/func/filter/biquad.c)
-prints the latest value of each label when it changes, up to ten times per
-second. Repeated instances appear as `gain`, `gain[1]` and so on.
+For a terminal readout, include [report.h](../src/run/report.h). Each
+`report_run` reads one trace and prints changes up to ten times per second.
+The [filter demo](../demo/func/filter/biquad.c) reports two controls. Give a
+terminal report and a visualization separate traces if you need both.
+
+```c
+    static Trace level;
+    play(observe(&level, song), report_run(stderr, &level, "level"));
+```

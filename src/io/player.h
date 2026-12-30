@@ -6,9 +6,7 @@
 
 #include "../event/control_queue.h"
 #include "../util/logger.h"
-#include "./monitor.h"
 #include "./sampler.h"
-#include "./trace_buffer.h"
 
 typedef struct
 {
@@ -19,12 +17,7 @@ typedef struct
 static int player_callback(__U const void *input, void *output_, size_t count, __U const PaStreamCallbackTimeInfo *info, __U PaStreamCallbackFlags flags, void *data)
 {
     control_queue_drain();
-    Sampler *sampler = data;
-    MonitorBlock block = monitor_begin(count);
-    trace_buffer_begin(block, &sampler->eval);
-    sampler_sample(sampler, count, output_);
-    trace_buffer_end();
-    monitor_commit(block, output_, sampler->count, sampler->eval.wall_tick);
+    sampler_sample(data, count, output_);
     return paContinue;
 }
 
@@ -85,7 +78,7 @@ static csError player_open_callback(Player *player, size_t sample_rate, double g
         .suggestedLatency = device_info->defaultLowOutputLatency,
         .hostApiSpecificStreamInfo = NULL,
     };
-    player->sampler = trace_buffer_sampler(sample_rate, count, channels);
+    player->sampler = sampler_create(sample_rate, count, channels);
     if (player->sampler == NULL)
     {
         Pa_Terminate();

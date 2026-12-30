@@ -4,34 +4,34 @@
 
 #include "../../../src/func/gen/const.h"
 #include "../../../src/func/monitor/mem.h"
+#include "../../../src/io/sampler.h"
 #include "../../util/test.h"
 
 void test_mem(void)
 {
-    Func *input = mem_create(const_create(.5));
-    Sampler *live = trace_buffer_sampler(100, ARGS_FUNC(input));
-    LabelTrack *freed = trace_buffer_list;
-    LabelTrack *allocated = freed->next;
-    assert_string_equal(freed->label, "free");
-    assert_string_equal(allocated->label, "alloc");
+    Trace allocated = {0}, freed = {0};
+    TracePoint p;
+    Func *input = mem(&allocated, &freed, const_create(.5));
+    Sampler *s = sampler_create(100, ARGS_FUNC(input));
     AllocStat before = alloc_stat();
-    sampler_next(live);
-    assert_double_equal(live->channels[0]->value, .5);
-    assert_double_equal(atomic_load(&allocated->instances->latest), before.alloc_size);
-    assert_double_equal(atomic_load(&freed->instances->latest), before.free_size);
+    sampler_next(s);
+    assert_double_equal(s->channels[0]->value, .5);
+    assert(trace_read(&allocated, &p));
+    assert_double_equal(p.value, before.alloc_size);
+    assert(trace_read(&freed, &p));
+    assert_double_equal(p.value, before.free_size);
+    assert_double_equal(p.time, .01);
 
     void *extra = malloc_(64);
-    sampler_next(live);
-    assert_double_equal(atomic_load(&allocated->instances->latest), before.alloc_size);
+    sampler_next(s);
+    assert(!trace_read(&allocated, &p));
     for (int i = 0; i < 100; i++)
     {
-        sampler_next(live);
+        sampler_next(s);
     }
-    assert_double_equal(atomic_load(&allocated->instances->latest), before.alloc_size + 64);
+    assert(trace_read(&allocated, &p));
+    assert_double_equal(p.value, before.alloc_size + 64);
     free_(extra);
-    sampler_free(live);
-    assert_null(freed->instances);
-    assert_null(allocated->instances);
+    sampler_free(s);
     func_free();
-    assert_null(trace_buffer_list);
 }

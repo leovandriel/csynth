@@ -4,7 +4,6 @@
 #include "../op/ops.h"
 #include "./dump.h"
 #include "./fps.h"
-#include "./label.h"
 #include "./mem.h"
 #include "./observe.h"
 #include "./print.h"
@@ -26,8 +25,5 @@ Func *log10sec(Func *input) { return dump_seconds(10, .1, input); }
 
 /** @brief Shorthand for `print_create`. */
 Func *print(const char *text, Func *input) { return print_create(text, input); }
-
-Func *fps(const char *label, Func *input) { return fps_create(label, input); }
-Func *mem(Func *input) { return mem_create(input); }
 
 #endif // CSYNTH_MONITORS_H

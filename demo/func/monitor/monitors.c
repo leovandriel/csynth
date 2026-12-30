@@ -6,7 +6,8 @@
 int main(void)
 {
     // Report the pitch and gain as each note starts.
-    func frequency = label("Hz", seq_loop_(.5, D4, F4, A4, C5));
-    func gain = label("gain", seq_loop_(.5, _(.3), _(.1)));
-    return play(mul(gain, sine(frequency)), report_run(stderr));
+    static Trace pitch, level;
+    func frequency = observe(&pitch, seq_loop_(.5, D4, F4, A4, C5));
+    func gain = observe(&level, seq_loop_(.5, _(.3), _(.1)));
+    return play(mul(gain, sine(frequency)), report_run(stderr, &pitch, "Hz"), report_run(stderr, &level, "gain"));
 }

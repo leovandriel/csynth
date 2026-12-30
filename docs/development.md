@@ -101,7 +101,7 @@ The following tools can help you analyze or troubleshoot a sound.
   [print](../src/func/monitor/print.h).
 - Use [fps](../demo/func/monitor/fps.c) to count generator evaluations per sample
   or [mem](../demo/func/monitor/mem.c) with `-DALLOC_TRACE` to measure allocated
-  and freed bytes. Read their values with `report_run(stderr)` in the terminal.
+  and freed bytes. Read their traces with `report_run` or `gauge`.
 - Use [`scope`](../demo/func/monitor/scope.c) or [`spectrogram`](../demo/func/monitor/gram.c)
   in a visualization layout to inspect a signal.
 

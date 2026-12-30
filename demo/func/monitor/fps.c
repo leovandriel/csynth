@@ -6,6 +6,7 @@
 int main(void)
 {
     // Try replacing the chord with a single oscillator.
+    static Trace cost;
     func chord = avg(sine(C4), sine(E4), sine(G4));
-    return play(fps("Evaluations per sample", mul_(.35, chord)), report_run(stderr));
+    return play(fps(&cost, mul_(.35, chord)), report_run(stderr, &cost, "Evaluations per sample"));
 }

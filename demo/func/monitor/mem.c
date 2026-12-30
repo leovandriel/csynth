@@ -6,6 +6,8 @@
 int main(void)
 {
     // The launch line enables ALLOC_TRACE for allocation totals.
+    static Trace allocated, freed;
     func pluck = karplus_strong_(C4, .2);
-    return play(mem(mul_(.4, loop_(1, pluck))), report_run(stderr));
+    return play(mem(&allocated, &freed, mul_(.4, loop_(1, pluck))),
+                report_run(stderr, &allocated, "alloc"), report_run(stderr, &freed, "free"));
 }
