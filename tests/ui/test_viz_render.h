@@ -3,6 +3,16 @@
 
 void test_viz_render(void)
 {
+    assert_long_equal(viz_glyph(' '), 0);
+    for (int c = '!'; c <= '~'; c++)
+    {
+        assert(viz_glyph(c) && viz_glyph(c) <= 0xffffff);
+    }
+    assert(viz_glyph('a') != viz_glyph('A'));
+    assert_long_equal(viz_glyph('\n'), viz_glyph('?'));
+    assert_long_equal(viz_glyph(127), viz_glyph('?'));
+    assert_long_equal(viz_glyph(255), viz_glyph('?'));
+
     SDL_setenv("SDL_VIDEODRIVER", "dummy", 1);
     SDL_setenv("SDL_RENDER_DRIVER", "software", 1);
     assert_long_equal(SDL_InitSubSystem(SDL_INIT_VIDEO), 0);

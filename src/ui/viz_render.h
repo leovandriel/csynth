@@ -40,23 +40,41 @@ static void viz_render_ink(SDL_Renderer *renderer, uint32_t color, Uint8 alpha)
     SDL_SetRenderDrawColor(renderer, (Uint8)(color >> 16), (Uint8)(color >> 8), (Uint8)color, alpha);
 }
 
-// Six rows of four pixels per character keep short labels readable
-// without a font file or another SDL dependency.
+// One hex digit per row, from the top of a 4 x 6 cell.
+static inline uint32_t viz_glyph(unsigned char c)
+{
+    // clang-format off
+    static const uint32_t glyphs[128] = {
+        [' '] = 0x000000, ['!'] = 0x444404, ['"'] = 0xaa0000, ['#'] = 0x5f5fa0, ['$'] = 0x47c3e4,
+        ['%'] = 0x912489, ['&'] = 0x6a4a97, ['\''] = 0x440000, ['('] = 0x244442, [')'] = 0x422224,
+        ['*'] = 0x04e4a0, ['+'] = 0x004e40, [','] = 0x000048, ['-'] = 0x000f00, ['.'] = 0x000004,
+        ['/'] = 0x112488, ['0'] = 0x69bd96, ['1'] = 0x4c444e, ['2'] = 0x69168f, ['3'] = 0xe1611e,
+        ['4'] = 0x99f111, ['5'] = 0xf8e11e, ['6'] = 0x68e996, ['7'] = 0xf12244, ['8'] = 0x696996,
+        ['9'] = 0x699716, [':'] = 0x004040, [';'] = 0x004048, ['<'] = 0x024842, ['='] = 0x00f0f0,
+        ['>'] = 0x042124, ['?'] = 0x691204, ['@'] = 0x69bb87, ['A'] = 0x699f99, ['B'] = 0xe9e99e,
+        ['C'] = 0x788887, ['D'] = 0xe9999e, ['E'] = 0xf8e88f, ['F'] = 0xf8e888, ['G'] = 0x78b997,
+        ['H'] = 0x99f999, ['I'] = 0xe4444e, ['J'] = 0x111196, ['K'] = 0x9acaa9, ['L'] = 0x88888f,
+        ['M'] = 0x9ff999, ['N'] = 0x9ddb99, ['O'] = 0x699996, ['P'] = 0xe99e88, ['Q'] = 0x6999b7,
+        ['R'] = 0xe99ea9, ['S'] = 0x78611e, ['T'] = 0xe44444, ['U'] = 0x999996, ['V'] = 0x999964,
+        ['W'] = 0x999ff9, ['X'] = 0x996699, ['Y'] = 0x996444, ['Z'] = 0xf1248f, ['['] = 0x644446,
+        ['\\'] = 0x884211, [']'] = 0x622226, ['^'] = 0x4a0000, ['_'] = 0x00000f, ['`'] = 0x840000,
+        ['a'] = 0x061797, ['b'] = 0x88e99e, ['c'] = 0x007887, ['d'] = 0x117997, ['e'] = 0x069f87,
+        ['f'] = 0x34e444, ['g'] = 0x07971e, ['h'] = 0x88e999, ['i'] = 0x40c44e, ['j'] = 0x20222c,
+        ['k'] = 0x889ca9, ['l'] = 0xc44446, ['m'] = 0x0ad999, ['n'] = 0x00e999, ['o'] = 0x006996,
+        ['p'] = 0x0e99e8, ['q'] = 0x079971, ['r'] = 0x00b488, ['s'] = 0x07861e, ['t'] = 0x04e443,
+        ['u'] = 0x009997, ['v'] = 0x009964, ['w'] = 0x0999b5, ['x'] = 0x009669, ['y'] = 0x09971e,
+        ['z'] = 0x00f24f, ['{'] = 0x348443, ['|'] = 0x444444, ['}'] = 0xc2122c, ['~'] = 0x005a00,
+    };
+    // clang-format on
+    return glyphs[c >= ' ' && c <= '~' ? c : '?'];
+}
+
 static void viz_render_label(VizRender *view, int x, int y, int right, const char *text)
 {
     int size = 2 * view->scale;
-    static const char alphabet[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-. []#";
-    static const unsigned glyphs[] = {
-        0x699f99, 0xe9e99e, 0x788887, 0xe9999e, 0xf8e88f, 0xf8e888, 0x78b997,
-        0x99f999, 0xe4444e, 0x111196, 0x9acaa9, 0x88888f, 0x9ff999, 0x9ddb99,
-        0x699996, 0xe99e88, 0x6999b7, 0xe99ea9, 0x78611e, 0xe44444, 0x999996,
-        0x999964, 0x999ff9, 0x996699, 0x996444, 0xf1248f,
-        0x699996, 0x4c444e, 0x69168f, 0xe1611e, 0x99f111, 0xf8e11e, 0x68e996,
-        0xf12244, 0x696996, 0x699716, 0x000f00, 0x000004, 0, 0x644446, 0x622226, 0x6f66f6};
     for (; *text && x + 4 * size <= right; text++, x += 5 * size)
     {
-        const char *p = strchr(alphabet, SDL_toupper((unsigned char)*text));
-        unsigned bits = p ? glyphs[p - alphabet] : 0x691204;
+        uint32_t bits = viz_glyph((unsigned char)*text);
         for (int i = 0; i < 24; i++)
         {
             if (bits & (0x800000u >> i))
