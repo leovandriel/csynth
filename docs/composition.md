@@ -49,6 +49,13 @@ By default, each use of a function gets its own state. Use the same plucked
 string twice and delay the second one to hear a new pluck while the first
 is still ringing.
 
+Use [`let`](../demo/func/time/let.c) to reuse a sample inside an expression.
+For example, `let(x, lerp(x, distortion_(2, x), _(.4)))` plays `x` once
+and mixes its clean and distorted sound. Each use of the expression
+has its own input and follows the surrounding pitch, timing and resets.
+Inside the expression, each use of the same `x` reads its current sample.
+To transpose the sound, put `pitch` around the whole `let` or in `x` itself.
+
 Use [`share`](../src/func/time/share.h) to play a signal once and reuse its
 current sample. In [Night Train](../demo/pieces/night_train.c), the same
 chords feed two different reverbs. The sampler evaluates each source

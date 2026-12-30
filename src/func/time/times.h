@@ -7,6 +7,7 @@
 #include "./changed.h"
 #include "./continuous.h"
 #include "./delay.h"
+#include "./let.h"
 #include "./loop.h"
 #include "./restart.h"
 #include "./sample.h"
@@ -38,6 +39,9 @@ Func *skip_(double duration, Func *input) { return delay_(-duration, input); }
 
 /** Let the input keep its place when the enclosing function resets. */
 Func *continuous(Func *input) { return continuous_create(input); }
+
+/** Evaluate inputs in order and return the last expression. */
+#define let(...) (let_create(ARGS_FUNC(__VA_ARGS__)))
 
 /** Run once per sampler frame, even when no one reads the result. */
 Func *share(Func *input) { return share_create(input); }
