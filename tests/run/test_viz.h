@@ -5,6 +5,7 @@
 #include <stdlib.h>
 
 #include "../../src/func/comp/seq.h"
+#include "../../src/func/control/keys.h"
 #include "../../src/func/monitor/fps.h"
 #include "../../src/func/op/ops.h"
 #include "../../src/func/time/times.h"
@@ -52,6 +53,63 @@ static void test_viz_close(RunLoop loop, RunLoop interrupt, int master)
     assert_long_equal(tcgetattr(STDIN_FILENO, &term), 0);
     assert(term.c_lflag & ICANON);
     assert(term.c_lflag & ECHO);
+}
+
+static void test_viz_controls(void)
+{
+    Keys keys = {0};
+    double level = .25;
+    Sampler *sampler = sampler_create(48000, ARGS_FUNC(mute(&keys, 'm', field(&level))));
+    RunLoop loop = viz_keys(&keys, row(slider("level", &level), button("mute", 'm')), scope(viz_mix()));
+    Viz *run = loop.context;
+    VizRender *view = &run->display;
+    assert_long_equal(loop.init(run), csErrorNone);
+    assert_long_equal(loop.tick(run).run, csContinue);
+    assert_double_equal(view->items[0].panel.slider.position, .25);
+    assert_null(view->items[0].window);
+    assert_null(view->items[1].window);
+    control_queue_start();
+
+    SDL_Rect track = viz_render_control_rect(view, &view->items[0]);
+    SDL_Rect mute_box = viz_render_control_rect(view, &view->items[1]);
+    SDL_Event click = {.button = {.type = SDL_MOUSEBUTTONDOWN, .button = SDL_BUTTON_LEFT, .x = mute_box.x + 4, .y = mute_box.y + 4}};
+    SDL_Event up = {.button = {.type = SDL_MOUSEBUTTONUP, .button = SDL_BUTTON_LEFT}};
+    SDL_PushEvent(&click);
+    SDL_PushEvent(&up);
+    assert_long_equal(loop.tick(run).run, csContinue);
+    assert_double_equal(keys.presses['m'], 0);
+    sample_t sample;
+    player_callback(NULL, &sample, 1, NULL, 0, sampler);
+    assert_double_equal(keys.presses['m'], 1);
+    assert_long_equal(sample, 0);
+
+    // Drag past the end and back. A motion after release must have no effect.
+    click.button.x = track.x;
+    SDL_Event move = {.motion = {.type = SDL_MOUSEMOTION, .x = track.x + track.w + 5}};
+    SDL_PushEvent(&click);
+    SDL_PushEvent(&move);
+    assert_long_equal(loop.tick(run).run, csContinue);
+    assert_double_equal(level, .25);
+    player_callback(NULL, &sample, 1, NULL, 0, sampler);
+    assert_double_equal(level, 1);
+    assert_long_equal(sample, 0);
+    move.motion.x = track.x + track.w / 2;
+    SDL_PushEvent(&move);
+    SDL_PushEvent(&up);
+    move.motion.x = track.x;
+    SDL_PushEvent(&move);
+    SDL_Event press = {.key = {.type = SDL_KEYDOWN, .keysym.sym = SDLK_m}};
+    SDL_PushEvent(&press);
+    assert_long_equal(loop.tick(run).run, csContinue);
+    player_callback(NULL, &sample, 1, NULL, 0, sampler);
+    assert_double_equal(level, .5);
+    assert_double_equal(keys.presses['m'], 2);
+    assert_long_equal(sample, sampler_quantize(.5));
+
+    control_queue_stop();
+    run_loop_free(1, &loop, 1);
+    sampler_free(sampler);
+    func_free();
 }
 
 static void test_viz_attack(void)
@@ -148,6 +206,9 @@ static void test_viz_tabs(void)
                          viz(row(tab("nested", plot(signal)))),
                          viz(tab("", plot(signal))),
                          viz(tab_time("bad", -1, plot(signal))),
+                         viz(button("no keys", 'm')),
+                         viz(slider("missing", NULL)),
+                         viz(slider("range", &(double){2})),
                          viz(tab("empty"))};
     for (size_t i = 0; i < ARRAY_SIZE(invalid); i++)
     {
@@ -306,6 +367,7 @@ void test_viz(void)
     test_viz_close(loop, interrupt, master);
     test_viz_terminal(master, true);
     test_viz_terminal(master, false);
+    test_viz_controls();
     test_viz_attack();
     test_viz_tabs();
     test_viz_gauge();

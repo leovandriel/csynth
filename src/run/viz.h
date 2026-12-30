@@ -37,6 +37,19 @@ static inline VizSource viz_instance(VizSource source, size_t index)
 #define spectrogram_(x, hz) ((VizPanel){.source = VIZ_SOURCE(x), .max = (hz), .kind = PanelSpectrogram})
 #define spectrogram(x) spectrogram_(x, 0)
 
+/** Read the initial position before playback. During playback this slider
+ * writes 0..1 to the caller's field on the audio thread. */
+static inline VizPanel slider(const char *name, double *value)
+{
+    return (VizPanel){.kind = PanelSlider, .source.name = name, .slider = {value, value ? *value : 0}};
+}
+
+/** Send a press to the Keys passed to viz_keys. */
+static inline VizPanel button(const char *name, int key)
+{
+    return (VizPanel){.kind = PanelButton, .source.name = name, .key = key};
+}
+
 // One velocity per key, from C-1 to G9. Keep the array alive during playback.
 static inline VizPanel piano_keys(const atomic_uchar down[static 128])
 {
@@ -133,7 +146,16 @@ static csError viz_bind(Viz *run)
                 page->title = leaf.panel.title;
                 page->seconds = leaf.panel.seconds ? leaf.panel.seconds : run->seconds;
             }
-            view->items[i].panel = leaf.panel;
+            VizPanel p = leaf.panel;
+            if (p.kind == PanelButton && (!p.source.name || !run->keys || (unsigned)p.key >= KEYBOARD_KEY_COUNT))
+            {
+                return error_type(csErrorInvalidArgument);
+            }
+            if (p.kind == PanelSlider && (!p.source.name || !p.slider.target || !(p.slider.position >= 0 && p.slider.position <= 1)))
+            {
+                return error_type(csErrorInvalidArgument);
+            }
+            view->items[i].panel = p;
             view->items[i].box = leaf.box;
         }
     }
@@ -205,6 +227,32 @@ static void viz_hide_app(void)
 }
 #endif
 
+static void viz_set_field(const ControlMessage *message)
+{
+    *(double *)message->target = message->value / 100.;
+}
+
+static void viz_drag(VizRender *view, int x)
+{
+    if (!view->pressed || view->pressed->panel.kind != PanelSlider)
+    {
+        return;
+    }
+    VizPanel *p = &view->pressed->panel;
+    SDL_Rect box = viz_render_control_rect(view, view->pressed);
+    if (!box.w)
+    {
+        return;
+    }
+    double position = (x * (double)view->scale - box.x) / (box.w - 1);
+    uint8_t percent = (uint8_t)round(100 * math_clamp(position, 0, 1));
+    ControlMessage message = {.target = p->slider.target, .apply = viz_set_field, .value = percent};
+    if (percent / 100. != p->slider.position && control_queue_send(message, false))
+    {
+        p->slider.position = percent / 100.;
+    }
+}
+
 static csRunOrError viz_tick(void *context)
 {
     Viz *run = context;
@@ -236,6 +284,23 @@ static csRunOrError viz_tick(void *context)
         if (view->window && event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT)
         {
             viz_render_click(view, event.button.x, event.button.y);
+            if (view->pressed && view->pressed->panel.kind == PanelButton)
+            {
+                keyboard_input_send(run->keys, view->pressed->panel.key);
+            }
+            else
+            {
+                viz_drag(view, event.button.x);
+            }
+        }
+        if (view->window && event.type == SDL_MOUSEMOTION)
+        {
+            viz_drag(view, event.motion.x);
+        }
+        if ((event.type == SDL_MOUSEBUTTONUP && event.button.button == SDL_BUTTON_LEFT) ||
+            (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST))
+        {
+            view->pressed = NULL;
         }
         if (event.type == SDL_KEYDOWN)
         {
@@ -248,6 +313,7 @@ static csRunOrError viz_tick(void *context)
             {
                 if (view->window && !event.key.repeat)
                 {
+                    view->pressed = NULL;
                     int step = key.mod & KMOD_SHIFT ? view->page_count - 1 : 1;
                     view->active = (view->active + step) % view->page_count;
                 }

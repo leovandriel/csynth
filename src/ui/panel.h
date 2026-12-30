@@ -23,6 +23,8 @@ typedef enum
     PanelPlot,
     PanelGauge,
     PanelKeys,
+    PanelSlider,
+    PanelButton,
     PanelAttack,
     PanelScope,
     PanelSpectrum,
@@ -34,7 +36,16 @@ typedef struct VizPanel
     VizSource source;
     double min, max;
     PanelKind kind;
-    const atomic_uchar *notes;
+    union
+    {
+        const atomic_uchar *notes;
+        int key;
+        struct
+        {
+            double *target;
+            double position;
+        } slider;
+    };
 
     // Only groups have children. viz() consumes the layout immediately.
     const char *title;
@@ -184,6 +195,16 @@ static csError panel_bind(PanelView *row, int index)
     return p.kind == PanelGauge ? csErrorNone : trace_buffer_capture(row->signal);
 }
 
+static inline bool panel_is_control(PanelKind kind)
+{
+    return kind == PanelSlider || kind == PanelButton;
+}
+
+static inline bool panel_has_signal(PanelKind kind)
+{
+    return kind != PanelKeys && !panel_is_control(kind);
+}
+
 // Allocate one history per time plot and one analysis window per signal.
 static inline csError panel_prepare(PanelView *items, int count, int *bands)
 {
@@ -191,9 +212,9 @@ static inline csError panel_prepare(PanelView *items, int count, int *bands)
     for (int i = 0; i < count; i++)
     {
         PanelView *row = &items[i];
-        if (row->panel.kind == PanelKeys)
+        if (!panel_has_signal(row->panel.kind))
         {
-            if (!row->panel.notes)
+            if (row->panel.kind == PanelKeys && !row->panel.notes)
             {
                 return error_type(csErrorInvalidArgument);
             }
@@ -219,7 +240,7 @@ static inline csError panel_prepare(PanelView *items, int count, int *bands)
         bool first = true;
         for (int j = 0; j < i; j++)
         {
-            if (items[j].panel.kind != PanelKeys && items[j].signal == row->signal)
+            if (panel_has_signal(items[j].panel.kind) && items[j].signal == row->signal)
             {
                 first = false;
                 row->color = items[j].color;
@@ -311,7 +332,7 @@ static void panel_push(PanelWindow *w, double value)
 
 static void panel_sample(PanelView *row, size_t index, MonitorFrame frame)
 {
-    if (row->panel.kind == PanelKeys)
+    if (!panel_has_signal(row->panel.kind))
     {
         return;
     }

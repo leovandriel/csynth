@@ -29,7 +29,7 @@ typedef struct
     int page_count, active;
     VizPage *pages;
     int count, bands;
-    PanelView *items;
+    PanelView *items, *pressed;
     SDL_Texture *traces;
     uint32_t *pixels;
     double tick;
@@ -82,19 +82,6 @@ static void viz_render_label(VizRender *view, int x, int y, int right, const cha
                 SDL_Rect pixel = {x + (i % 4) * size, y + (i / 4) * size, size, size};
                 SDL_RenderFillRect(view->renderer, &pixel);
             }
-        }
-    }
-}
-
-static inline void viz_render_click(VizRender *view, int x, int y)
-{
-    SDL_Point point = {x, y};
-    for (int i = 0; i < view->page_count; i++)
-    {
-        if (SDL_PointInRect(&point, &view->pages[i].tab))
-        {
-            view->active = i;
-            return;
         }
     }
 }
@@ -198,6 +185,110 @@ static SDL_Rect viz_render_rect(PanelBox box, int width, int height)
     int x = (int)round(box.left * width);
     int y = (int)round(box.top * height);
     return (SDL_Rect){x, y, (int)round(box.right * width) - x, (int)round(box.bottom * height) - y};
+}
+
+static SDL_Rect viz_render_panel_rect(VizRender *view, PanelView *row)
+{
+    int top = view->page_count > 1 ? VIZ_TAB_HEIGHT * view->scale : 0;
+    SDL_Rect box = viz_render_rect(row->box, view->width, view->height - top - 24 * view->scale);
+    box.y += top;
+    return box;
+}
+
+// Use the same bounds for drawing and hit testing, including on Retina.
+static SDL_Rect viz_render_control_rect(VizRender *view, PanelView *row)
+{
+    SDL_Rect box = viz_render_panel_rect(view, row);
+    int scale = view->scale;
+    int h = SDL_min(box.h - 6 * scale, 46 * scale);
+    if (box.w < 36 * scale || h < 16 * scale)
+    {
+        return (SDL_Rect){0};
+    }
+    return (SDL_Rect){box.x + 10 * scale, box.y + (box.h - h) / 2, box.w - 20 * scale, h};
+}
+
+static inline void viz_render_click(VizRender *view, int x, int y)
+{
+    view->pressed = NULL;
+    SDL_Point point = {x, y};
+    for (int i = 0; i < view->page_count; i++)
+    {
+        if (SDL_PointInRect(&point, &view->pages[i].tab))
+        {
+            view->active = i;
+            return;
+        }
+    }
+    if (!view->scale)
+    {
+        return;
+    }
+    point.x *= view->scale;
+    point.y *= view->scale;
+    VizPage *page = &view->pages[view->active];
+    for (int i = page->first; i < page->end; i++)
+    {
+        PanelView *row = &view->items[i];
+        if (panel_is_control(row->panel.kind))
+        {
+            SDL_Rect box = viz_render_control_rect(view, row);
+            if (row->panel.kind == PanelSlider)
+            {
+                box.x -= 4 * view->scale;
+                box.w += 8 * view->scale;
+            }
+            if (SDL_PointInRect(&point, &box))
+            {
+                view->pressed = row;
+                return;
+            }
+        }
+    }
+}
+
+static void viz_render_control(VizRender *view, PanelView *row)
+{
+    SDL_Rect box = viz_render_control_rect(view, row);
+    int scale = view->scale;
+    if (!box.w)
+    {
+        return;
+    }
+    bool pressed = row == view->pressed;
+    const char *name = row->panel.source.name;
+    int right = box.x + box.w;
+    int y = box.y + box.h / 2;
+    if (row->panel.kind == PanelButton)
+    {
+        viz_render_ink(view->renderer, pressed ? 0xff5fefdb : 0xff1b243e, 255);
+        SDL_RenderFillRect(view->renderer, &box);
+        viz_render_ink(view->renderer, pressed ? 0xff070a18 : 0xffe4e9ff, 255);
+        int pad = SDL_max(0, (box.w - (int)strlen(name) * 10 * scale) / 2);
+        viz_render_label(view, box.x + pad, y - 6 * scale, right, name);
+        return;
+    }
+    double position = row->panel.slider.position;
+    if (box.h >= 28 * scale)
+    {
+        char text[12];
+        snprintf(text, sizeof(text), "%3d%%", (int)round(position * 100));
+        viz_render_ink(view->renderer, 0xffe4e9ff, 255);
+        viz_render_label(view, box.x, box.y, right - 44 * scale, name);
+        if (box.w >= 40 * scale)
+        {
+            viz_render_label(view, right - 40 * scale, box.y, right, text);
+        }
+        y += 8 * scale;
+    }
+    SDL_Rect track = {box.x, y - 2 * scale, box.w, 4 * scale};
+    viz_render_ink(view->renderer, 0xff343e59, 255);
+    SDL_RenderFillRect(view->renderer, &track);
+    track.w = (int)round(position * (box.w - 1));
+    viz_render_ink(view->renderer, pressed ? 0xffe4e9ff : 0xff5fefdb, 255);
+    SDL_RenderFillRect(view->renderer, &track);
+    SDL_Rect thumb = {box.x + track.w - 4 * scale, y - 7 * scale, 8 * scale, 14 * scale};
+    SDL_RenderFillRect(view->renderer, &thumb);
 }
 
 static void viz_render_plot(SDL_Renderer *renderer, const PanelView *row, int next, SDL_Rect box)
@@ -464,13 +555,11 @@ static void viz_render_traces(VizRender *view)
     const VizPage *page = &view->pages[view->active];
     SDL_Renderer *r = view->renderer;
     int scale = view->scale;
-    int top = view->page_count > 1 ? VIZ_TAB_HEIGHT * scale : 0;
     for (int i = page->first; i < page->end; i++)
     {
         PanelView *row = &view->items[i];
         VizPanel p = row->panel;
-        SDL_Rect box = viz_render_rect(row->box, view->width, view->height - top - 24 * scale);
-        box.y += top;
+        SDL_Rect box = viz_render_panel_rect(view, row);
         if (box.w < 4 || box.h < 4 * scale)
         {
             continue;
@@ -484,6 +573,11 @@ static void viz_render_traces(VizRender *view)
             SDL_RenderDrawLine(r, box.x, box.y, box.x, bottom);
             box.x += 1;
             box.w -= 1;
+        }
+        if (panel_is_control(p.kind))
+        {
+            viz_render_control(view, row);
+            continue;
         }
         if (p.kind == PanelKeys)
         {
@@ -504,6 +598,8 @@ static void viz_render_traces(VizRender *view)
         box.h -= scale + 1;
         switch (p.kind)
         {
+        case PanelButton:
+        case PanelSlider:
         case PanelKeys:
         case PanelGauge:
             break;
@@ -558,6 +654,7 @@ static void viz_render_free(VizRender *view)
     free_(view->pages);
     SDL_DestroyRenderer(view->renderer);
     SDL_DestroyWindow(view->window);
+    view->pressed = NULL;
     view->window = NULL;
 }
 
@@ -572,7 +669,12 @@ static csError viz_render_init(VizRender *view)
     for (int i = 0; i < view->count; i++)
     {
         PanelBox box = view->items[i].box;
-        int height = view->items[i].panel.kind == PanelGauge ? 40 : 144;
+        PanelKind kind = view->items[i].panel.kind;
+        int height = kind == PanelGauge ? 40 : 144;
+        if (panel_is_control(kind))
+        {
+            height = 56;
+        }
         view->width = SDL_max(view->width, (int)fmin(bounds.w, ceil(380 / (box.right - box.left))));
         view->height = SDL_max(view->height, (int)fmin(bounds.h - 40, ceil(height / (box.bottom - box.top)) + 24 + top));
     }

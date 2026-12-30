@@ -88,6 +88,8 @@ static int valid_declaration(const char *line, const char *name)
         {"sort", "g_sort_"},
         {"terminal_run", "computer"},
         {"viz", "piano_keys"},
+        {"viz", "button"},
+        {"viz", "slider"},
         {"writer", "write_"},
     };
     for (size_t i = 0; i < sizeof(aliases) / sizeof(*aliases); i++)

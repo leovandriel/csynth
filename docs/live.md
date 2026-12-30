@@ -98,6 +98,24 @@ Panels stack vertically. Use `row(...)` for side-by-side panels and
 Click a tab or press Tab or Shift+Tab to switch. Closing the window leaves
 playback running. Press Esc or Ctrl+C to stop.
 
+In the [mixer](../demo/live/mixer.c), each slider sets a number and each
+button sends a press to the same `Keys` as the keyboard. The composition
+uses those inputs to set the gain and mute each part.
+
+```c
+    Keys keys = {0};
+    double level = .8;
+    func gain = slope_(200, mute(&keys, 'm', field(&level)));
+    RunLoop view = viz_keys(&keys, scope(viz_mix()),
+                            row(slider("level", &level), button("mute [m]", 'm')));
+    return play(mul(gain, music), view);
+```
+
+Initialize the slider value between 0 and 1 before playback and keep it
+alive until playback ends. The slider writes in steps of .01 on the audio
+thread. Read it with `field`. A slider alone works with `viz`. Buttons
+need `viz_keys`.
+
 For a terminal readout, include [report.h](../src/run/report.h) and use
 `play(song, report_run(stderr))`. The [filter demo](../demo/func/filter/biquad.c)
 prints the latest value of each label when it changes, up to ten times per
