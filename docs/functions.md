@@ -1,14 +1,13 @@
 # Functions
 
-Functions are the building blocks of CSynth. They can be combined freely,
-including nesting of functions in unconventional ways. The
-[tutorial](../README.md#tutorial) started with `play(sine(A4))`, but you can also:
+The [tutorial](../README.md#tutorial) uses `sine(A4)` to play a fixed
+pitch. A second sine wave can control the pitch too.
 
 ```c
     play(sine(mul(A4, sine_(1))));
 ```
 
-Or even:
+The inner sine wave can have a changing frequency of its own.
 
 ```c
     play(sine(mul(A4, sine(sine(sine_(1))))));

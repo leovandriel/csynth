@@ -28,9 +28,8 @@ this, CSynth uses different evaluation rates:
 
 ## Writing your own functions
 
-What if you'd like to write your own function? The easiest way to get
-started is with [wrap](../src/func/gen/wrap.h), which passes each sample
-to an ordinary C function. Here we round each sample to the nearest tenth.
+[`wrap`](../src/func/gen/wrap.h) passes each sample to an ordinary C
+function. This filter rounds each sample to the nearest tenth.
 
 ```c
 double phone_filter(double input, void *context)

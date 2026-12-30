@@ -20,19 +20,61 @@ command plays audio.
 - `./utils/inspect/terminal.c` to inspect terminal keys
 - `./utils/inspect/alias.c` to compare oscillator harmonics and aliasing
 - `./utils/inspect/wav.c info output/beep.wav` to inspect a WAV file
-- `./utils/reload.c demo/tutorial/beep.c` to rebuild and run on save
 
 With `src/cleanup.h`, `-DALLOC_TRACE` and `-DFILE_TRACE` report leaks at
 program exit and return a failure status. Callers can release their own
 buffers and files after `cleanup_all()`.
 
+## Compiling a song
+
+To make your own version of the [tutorial](../README.md#tutorial), save
+this program as `song.c` in the repository root.
+
+```c
+#include "./src/func/all.h"
+#include "./src/run/play.h"
+
+int main(void)
+{
+    return play(sine(A4));
+}
+```
+
+Compile and play it from the same directory. Press Ctrl+C to stop.
+
+```shell
+gcc song.c -o bin/song -lm -lportaudio
+./bin/song
+```
+
+To write a WAV file without PortAudio, replace [play.h](../src/run/play.h)
+with [writer.h](../src/io/writer.h) and `play(..)` with `write_mono(..)`.
+See [beep_wav.c](../demo/tutorial/beep_wav.c) for a complete example.
+
+## Play on save
+
+To rebuild and play your song every time you save it, run
+
+```shell
+./utils/reload.c song.c -lm -lportaudio
+```
+
+For the bundled demos, `reload.c` reads the compiler flags from the first
+line of the file.
+
+```shell
+./utils/reload.c demo/tutorial/tone.c
+```
+
+Press Ctrl+C to stop watching.
+
 ## Dependencies
 
-CSynth is designed to have minimal dependencies, relying primarily on the C
-standard library. The core audio synthesis engine, file I/O, and all synth
-functions work without any external dependencies.
+We chose C for portability, including on embedded systems. CSynth keeps
+dependencies to a minimum. The synth and WAV file support only need the
+C standard library.
 
-The optional dependencies are for audio playback, MIDI input and visualization.
+Playback, MIDI and visualization each use an optional library.
 
 - [PortAudio](https://www.portaudio.com/) for audio playback
   ([player.h](../src/io/player.h))

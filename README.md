@@ -16,9 +16,9 @@ repository root.
 ```
 
 This requires GCC (or Clang) and [PortAudio](https://www.portaudio.com/).
-You can also use CSynth without PortAudio by replacing [play.h](src/run/play.h)
-with [writer.h](src/io/writer.h) and `play(..)` with `write_mono(..)`.
-The following example writes to `output/beep.wav`.
+Press Ctrl+C to stop playback.
+
+Without PortAudio, you can write the same sound to `output/beep.wav`.
 
 ```shell
 ./demo/tutorial/beep_wav.c
@@ -26,45 +26,24 @@ The following example writes to `output/beep.wav`.
 
 ## Tutorial
 
-To make music in CSynth, you can combine basic (mathematical) functions to
-create sounds, instruments, and compositions. Let's create a single note with
-reverb.
-
-Start by writing a minimal C program that plays a 440 Hz sine wave:
-
-```c
-#include "./src/func/all.h"
-#include "./src/run/play.h"
-
-int main(void)
-{
-    return play(sine(A4));
-}
-```
-
-Save this as `song.c` in the repository root and run
-`gcc song.c -o bin/song -lm -lportaudio && ./bin/song` (Ctrl+C to stop).
-Or run the included example.
+The beep starts with a 440 Hz sine wave. To hear the tone on its own, run
 
 ```shell
 ./demo/tutorial/tone.c
 ```
 
-Taking a closer look, there are three pieces here: the `A4` constant represents
-440 Hz, `sine` generates a sine wave at that frequency, and `play` samples the
-sine function to your speakers.
+Here's the body of `main` in [tone.c](demo/tutorial/tone.c).
 
-While experimenting, you can have CSynth recompile and play your song
-every time you save.
-
-```shell
-./utils/reload.c song.c -lm -lportaudio
+```c
+    func tone = sine(A4);
+    return play(tone);
 ```
 
-Try changing `A4` to `C5` in `song.c` and save.
+`A4` is 440 Hz, `sine` generates a sine wave at that frequency, and `play`
+sends it to your speakers. Try changing `A4` to `C5` and running it again.
 
-To turn the continuous tone into a 0.3 second note, replace the body of
-`main` with the following code to add a rectangular envelope.
+To turn the tone into a 0.3 second note, add a rectangular envelope.
+Replace the body of `main` in `tone.c` with the following code.
 
 ```c
     func tone = sine(A4);
@@ -72,15 +51,14 @@ To turn the continuous tone into a 0.3 second note, replace the body of
     play(note);
 ```
 
-This adds `rect`, which multiplies `tone` by 1 during the interval [0, 0.3] and
-0 elsewhere, resulting in a 0.3 second A4 note. We also use `func` to declare
-the variables `tone` and `note`, allowing us to split things across two lines.
+`rect` passes the tone through for the first 0.3 seconds, then outputs
+silence. Both `tone` and `note` have type `func`, so you can pass either
+one to `play`.
 
-Notice the underscore `_`. Many functions have a shorthand ending in `_` that
-lets you pass in numbers instead of functions. For example, `rect_(0, .3, tone)`
-is short for `rect(_(0), _(.3), tone)`.
+Many functions have a shorthand ending in `_` that lets you pass in numbers.
+For example, `rect_(0, .3, tone)` is short for `rect(_(0), _(.3), tone)`.
 
-Next, place the note in a 1.5 second loop:
+Next, place the note in a 1.5 second loop.
 
 ```c
     func tone = sine(A4);
@@ -89,7 +67,7 @@ Next, place the note in a 1.5 second loop:
     play(looped);
 ```
 
-Finally, add reverb (interval 0.4s, decay 0.2):
+Finally, add reverb with an interval of 0.4 seconds and a decay of 0.2.
 
 ```c
     func tone = sine(A4);
@@ -99,30 +77,40 @@ Finally, add reverb (interval 0.4s, decay 0.2):
     play(revved);
 ```
 
-Or, to make it more compact:
+You can also write the whole thing in one line.
 
 ```c
-    play(reverb_(.4,.2,loop_(1.5,rect_(0,.3,sine(A4)))));
+    play(reverb_(.4, .2, loop_(1.5, rect_(0, .3, sine(A4)))));
 ```
 
-This should sound like
-[tutorial.mp3](demo/tutorial/tutorial.mp3).
+This should sound like [tutorial.mp3](demo/tutorial/tutorial.mp3).
 
 ## Composition
 
-Remember the loop from the tutorial? What if it played a different note
-each time around?
+You can use the same loop to play a melody. In [duet.c](demo/tutorial/duet.c),
+an electric piano plays four notes for every note on the bass.
 
-```c
-    func notes = cycle(D4, A4, F4, choose(E4, C5, G4));
-    func pluck = decay_(.12, triangle(notes));
-    play(loop_(.3, pluck));
+```shell
+./demo/tutorial/duet.c
 ```
 
-Every 0.3 seconds the loop starts the pluck again and
-[cycle](demo/func/comp/cycle.c) moves on to the next note.
-The first three notes are always D, A and F. For the fourth,
-[choose](demo/func/comp/choose.c) picks a note at random.
+```c
+    func notes = cycle(E4, B4, G4, cycle(D5, A4));
+    func piano = fade_out_(.3, .12, piano_electric(notes));
+    func bass = bass_fingerstyle(cycle(E2, C2, G2, A2));
+
+    func keys = reverb_(.45, .35, loop_(.3, piano));
+    func song = add(keys, loop_(1.2, bass));
+    return play(mul_(.4, song));
+```
+
+Each time the piano loop starts over, [`cycle`](demo/func/comp/cycle.c)
+moves to the next note. The first three are always E4, B4 and G4.
+The inner `cycle` alternates the last note between D5 and A4.
+
+Change the bass loop from `1.2` to `.9` seconds. The bass now plays once
+every three piano notes, so each bass note lands on a different step of the
+four-note phrase.
 
 ## Demos
 
@@ -130,28 +118,12 @@ The first three notes are always D, A and F. For the fourth,
 - [func](demo/func) mirrors [src/func](src/func) with a runnable example for each function header.
 - [live](demo/live) lets you play instruments with your computer keyboard or a MIDI controller.
 - [sketches](demo/sketches) explores ideas like guitar strumming and stereo panning.
-- [pieces](demo/pieces) contains complete compositions such as [Window Seat](demo/pieces/window_seat.c).
+- [pieces](demo/pieces) contains complete compositions.
 
-Play electric piano with `z s x d c v …`. Press `Space` to switch between
-piano and saw synth. Use `q w e` for kick, snare and hi-hat, and `Esc` to quit.
-
-```shell
-./demo/live/keyboard.c
-```
-
-Watch a synth, drum pads and eight knobs in the MIDI demo (requires PortMidi
-and SDL2). Omit `--demo` to play it with a MIDI keyboard.
-
-```shell
-./demo/live/midi.c --demo
-```
-
-Watch a breakbeat as it plays (requires SDL2). Click the Drums tab to compare
-one bar of each instrument with the first 40 ms of its latest hit.
-
-```shell
-./demo/live/viz.c
-```
+Play electric piano with your [computer keyboard](demo/live/keyboard.c),
+try the [MIDI demo](demo/live/midi.c) without a controller (`--demo`,
+PortMidi and SDL2), or watch a [breakbeat](demo/live/viz.c) as it plays
+(SDL2).
 
 <img src="demo/live/viz.png" width="560" alt="Kick, snare and hi-hat waveforms with each drum’s latest attack enlarged">
 
@@ -163,15 +135,9 @@ one bar of each instrument with the first 40 ms of its latest hit.
 - [MIDI](docs/midi.md) — notes, voices, pads and knobs
 - [Audio](docs/audio.md) — playback, WAV files and sampling
 - [Internals](docs/internals.md) — generators, resets and writing your own functions
-- [Development](docs/development.md) — dependencies, tests, tools and profiling
+- [Development](docs/development.md) — compiling a song, play on save, tools and tests
 
 See also the [design principles](DESIGN.md).
-
-## FAQ
-
-_Why C?_
-
-Cross platform and embedded systems.
 
 ## License
 

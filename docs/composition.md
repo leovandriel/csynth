@@ -2,7 +2,18 @@
 
 ## Cycling through notes
 
-The [composition example](../README.md#composition) uses `cycle` and `choose` to vary a loop.
+The [duet](../README.md#composition) uses a second `cycle` to alternate
+between two endings. To vary the ending at random, use
+[`choose`](../demo/func/comp/choose.c) in the same spot.
+
+```c
+    func notes = cycle(D4, A4, F4, choose(E4, C5, G4));
+    func pluck = decay_(.12, triangle(notes));
+    play(loop_(.3, pluck));
+```
+
+Each phrase starts with D4, A4 and F4. For the fourth note, `choose`
+picks E4, C5 or G4. It can pick the same note twice in a row.
 
 You can build a cycle from three operations. In
 [`cycle_by`](../src/func/comp/comps.h), `sum` counts steps,
