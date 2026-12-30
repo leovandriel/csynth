@@ -29,10 +29,11 @@ static void conventions_free(void)
     regfree(&file_io);
 }
 
-// Aggregate headers expose shorthand functions with many different names.
+// Implementation names follow the header. Collections of musical shorthands
+// use the names a composer would write, such as tap and toggle in keys.h.
 static int requires_prefix(const char *path, const char *name)
 {
-    const char *exceptions[] = {"notes", "envelopes", "time", "biquad", "times", "func_tools", "percussion"};
+    const char *exceptions[] = {"notes", "envelopes", "time", "biquad", "times", "func_tools", "percussion", "keys"};
     for (size_t i = 0; i < sizeof(exceptions) / sizeof(*exceptions); i++)
     {
         if (!strcmp(name, exceptions[i]))
@@ -49,21 +50,49 @@ static int requires_prefix(const char *path, const char *name)
 
 static int valid_declaration(const char *line, const char *name)
 {
-    if (!line[0] || isspace((unsigned char)line[0]) || strchr("{}#/", line[0]) || strstr(line, "typedef") || strstr(line, "struct"))
+    if (!line[0] || isspace((unsigned char)line[0]) || strchr("{}#/", line[0]) || !strncmp(line, "typedef ", 8))
     {
         return 1;
     }
-    for (const char *p = line; *p; p++)
+    // For a top-level function or variable, the identifier ends before
+    // the parameter list, array bound, initializer or semicolon.
+    const char *end = strpbrk(line, "([=;");
+    if (!end)
     {
-        if (*p != ' ' && *p != '*')
-        {
-            continue;
-        }
-        const char *word = p + 1;
-        if (!strncasecmp(word, name, strlen(name)) ||
-            (!strcmp(name, "sort") && !strncmp(word, "g_sort_", 7)) ||
-            (!strcmp(name, "scale") && !strncmp(word, "pitch_shift", 11)) ||
-            (!strcmp(name, "ppm_header") && !strncmp(word, "ppm_", 4)))
+        return 1;
+    }
+    while (end > line && isspace((unsigned char)end[-1]))
+    {
+        end--;
+    }
+    const char *word = end;
+    while (word > line && (isalnum((unsigned char)word[-1]) || word[-1] == '_'))
+    {
+        word--;
+    }
+    if (!strncasecmp(word, name, strlen(name)))
+    {
+        return 1;
+    }
+
+    // Mixed headers also expose these shorter names alongside their implementation.
+    static const struct
+    {
+        const char *header, *prefix;
+    } aliases[] = {
+        {"const", "_"},
+        {"gamma", "map_"},
+        {"ppm_header", "ppm_"},
+        {"room", "in_room"},
+        {"scale", "pitch_shift"},
+        {"sort", "g_sort_"},
+        {"terminal_run", "computer"},
+        {"viz", "piano_keys"},
+        {"writer", "write_"},
+    };
+    for (size_t i = 0; i < sizeof(aliases) / sizeof(*aliases); i++)
+    {
+        if (!strcmp(name, aliases[i].header) && !strncmp(word, aliases[i].prefix, strlen(aliases[i].prefix)))
         {
             return 1;
         }
