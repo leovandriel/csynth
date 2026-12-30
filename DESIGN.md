@@ -35,6 +35,10 @@
 
 ## Building CSynth
 
+- **Keep systems independent.** Build small parts that are useful on
+  their own. Make their connections explicit. Let complexity emerge
+  from the way the composer puts them together.
+
 - **Write code people can learn from.** Write shorthands like compositions.
   A musician who knows a little C should be able to follow a sound down
   to the math behind each sample. Handle errors in the underlying operations.
@@ -44,9 +48,9 @@
   and leave room for slower techniques offline. When an optimization
   changes the sound or behavior, let the composer choose.
 
-- **Keep the core self-contained.** Synthesis and WAV rendering should
-  need only a C compiler and standard libraries. Keep other dependencies
-  with the features that use them.
+- **Pay for what you use.** Keep dependencies, state and computation
+  with the features that need them. Synthesis and WAV rendering should
+  need only a C compiler and standard libraries.
 
 ---
 
