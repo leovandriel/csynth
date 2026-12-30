@@ -60,15 +60,10 @@ static void test_voice_priority(void)
     gen_free(chord);
 }
 
-static Func *touch_age(Func *touch)
-{
-    return mul(touch, add_(1, sum(_(1))));
-}
-
-static void test_voice_touch(void)
+static void test_voice_velocity(void)
 {
     Midi m = {0};
-    Func *voice = midi_keyboard_voice(&m, 1, touch_age);
+    Func *voice = midi_keyboard_create(&m, 1, add_(1, sum(_(1))));
     Gen *a = gen_create(voice);
     Gen *b = gen_create(voice);
     midi_state_note(&m, 60, .25);
@@ -88,7 +83,7 @@ static void test_voice_touch(void)
 
 void test_midi_keyboard(void)
 {
-    test_voice_touch();
+    test_voice_velocity();
     test_voice_priority();
     test_held_voice();
     Midi m = {0};
@@ -114,7 +109,6 @@ void test_midi_keyboard(void)
     assert_double_equal(eval.params[EvalParamPitchTick], .125);
     gen_free(gen);
     logger_set_level(LoggerLevelMute);
-    assert_null(midi_keyboard_voice(&m, 1, NULL));
     assert_null(midi_keyboard_create(NULL, 2, _(1)));
     assert_null(midi_keyboard_create(&m, 2, NULL));
     assert_null(midi_keyboard_create(&m, 0, _(1)));

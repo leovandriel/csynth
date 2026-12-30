@@ -34,9 +34,6 @@ Func *poly(Midi *midi, size_t count, Func *input) { return midi_keyboard_create(
 Func *mono(Midi *midi, Func *input) { return poly(midi, 1, input); }
 Func *notes(Midi *midi, Func *input) { return poly(midi, DEFAULT_POLYPHONY, input); }
 
-/** Let the instrument shape its own response to velocity. */
-Func *notes_voice(Midi *midi, Func *(*voice)(Func *touch)) { return midi_keyboard_voice(midi, DEFAULT_POLYPHONY, voice); }
-
 /** Raw controller position between zero and one. */
 Func *cc(Midi *midi, unsigned number) { return midi_value_create(midi, number); }
 

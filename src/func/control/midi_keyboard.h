@@ -16,45 +16,9 @@ typedef struct
 typedef struct
 {
     const Midi *midi;
-    const Func *touch;
     uint64_t revision;
     MidiVoice voices[];
 } MidiKeyboard;
-
-// A custom instrument receives one signal at composition time. Each copy
-// reads the velocity of its own voice, even after a reset or reassignment.
-static double midi_keyboard_touch_eval(__U size_t count, __U Gen **args, __U Eval *eval, void *context)
-{
-    const double *value = *(const double **)context;
-    // TODO(leo): Detect touch outside its voice. For example, share(touch)
-    // silently reads zero.
-    return value ? *value : 0;
-}
-
-// TODO(leo): Bind velocity when building each voice so we can drop the tree
-// walk that patches each touch generator's context.
-static void midi_keyboard_connect(Gen *gen, const Func *touch, const double *value)
-{
-    if (gen->func == touch)
-    {
-        *(const double **)gen->context = value;
-        return;
-    }
-    for (size_t i = 0; i < gen->count; i++)
-    {
-        midi_keyboard_connect(gen->args[i], touch, value);
-    }
-}
-
-static int midi_keyboard_init(size_t count, Gen **args, void *context)
-{
-    MidiKeyboard *keyboard = context;
-    for (size_t i = 0; i < count; i++)
-    {
-        midi_keyboard_connect(args[i], keyboard->touch, &keyboard->voices[i].velocity);
-    }
-    return csErrorNone;
-}
 
 // Keep the newest held keys. Each uninterrupted note stays on its generator,
 // even when a different note is released or the order of the chord changes.
@@ -119,8 +83,7 @@ static double midi_keyboard_eval(size_t count, Gen **args, Eval *eval, void *con
             {
                 eval->params[EvalParamPitchTick] = tick * v->ratio;
             }
-            double sample = gen_eval(args[i], eval);
-            sum += keyboard->touch ? sample : v->velocity * sample;
+            sum += v->velocity * gen_eval(args[i], eval);
         }
     }
     if (eval)
@@ -130,7 +93,8 @@ static double midi_keyboard_eval(size_t count, Gen **args, Eval *eval, void *con
     return sum;
 }
 
-static Func *midi_keyboard_build(const Midi *midi, size_t count, Func *input, Func *touch)
+/** Play up to count notes, with velocity as gain. */
+Func *midi_keyboard_create(const Midi *midi, size_t count, Func *input)
 {
     if (!midi || !input || !count || count > MIDI_NOTE_COUNT)
     {
@@ -143,8 +107,7 @@ static Func *midi_keyboard_build(const Midi *midi, size_t count, Func *input, Fu
         return error_null(csErrorMemoryAlloc);
     }
     initial->midi = midi;
-    initial->touch = touch;
-    Func *mix = func_create_args(touch ? midi_keyboard_init : NULL, midi_keyboard_eval, NULL, NULL, size, initial, FuncFlagNone, count, NULL, "voice");
+    Func *mix = func_create_args(NULL, midi_keyboard_eval, NULL, NULL, size, initial, FuncFlagNone, count, NULL, "voice");
     free_(initial);
     if (mix)
     {
@@ -154,26 +117,6 @@ static Func *midi_keyboard_build(const Midi *midi, size_t count, Func *input, Fu
         }
     }
     return mix;
-}
-
-/** Play up to count notes, with velocity as gain. */
-Func *midi_keyboard_create(const Midi *midi, size_t count, Func *input)
-{
-    return midi_keyboard_build(midi, count, input, NULL);
-}
-
-// TODO(leo): Explore writing touch-sensitive instruments inline without a
-// separate C function.
-/** Build once, passing velocity to the instrument as an ordinary signal.
- * Keep touch inside the voice. A shared source runs outside all voices. */
-Func *midi_keyboard_voice(const Midi *midi, size_t count, Func *(*voice)(Func *touch))
-{
-    if (!midi || !count || count > MIDI_NOTE_COUNT || !voice)
-    {
-        return error_null(csErrorInvalidArgument);
-    }
-    Func *touch = func_create(NULL, midi_keyboard_touch_eval, NULL, NULL, sizeof(const double *), NULL, FuncFlagSkipReset);
-    return touch ? midi_keyboard_build(midi, count, voice(touch), touch) : NULL;
 }
 
 #endif // CSYNTH_MIDI_KEYBOARD_H

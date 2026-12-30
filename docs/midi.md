@@ -28,29 +28,9 @@ watch the bass follow one key while the piano builds a chord.
 ```
 
 `poly` plays the most recently pressed keys that are still down. `mono`
-plays one and `notes` plays up to ten. Releasing a key can bring back an
-older held note with a fresh attack. Notes that keep playing retain their
-envelopes. These shorthands apply velocity as gain.
-
-When velocity shapes the tone, give `notes_voice` the same kind of function
-you'd pass to `accents_`. The [piano](../demo/func/control/midi_keyboard.c)
-controls its own volume. Each voice gets its own `touch` signal from 0 to 1.
-Keep that signal inside the voice, since `share` runs outside the voices.
-
-```c
-static func piano(func touch)
-{
-    return piano_electric_touch(C4, touch);
-}
-
-int main(void)
-{
-    Midi keys = {0};
-    func live = notes_voice(&keys, piano);
-    func backing = accents_("9 3 6 3 ", .125, piano);
-    return play(add(live, backing), midi(&keys));
-}
-```
+plays one and [`notes`](../demo/func/control/midi_keyboard.c) plays up to ten.
+Releasing a key can bring back an older held note with a fresh attack.
+Notes that keep playing retain their envelopes. These shorthands apply velocity as gain.
 
 ## Pads and knobs
 

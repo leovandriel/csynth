@@ -3,13 +3,8 @@
 #include "../../../src/run/midi_run.h"
 #include "../../../src/run/play.h"
 
-static func piano(func touch)
-{
-    return piano_electric_touch(C4, touch);
-}
-
 int main(void)
 {
     Midi keys = {0};
-    return play(notes_voice(&keys, piano), midi(&keys));
+    return play(notes(&keys, piano_electric(C4)), midi(&keys));
 }
