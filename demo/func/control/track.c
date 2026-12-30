@@ -12,5 +12,5 @@ int main(void)
     }
     Keys keys = {0};
     func melody = typing(&keys, mul_(.3, decay_(.18, sine(C4))));
-    return play(track("output/keys.rec", melody), computer(&keys));
+    return play(melody, computer_record(&keys, "output/keys.rec"));
 }

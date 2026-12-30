@@ -166,7 +166,7 @@ static csError cli_play(const Cli *options, size_t count, Func **channels, size_
     player->gain = gain;
     player->start = start;
 
-    RunLoop loops[5] = {audio, keys && isatty(STDIN_FILENO) ? terminal_run_with(keys, EXIT_KEY) : interrupt_run(), sleep_run(PLAY_SLEEP_DURATION)};
+    RunLoop loops[5] = {audio, keys && isatty(STDIN_FILENO) ? terminal_run_with(keys, EXIT_KEY, NULL) : interrupt_run(), sleep_run(PLAY_SLEEP_DURATION)};
     size_t n = 3;
     if (frames)
     {

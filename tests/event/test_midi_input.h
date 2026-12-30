@@ -36,6 +36,7 @@ static void test_midi_destinations(void)
 
 static void test_full_queue_releases(void)
 {
+    Keys keys = {0};
     Midi targets[MIDI_CHANNEL_COUNT] = {0};
     MidiChannels channels = {0};
     control_queue_start();
@@ -47,7 +48,7 @@ static void test_full_queue_releases(void)
     control_queue_drain();
     for (size_t i = 0; i < CONTROL_QUEUE_CAPACITY; i++)
     {
-        keyboard_input_send(NULL, 0, 'x');
+        keyboard_input_send(&keys, 0, 'x');
     }
     for (int i = 0; i < MIDI_CHANNEL_COUNT; i++)
     {
@@ -67,6 +68,7 @@ static void test_full_queue_releases(void)
 
 static void test_input_overflow(void)
 {
+    Keys keys = {0};
     Midi m = {0};
     MidiChannels channels = {.channel = {[1] = &m}};
     Gen *key = gen_create(key_create(&m, 60, const_(1)));
@@ -82,7 +84,7 @@ static void test_input_overflow(void)
         // Fill the ring, then release using both MIDI encodings.
         for (size_t j = 0; j < CONTROL_QUEUE_CAPACITY; j++)
         {
-            keyboard_input_send(NULL, .1, 'x');
+            keyboard_input_send(&keys, .1, 'x');
         }
         midi_input_send(&channels, .2, i == 0 ? MidiTypeNoteOff : MidiTypeNoteOn, 0, 60, 0);
         midi_input_send(&channels, .3, MidiTypeNoteOn, 0, 60, 64);

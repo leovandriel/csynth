@@ -328,7 +328,9 @@ positive and plays back otherwise. For example, `looper_(toggle(&keys, '1'), 2, 
 records a two-second loop. A new take clears the old one and keeps time.
 For [pitch steps](demo/func/control/stepper.c), subtract the counts of two keys.
 
-[Record](demo/func/control/track.c) with `track("output/keys.rec", melody)`.
+[Record terminal presses](demo/func/control/track.c) with
+`play(melody, computer_record(&keys, "output/keys.rec"))`. The file contains
+only presses accepted by this terminal reader, excluding programmed presses.
 [Replay](demo/func/control/replay.c) the same presses on another instrument
 by passing the same `Keys` to the recording and the instrument.
 

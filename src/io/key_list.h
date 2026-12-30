@@ -151,19 +151,29 @@ csError key_list_read_filename(KeyList *list, const char *filename)
     return csErrorNone;
 }
 
+static inline csError keyboard_event_write(FILE *file, KeyboardEvent event)
+{
+    double stamp = event.time * 1e3;
+    if (!isfinite(stamp) || stamp < (double)LLONG_MIN || stamp >= (double)LLONG_MAX)
+    {
+        return error_type(csErrorFileWrite);
+    }
+    int count = fprintf(file, "%d %lld\n", event.key, (long long)stamp);
+    if (count < 0)
+    {
+        return error_type(csErrorFileWrite);
+    }
+    return csErrorNone;
+}
+
 csError key_list_write_file(KeyList *list, FILE *file)
 {
     for (KeyboardEvent *event = list->head; event; event = event->next)
     {
-        double stamp = event->time * 1e3;
-        if (!isfinite(stamp) || stamp < (double)LLONG_MIN || stamp >= (double)LLONG_MAX)
+        csError error = keyboard_event_write(file, *event);
+        if (error)
         {
-            return error_type(csErrorFileWrite);
-        }
-        int count = fprintf(file, "%d %lld\n", event->key, (long long)stamp);
-        if (count < 0)
-        {
-            return error_type(csErrorFileWrite);
+            return error;
         }
     }
     return csErrorNone;

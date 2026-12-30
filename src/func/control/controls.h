@@ -16,15 +16,9 @@
 #include "./midi_value.h"
 #include "./pad.h"
 #include "./replay.h"
-#include "./track.h"
 
 #define DEFAULT_REC_FILENAME "output/default.rec"
 #define DEFAULT_POLYPHONY 10
-
-/** @brief Shorthand for `track_create`. */
-Func *track(const char *filename, Func *input) { return track_create(filename, input); }
-/** @brief Shorthand for `track_create` with default filename. */
-Func *track_(Func *input) { return track(DEFAULT_REC_FILENAME, input); }
 
 /** Play recorded presses on the tempo clock before sampling the input. */
 Func *replay(Keys *keys, const char *filename, Func *input) { return replay_create_filename(keys, filename, param(EvalParamTempoTick), input); }
