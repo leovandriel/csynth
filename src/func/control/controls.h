@@ -83,9 +83,7 @@ Func *bend(Midi *midi, Func *factor, Func *input)
 }
 Func *bend_(Midi *midi, double factor, Func *input) { return bend(midi, const_(factor), input); }
 
-Func *looper_keyboard(int key, Func *interval, Func *input) { return looper_keyboard_create(key, dvd(param(EvalParamTempoTick), interval), input); }
-Func *looper_keyboard_(int key, double interval, Func *input) { return looper_keyboard(key, const_(interval), input); }
-Func *looper_midi(int channel, int control, Func *interval, Func *input) { return looper_midi_create(channel, control, dvd(param(EvalParamTempoTick), interval), input); }
-Func *looper_midi_(int channel, int control, double interval, Func *input) { return looper_midi(channel, control, const_(interval), input); }
+Func *looper(Func *gate, Func *interval, Func *input) { return looper_create(gate, dvd(param(EvalParamTempoTick), interval), input); }
+Func *looper_(Func *gate, double interval, Func *input) { return looper(gate, const_(interval), input); }
 
 #endif // CSYNTH_CONTROLS_H

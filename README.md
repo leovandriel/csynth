@@ -323,6 +323,9 @@ it while it keeps playing, change its gain instead.
 ```
 
 `toggle(&keys, 'x')` starts at zero and alternates between one and zero.
+The [looper](demo/func/control/looper.c) records while its first input is
+positive and plays back otherwise. For example, `looper_(toggle(&keys, '1'), 2, synth)`
+records a two-second loop. A new take clears the old one and keeps time.
 For [pitch steps](demo/func/control/stepper.c), subtract the counts of two keys.
 
 [Record](demo/func/control/track.c) with `track("output/keys.rec", melody)`.
