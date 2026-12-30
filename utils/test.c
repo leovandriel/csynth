@@ -1,7 +1,7 @@
 //usr/bin/gcc "$0" -o bin/test -Wall -Wextra -O3 && ./bin/test "$@"; exit $?
 
 #ifdef CSYNTH_TEST
-#include "./shared/trace.h"
+#include "../src/cleanup.h"
 // Each isolated test compiles this same main with its header supplied by -include.
 int main(void)
 {
@@ -25,8 +25,8 @@ static int run_test(char *path)
     char define[PATH_MAX];
     snprintf(define, sizeof(define), "-DCSYNTH_TEST=%.*s", (int)strlen(name) - 2, name);
     char *sanitize = getenv("SANITIZE");
-    char *flags[32] = {"-include", path, define, "-DALLOC_TRACE", "-DFILE_TRACE", "-DTRACE_AT_EXIT", "-Werror", "-lm"};
-    size_t i = 8;
+    char *flags[32] = {"-include", path, define, "-DALLOC_TRACE", "-DFILE_TRACE", "-Werror", "-lm"};
+    size_t i = 7;
     int libraries = device_flags(path, NULL, flags + i);
     if (libraries < 0)
     {

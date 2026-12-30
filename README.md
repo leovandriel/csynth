@@ -633,6 +633,10 @@ command plays audio.
 - `./utils/inspect/wav.c info output/beep.wav` to inspect a WAV file
 - `./utils/reload.c demo/tutorial/beep.c` to rebuild and run on save
 
+With `src/cleanup.h`, `-DALLOC_TRACE` and `-DFILE_TRACE` report leaks at
+program exit and return a failure status. Callers can release their own
+buffers and files after `cleanup_all()`.
+
 See also the [design principles](DESIGN.md).
 
 ## FAQ

@@ -5,30 +5,33 @@
 #include "./io/file.h"
 
 /**
- * @brief Cleanup allocations and resources.
+ * @brief Release the function graph.
  */
 void cleanup_all(void)
 {
     func_free();
-    // A caller can still own resources here, such as the stream passed to a writer.
-#ifndef TRACE_AT_EXIT
+}
+
+#if defined(ALLOC_TRACE) || defined(FILE_TRACE)
+// Caller-owned resources, such as a writer's stream, can outlive the graph.
+static void cleanup_check_leaks(void) __attribute__((destructor));
+static void cleanup_check_leaks(void)
+{
+    int leaked = 0;
 #ifdef ALLOC_TRACE
-    if (!alloc_list_is_empty())
-    {
-        log_error("Memory leak detected");
-        alloc_list_dump();
-        alloc_list_clear();
-    }
+    alloc_list_dump();
+    leaked |= !alloc_list_is_empty();
 #endif
 #ifdef FILE_TRACE
-    if (!file_list_is_empty())
+    file_list_dump();
+    leaked |= !file_list_is_empty();
+#endif
+    if (leaked)
     {
-        log_error("Open file detected");
-        file_list_dump();
-        file_list_clear();
+        fflush(stderr);
+        _Exit(EXIT_FAILURE);
     }
-#endif
-#endif
 }
+#endif
 
 #endif // CSYNTH_CLEANUP_H
