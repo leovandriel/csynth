@@ -13,7 +13,16 @@ void test_file(void)
     FileStat stat = file_stat();
     assert_long_equal(stat.open_count, 0);
     assert_long_equal(stat.close_count, 0);
-    FILE *file = fopen_("output/test.txt", "w");
+    char name[] = "output/test.txt";
+    char mode[] = "w";
+    FILE *file = fopen_(name, mode);
+    assert_not_null(file);
+    name[0] = 'X';
+    mode[0] = 'r';
+    File *entry = file_list_find(file);
+    assert_not_null(entry);
+    assert_string_equal(entry->name, "output/test.txt");
+    assert_string_equal(entry->mode, "w");
     assert_long_equal(file_list_is_empty(), 0);
     assert_long_equal(file_count(), 1);
     stat = file_stat();

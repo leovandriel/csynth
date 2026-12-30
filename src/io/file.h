@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #ifdef FILE_TRACE
 
@@ -19,10 +20,10 @@
 typedef struct File
 {
     const FILE *ptr;
-    const char *name;
     const char *mode;
     const char *line;
     struct File *next;
+    char name[];
 } File;
 
 typedef struct
@@ -36,14 +37,16 @@ static size_t file_remove_count = 0;
 
 int file_list_add(const FILE *ptr, const char *name, const char *mode, const char *line)
 {
-    File *file = (File *)malloc(sizeof(File));
+    size_t name_size = strlen(name) + 1;
+    size_t mode_size = strlen(mode) + 1;
+    File *file = malloc(sizeof(*file) + name_size + mode_size);
     if (file == NULL)
     {
         return -1;
     }
     file->ptr = ptr;
-    file->name = name;
-    file->mode = mode;
+    memcpy(file->name, name, name_size);
+    file->mode = memcpy(file->name + name_size, mode, mode_size);
     file->line = line;
     file->next = file_list_global;
     file_list_global = file;
@@ -147,7 +150,7 @@ FILE *file_memopen(void *buffer, size_t size, const char *mode, const char *line
 {
     FILE *ptr = fmemopen(buffer, size, mode);
 #ifdef FILE_LOG
-    fprintf(stderr, "fmemopen: %p, %p, %ud, mode %s, at %s\n", ptr, buffer, size, mode, line);
+    fprintf(stderr, "fmemopen: %p, %p, %zu, mode %s, at %s\n", ptr, buffer, size, mode, line);
 #endif
 #pragma GCC diagnostic push
 #if defined(__GNUC__) && !defined(__clang__)
