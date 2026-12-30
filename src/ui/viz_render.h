@@ -709,12 +709,14 @@ static csError viz_render_init(VizRender *view)
     {
         PanelBox box = view->items[i].box;
         PanelKind kind = view->items[i].panel.kind;
+        int width = 380;
         int height = kind == PanelGauge ? 40 : 144;
         if (panel_is_control(kind))
         {
+            width = 170;
             height = 56;
         }
-        view->width = SDL_max(view->width, (int)fmin(bounds.w, ceil(380 / (box.right - box.left))));
+        view->width = SDL_max(view->width, (int)fmin(bounds.w, ceil(width / (box.right - box.left))));
         view->height = SDL_max(view->height, (int)fmin(bounds.h - 40, ceil(height / (box.bottom - box.top)) + 24 + top));
     }
     view->window = SDL_CreateWindow("CSynth", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, view->width, view->height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);

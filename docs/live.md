@@ -114,8 +114,10 @@ Click a tab or press Tab or Shift+Tab to switch. Closing the window leaves
 playback running. Press Esc or Ctrl+C to stop.
 
 In the [mixer](../demo/live/mixer.c), each slider sets a number and each
-button sends a press to the same `Keys` as the keyboard. The composition
-uses those inputs to set the gain and mute each part.
+button sends a press to the same `Keys` as the keyboard. Press D or B to
+mute the drums or bass while both keep time. Space pauses and resumes both
+parts. R restarts the phrase, keeping the levels and mutes. If paused,
+the phrase starts over when you resume.
 
 ```c
     Keys keys = {0};

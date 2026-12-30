@@ -13,10 +13,22 @@ int main(void)
     func beat = observe(&beat_trace, mul(kit_gain, loop_(PHRASE, drums(false))));
     func bass = observe(&bass_trace, mul(sub_gain, loop_(PHRASE, bass_line(false))));
 
+    // Fade out for 5 ms. Once the fade reaches one, pick stops advancing both parts.
+    const double fade_time = .005;
+    func restarting = tap(&keys, 'r', rect_env_(0, fade_time));
+    func fade = slope_(1 / fade_time, max(toggle(&keys, ' '), restarting));
+    func song = pick(continuous(fade), add(beat, bass), ZERO);
+
+    // Restart both parts together, keeping the fade intact even when paused.
+    func again = tap(&keys, 'r', delay_(fade_time, impulse_create()));
+    func start = add(impulse_create(), again);
+    func output = lerp(restart(start, song), ZERO, fade);
+
     RunLoop view = viz_keys(&keys,
                             row(plot(&beat_trace, "drums"), plot(&bass_trace, "bass")),
                             scope(&mix, "mix"),
-                            column(row(slider("drums", &kit), slider("bass", &sub)),
-                                   row(button("mute [d]", 'd'), button("mute [b]", 'b'))));
-    return play(observe(&mix, add(beat, bass)), view);
+                            row(slider("drums", &kit), button("mute [d]", 'd'),
+                                slider("bass", &sub), button("mute [b]", 'b'),
+                                button("pause [space]", ' '), button("restart [r]", 'r')));
+    return play(observe(&mix, output), view);
 }
