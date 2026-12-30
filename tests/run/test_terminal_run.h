@@ -56,14 +56,19 @@ static void test_terminal_recording(void)
 void test_terminal_run(void)
 {
     test_terminal_recording();
+    // A redirected stream belongs to the caller. Even an optional
+    // terminal reader must leave its bytes untouched.
+    int fds[2];
+    assert_long_equal(pipe(fds), 0);
+    assert_long_equal(write(fds[1], "q", 1), 1);
+    close(fds[1]);
+    assert_long_equal(dup2(fds[0], STDIN_FILENO), STDIN_FILENO);
+    close(fds[0]);
     Keys keys = {0};
-    RunLoop loop = terminal_run_with(&keys, 'q', NULL);
-    // Feed one byte at a time, without changing the user's terminal mode.
-    assert_long_equal(ungetc('a', stdin), 'a');
-    assert_long_equal(loop.tick(loop.context).run, csContinue);
-    assert_double_equal(keys.presses['a'], 1);
-    assert_long_equal(ungetc('q', stdin), 'q');
-    assert_long_equal(loop.tick(loop.context).run, csBreak);
-    assert_double_equal(keys.presses['q'], 0);
-    run_loop_free(1, &loop, 0);
+    RunLoop loop = computer(&keys);
+    assert_null(loop.context);
+    Terminal fallback = {0};
+    assert_long_equal(terminal_poll(&fallback, 'q'), 0);
+    terminal_close(&fallback);
+    assert_long_equal(getchar(), 'q');
 }

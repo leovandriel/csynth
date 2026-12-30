@@ -1,7 +1,7 @@
 #ifndef CSYNTH_TERMINAL_H
 #define CSYNTH_TERMINAL_H
 
-#include <signal.h>
+#include <stdbool.h>
 #include <stdio.h>
 
 // Keep the B0 baud rate from shadowing the B0 note.
@@ -9,40 +9,38 @@
 #include <termios.h>
 #pragma pop_macro("B0")
 
-#include "../core/def.h"
-
 #define EXIT_KEY '\e' // ESC key
 
-static volatile sig_atomic_t terminal_signal_global = 0;
-
-bool terminal_configure(cc_t vtime, struct termios *original)
+// Playback never waits for input. A reader explicitly opened during
+// initialization gets first choice of the terminal.
+typedef struct
 {
-    if (tcgetattr(fileno(stdin), original) != 0)
+    struct termios original;
+    enum
+    {
+        TerminalPending,
+        TerminalActive,
+        TerminalSkipped
+    } state;
+} Terminal;
+
+static inline bool terminal_open(Terminal *terminal, cc_t vtime, bool fallback)
+{
+    terminal->state = TerminalSkipped;
+    if (tcgetattr(fileno(stdin), &terminal->original) != 0 || (fallback && !(terminal->original.c_lflag & ICANON)))
     {
         return false;
     }
-    struct termios raw = *original;
+    struct termios raw = terminal->original;
     raw.c_lflag &= ~(ICANON | ECHO);
     raw.c_cc[VMIN] = 0;
     raw.c_cc[VTIME] = vtime;
-    return tcsetattr(fileno(stdin), TCSANOW, &raw) == 0;
-}
-
-struct termios terminal_setup(cc_t vtime)
-{
-    struct termios original = {0};
-    terminal_configure(vtime, &original);
-    return original;
-}
-
-void terminal_restore(struct termios term)
-{
-    tcsetattr(fileno(stdin), TCSANOW, &term);
-}
-
-void terminal_handler(__U int signal)
-{
-    terminal_signal_global = true;
+    if (tcsetattr(fileno(stdin), TCSANOW, &raw) != 0)
+    {
+        return false;
+    }
+    terminal->state = TerminalActive;
+    return true;
 }
 
 int terminal_read_key(void)
@@ -92,9 +90,30 @@ int terminal_read(int exit_key)
     return 0;
 }
 
-bool terminal_signaled(void)
+static inline int terminal_poll(Terminal *terminal, int exit_key)
 {
-    return terminal_signal_global;
+    // A fallback reader waits until the first tick, after all loops have
+    // initialized. Leave redirected or already configured input alone.
+    if (terminal->state == TerminalPending)
+    {
+        terminal_open(terminal, 0, true);
+    }
+    if (terminal->state != TerminalActive)
+    {
+        return 0;
+    }
+    int key = terminal_read(exit_key);
+    return key == '\003' ? -1 : key; // Ctrl+C can arrive as a byte with ISIG off.
+}
+
+static inline void terminal_close(Terminal *terminal)
+{
+    if (terminal->state == TerminalActive)
+    {
+        tcsetattr(fileno(stdin), TCSANOW, &terminal->original);
+        clearerr(stdin);
+    }
+    terminal->state = TerminalPending;
 }
 
 #endif // CSYNTH_TERMINAL_H

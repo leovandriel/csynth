@@ -1,5 +1,16 @@
 //usr/bin/gcc "$0" -o bin/inspect_terminal -Wall -Wextra -O3 && ./bin/inspect_terminal "$@"; exit $?
+#include <signal.h>
+#include <unistd.h>
+
 #include "../../src/ui/terminal.h"
+
+static volatile sig_atomic_t stopped;
+
+static void stop_inspection(int signum)
+{
+    (void)signum;
+    stopped = 1;
+}
 
 void print_key(int key)
 {
@@ -20,9 +31,14 @@ void print_key(int key)
 int main(void)
 {
     printf("Press key to print key code. Ctrl+C to exit\n");
-    struct termios term = terminal_setup(1);
-    signal(SIGINT, terminal_handler);
-    while (!terminal_signaled())
+    Terminal terminal = {0};
+    signal(SIGINT, stop_inspection);
+    bool interactive = isatty(STDIN_FILENO);
+    if (interactive && !terminal_open(&terminal, 1, false))
+    {
+        return 1;
+    }
+    while (!stopped)
     {
         int key = terminal_read_key();
         if (key > 0)
@@ -31,11 +47,15 @@ int main(void)
             print_key(key);
             printf("\"\n");
         }
+        else if (!interactive || ferror(stdin))
+        {
+            break;
+        }
         else
         {
             clearerr(stdin);
         }
     }
-    terminal_restore(term);
+    terminal_close(&terminal);
     return 0;
 }

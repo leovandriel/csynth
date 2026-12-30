@@ -8,6 +8,7 @@
 #include "../../src/func/monitor/fps.h"
 #include "../../src/func/op/ops.h"
 #include "../../src/func/time/times.h"
+#include "../../src/run/terminal_run.h"
 #include "../../src/run/viz.h"
 #include "../util/test.h"
 
@@ -218,6 +219,40 @@ static void test_viz_keys(void)
     run_loop_free(1, &loop, 1);
 }
 
+static void test_viz_terminal(int master, bool window_first)
+{
+    Keys window = {0}, terminal = {0};
+    RunLoop view = viz_keys(&window);
+    RunLoop reader = computer(&terminal);
+    RunLoop loops[] = {window_first ? view : reader, window_first ? reader : view};
+    for (int i = 0; i < 2; i++)
+    {
+        assert_long_equal(loops[i].init(loops[i].context), csErrorNone);
+    }
+    struct termios term;
+    assert_long_equal(tcgetattr(STDIN_FILENO, &term), 0);
+    assert(!(term.c_lflag & (ICANON | ECHO)));
+    assert_long_equal(term.c_cc[VMIN], 0);
+    assert_long_equal(term.c_cc[VTIME], 0);
+    assert_long_equal(reader.tick(reader.context).run, csContinue);
+    // Poll the window first: the explicit reader must still own stdin.
+    assert_long_equal(write(master, "z", 1), 1);
+    SDL_Event press = {.key = {.type = SDL_KEYDOWN, .keysym.sym = SDLK_x}};
+    assert_long_equal(SDL_PushEvent(&press), 1);
+    assert_long_equal(view.tick(view.context).run, csContinue);
+    assert_long_equal(reader.tick(reader.context).run, csContinue);
+    assert_double_equal(window.presses['x'], 1);
+    assert_double_equal(window.presses['z'], 0);
+    assert_double_equal(terminal.presses['z'], 1);
+    assert_double_equal(terminal.presses['x'], 0);
+    assert_long_equal(write(master, "\033", 1), 1);
+    assert_long_equal(reader.tick(reader.context).run, csBreak);
+    run_loop_free(2, loops, 2);
+    assert_long_equal(tcgetattr(STDIN_FILENO, &term), 0);
+    assert(term.c_lflag & ICANON);
+    assert(term.c_lflag & ECHO);
+}
+
 void test_viz(void)
 {
     // Give the loop its own terminal so it never reads the developer's keys.
@@ -260,6 +295,8 @@ void test_viz(void)
     assert(view->display.pages[0].used > 0);
 
     test_viz_close(loop, interrupt, master);
+    test_viz_terminal(master, true);
+    test_viz_terminal(master, false);
     test_viz_attack();
     test_viz_tabs();
     test_viz_gauge();
@@ -277,11 +314,13 @@ void test_viz(void)
     assert_long_equal(view->display.page_count, 1);
     SDL_Event press = {.key = {.type = SDL_KEYDOWN, .keysym.sym = SDLK_q}};
     control_queue_start();
+    assert_long_equal(write(master, "z", 1), 1);
     assert_long_equal(SDL_PushEvent(&press), 1);
     assert_long_equal(loop.tick(view).run, csContinue);
     assert_double_equal(keys.presses['q'], 0);
     player_callback(NULL, samples, PANEL_WINDOW, NULL, 0, sampler);
     assert_double_equal(keys.presses['q'], 1);
+    assert_double_equal(keys.presses['z'], 1);
     control_queue_stop();
     assert_long_equal(samples[0], sampler_quantize(.25));
     assert_long_equal(view->display.count, 2);

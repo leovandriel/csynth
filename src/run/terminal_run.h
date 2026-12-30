@@ -10,7 +10,7 @@
 
 typedef struct
 {
-    struct termios term;
+    Terminal terminal;
     Keys *keys;
     int exit_key;
     double start;
@@ -26,7 +26,7 @@ csError terminal_run_init(void *context)
     {
         return error;
     }
-    if (!terminal_configure(1, &run->term))
+    if (!terminal_open(&run->terminal, 0, false))
     {
         interrupt_run_free(NULL);
         return error_type_message(csErrorInit, "Unable to configure terminal input");
@@ -36,7 +36,7 @@ csError terminal_run_init(void *context)
         run->recording = fopen_(run->filename, "w");
         if (!run->recording)
         {
-            terminal_restore(run->term);
+            terminal_close(&run->terminal);
             interrupt_run_free(NULL);
             return error_type_message(csErrorFileOpen, "Unable to open file: %s", run->filename);
         }
@@ -61,7 +61,7 @@ csRunOrError terminal_run_tick(void *context)
     {
         return (csRunOrError){.run = csBreak};
     }
-    int key = terminal_read(run->exit_key);
+    int key = terminal_poll(&run->terminal, run->exit_key);
     if (key < 0)
     {
         return (csRunOrError){.run = csBreak};
@@ -76,12 +76,11 @@ csRunOrError terminal_run_tick(void *context)
 void terminal_run_free(void *context)
 {
     TerminalRun *run = (TerminalRun *)context;
-    terminal_restore(run->term);
+    terminal_close(&run->terminal);
     if (run->recording && fclose_(run->recording) == EOF)
     {
         error_catch(csErrorFileClose);
     }
-    clearerr(stdin);
     interrupt_run_free(NULL);
 }
 

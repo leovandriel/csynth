@@ -63,8 +63,7 @@ typedef struct
 {
     VizRender display;
     Keys *keys;
-    bool terminal_checked, terminal_active;
-    struct termios original;
+    Terminal terminal;
     double seconds;
     size_t requested;
     PanelLeaf panels[];
@@ -90,11 +89,7 @@ static void viz_free(void *context)
     Viz *view = context;
     viz_close(&view->display);
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
-    if (view->terminal_active)
-    {
-        terminal_restore(view->original);
-        clearerr(stdin);
-    }
+    terminal_close(&view->terminal);
 }
 
 // Resolve the default layout after the player has built the live generators.
@@ -194,22 +189,6 @@ static csError viz_init(void *context)
     return csErrorNone;
 }
 
-static int viz_terminal_key(Viz *view)
-{
-    // Wait until all run loops have initialized. Leave redirected input and
-    // terminals already managed by computer() alone.
-    if (!view->terminal_checked)
-    {
-        view->terminal_checked = true;
-        struct termios term;
-        if (tcgetattr(STDIN_FILENO, &term) == 0 && (term.c_lflag & ICANON))
-        {
-            view->terminal_active = terminal_configure(0, &view->original);
-        }
-    }
-    return view->terminal_active ? terminal_read(EXIT_KEY) : 0;
-}
-
 #ifdef __APPLE__
 // Closing the last Cocoa window leaves the app active with no key window.
 // Send [NSApp hide:nil] so the previous app (usually the terminal) gets
@@ -230,8 +209,8 @@ static csRunOrError viz_tick(void *context)
 {
     Viz *run = context;
     VizRender *view = &run->display;
-    int terminal_key = viz_terminal_key(run);
-    if (terminal_key < 0 || terminal_key == '\003')
+    int terminal_key = terminal_poll(&run->terminal, EXIT_KEY);
+    if (terminal_key < 0)
     {
         return (csRunOrError){.run = csBreak};
     }
