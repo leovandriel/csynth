@@ -5,6 +5,7 @@
 #include <stdlib.h>
 
 #include "../../src/func/comp/seq.h"
+#include "../../src/func/monitor/fps.h"
 #include "../../src/func/op/ops.h"
 #include "../../src/func/time/times.h"
 #include "../../src/run/viz.h"
@@ -180,6 +181,26 @@ static void test_viz_gauge(void)
     func_free();
 }
 
+static void test_viz_diagnostics(void)
+{
+    Func *f = fps_create("cost", label("signal", _(.5)));
+    Sampler *sampler = trace_buffer_sampler(44100, ARGS_FUNC(f));
+    RunLoop loop = viz();
+    Viz *run = loop.context;
+    assert_long_equal(loop.init(run), csErrorNone);
+    assert_long_equal(run->display.count, 1);
+    assert_string_equal(run->display.items[0].panel.source.name, "signal");
+    run_loop_free(1, &loop, 1);
+
+    loop = viz(gauge("cost"));
+    run = loop.context;
+    assert_long_equal(loop.init(run), csErrorNone);
+    assert_ptr_equal(run->display.items[0].signal, trace_buffer_list->instances);
+    run_loop_free(1, &loop, 1);
+    sampler_free(sampler);
+    func_free();
+}
+
 static void test_viz_keys(void)
 {
     atomic_uchar down[128] = {0};
@@ -243,6 +264,7 @@ void test_viz(void)
     test_viz_tabs();
     test_viz_gauge();
     test_viz_keys();
+    test_viz_diagnostics();
 
     // label() can be nested. Both observe the samples the player computed.
     func signal = label("out", label("in", _(.25)));

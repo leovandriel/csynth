@@ -530,10 +530,10 @@ The following tools can help you analyze or troubleshoot a sound.
   [dump](src/func/monitor/dump.h).
 - Print: To print text when the input first becomes nonzero, use `print`, see
   [print](src/func/monitor/print.h).
-- FPS: To get average generator evaluations per sample, use `fps`, see
-  [fps](src/func/monitor/fps.h).
-- Memory: To track memory use, compile with `-DALLOC_TRACE` and use
-  [mem](src/func/monitor/mem.h).
+- Use [fps](demo/func/monitor/fps.c) to count generator evaluations per sample
+  or [mem](demo/func/monitor/mem.c) with `-DALLOC_TRACE` to measure allocated
+  and freed bytes. Read their values with `report_run(stderr)` or a named
+  gauge such as `gauge("alloc")`.
 - Use [`scope`](demo/func/monitor/scope.c) or [`spectrogram`](demo/func/monitor/gram.c)
   in a visualization layout to inspect a signal.
 

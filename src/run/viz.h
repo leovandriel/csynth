@@ -110,7 +110,7 @@ static csError viz_bind(Viz *run)
     {
         for (Trace *t = trace_buffer_list; t; t = t->next)
         {
-            labels += t->instances != NULL;
+            labels += t->source && t->instances;
         }
     }
     view->count = run->requested ? (int)run->requested : (labels ? labels : 2);
@@ -148,7 +148,7 @@ static csError viz_bind(Viz *run)
         {
             for (Trace *t = trace_buffer_list; t; t = t->next)
             {
-                if (t->instances)
+                if (t->source && t->instances)
                 {
                     view->items[--labels].panel = plot(t->source);
                 }

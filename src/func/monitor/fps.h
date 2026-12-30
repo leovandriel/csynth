@@ -1,30 +1,19 @@
 #ifndef CSYNTH_FPS_H
 #define CSYNTH_FPS_H
 
-#include <stdio.h>
+#include "./label.h"
 
-#include "../../core/func.h"
-#include "../../core/gen.h"
-#include "../../event/state_event.h"
-#include "../../util/error.h"
-
-/** @see fps_create */
 typedef struct
 {
-    /** @brief Time inside 1s broadcast cycle. */
+    TraceInstance trace;
     double time;
-    /** @brief Generator count since last broadcast. */
-    size_t gen_count;
-    /** @brief Sample count since last broadcast. */
-    size_t sample_count;
-    /** @brief Label to broadcast. */
-    const char *label;
+    size_t gen_count, sample_count;
 } FpsContext;
 
 static double fps_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
 {
     FpsContext *context = (FpsContext *)context_;
-    if (eval == NULL)
+    if (!eval || !context->trace.track)
     {
         return gen_eval(args[0], eval);
     }
@@ -34,7 +23,7 @@ static double fps_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
     if (context->time >= 1.0)
     {
         double fps = (double)context->gen_count / (double)context->sample_count;
-        state_event_broadcast(eval->wall_time, StateEventKeyTypeLabel, context->label, StateEventValueTypeDouble, &fps);
+        trace_buffer_add(&context->trace, eval->wall_time, fps);
         context->time = 0.0;
         context->gen_count = 0;
         context->sample_count = 0;
@@ -51,18 +40,24 @@ static double fps_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
  * share(fps("bass", bass)) counts the work to generate the bass.
  * fps("bass", share(bass)) counts only the read of its current sample.
  * Use play_perf for the whole composition.
- *
- * @param label Label to broadcast.
- * @param input Input signal.
- * @return Func* FPS function.
  */
-Func *fps_create(const char *label, Func *input)
+Func *fps_create(const char *name, Func *input)
 {
-    FpsContext initial = {
-        .label = label,
-        .time = .99,
-    };
-    return func_create(NULL, fps_eval, NULL, NULL, sizeof(FpsContext), &initial, FuncFlagNone, input);
+    if (!name || !*name || !input)
+    {
+        return error_null(csErrorInvalidArgument);
+    }
+    FpsContext initial = {.trace.track = label_track(name), .time = .99};
+    if (!initial.trace.track)
+    {
+        return error_null(csErrorMemoryAlloc);
+    }
+    Func *output = func_create(label_init, fps_eval, label_free, label_cleanup, sizeof(initial), &initial, FuncFlagSkipReset, input);
+    if (!output)
+    {
+        label_cleanup(&initial.trace);
+    }
+    return output;
 }
 
 #endif // CSYNTH_FPS_H

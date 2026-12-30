@@ -3,6 +3,20 @@
 
 #include "../../io/trace_buffer.h"
 
+// Each named measurement owns one track, shared by its live instances.
+// A NULL source denotes a diagnostic rather than an audio signal.
+static Trace *label_track(const char *name)
+{
+    Trace *track = calloc_(1, sizeof(Trace));
+    if (track)
+    {
+        track->label = name;
+        track->next = trace_buffer_list;
+        trace_buffer_list = track;
+    }
+    return track;
+}
+
 // Append at generator construction, before any voices start playing.
 // A reset restarts the input and keeps the same entry in this list.
 static csError label_init(__U size_t count, __U Gen **args, void *context)
@@ -69,22 +83,18 @@ Func *label(const char *name, Func *input)
     {
         return error_null(csErrorInvalidArgument);
     }
-    Trace *track = calloc_(1, sizeof(Trace));
-    if (!track)
+    TraceInstance initial = {.track = label_track(name)};
+    if (!initial.track)
     {
         return error_null(csErrorMemoryAlloc);
     }
-    TraceInstance initial = {.track = track};
     Func *output = func_create(label_init, label_eval, label_free, label_cleanup, sizeof(initial), &initial, FuncFlagSkipReset, input);
     if (!output)
     {
-        free_(track);
+        label_cleanup(&initial);
         return NULL;
     }
-    track->source = output;
-    track->label = name;
-    track->next = trace_buffer_list;
-    trace_buffer_list = track;
+    initial.track->source = output;
     return output;
 }
 

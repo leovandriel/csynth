@@ -1,48 +1,82 @@
 #ifndef CSYNTH_MEM_H
 #define CSYNTH_MEM_H
 
-#include <stdio.h>
+#include "./label.h"
 
-#include "../../core/func.h"
-#include "../../core/gen.h"
-#include "../../event/state_event.h"
-#include "../../util/error.h"
-
-/** @see mem_create */
+#ifdef ALLOC_TRACE
 typedef struct
 {
-    /** @brief Time since last broadcast. */
+    TraceInstance allocated, freed;
     double time;
 } MemContext;
 
-static double mem_eval(__U size_t count, Gen **args, Eval *eval, __U void *context_)
+static csError mem_init(size_t count, Gen **args, void *context)
 {
-#ifdef ALLOC_TRACE
-    MemContext *context = (MemContext *)context_;
-    if (context->time >= 1.0 && eval != NULL)
-    {
-        AllocStat stat = alloc_stat();
-        state_event_broadcast(eval->wall_time, StateEventKeyTypeLabel, "alloc", StateEventValueTypeSize, &stat.alloc_size);
-        state_event_broadcast(eval->wall_time, StateEventKeyTypeLabel, "free", StateEventValueTypeSize, &stat.free_size);
-        context->time = 0;
-    }
-    context->time += eval->wall_tick;
-#endif
-    return gen_eval(args[0], eval);
+    MemContext *mem = context;
+    label_init(count, args, &mem->allocated);
+    return label_init(count, args, &mem->freed);
 }
 
-/**
- * @brief Create a function that displays memory usage.
- *
- * @param input Input signal.
- * @return Func* Memory debug function.
- */
+static void mem_free(size_t count, void *context)
+{
+    MemContext *mem = context;
+    label_free(count, &mem->allocated);
+    label_free(count, &mem->freed);
+}
+
+static void mem_cleanup(void *initial)
+{
+    MemContext *mem = initial;
+    label_cleanup(&mem->freed);
+    label_cleanup(&mem->allocated);
+}
+
+static double mem_eval(__U size_t count, Gen **args, Eval *eval, void *context)
+{
+    MemContext *mem = context;
+    if (eval && mem->allocated.track)
+    {
+        if (mem->time >= 1)
+        {
+            AllocStat stat = alloc_stat();
+            trace_buffer_add(&mem->allocated, eval->wall_time, stat.alloc_size);
+            trace_buffer_add(&mem->freed, eval->wall_time, stat.free_size);
+            mem->time = 0;
+        }
+        mem->time += eval->wall_tick;
+    }
+    return gen_eval(args[0], eval);
+}
+#endif
+
+/** Report currently allocated bytes and total freed bytes once a second. */
 Func *mem_create(Func *input)
 {
-    MemContext initial = {
-        .time = 1.0,
-    };
-    return func_create(NULL, mem_eval, NULL, NULL, sizeof(MemContext), &initial, FuncFlagNone, input);
+#ifdef ALLOC_TRACE
+    if (!input)
+    {
+        return error_null(csErrorInvalidArgument);
+    }
+    MemContext initial = {.allocated.track = label_track("alloc"), .time = 1};
+    if (!initial.allocated.track)
+    {
+        return error_null(csErrorMemoryAlloc);
+    }
+    initial.freed.track = label_track("free");
+    if (!initial.freed.track)
+    {
+        label_cleanup(&initial.allocated);
+        return error_null(csErrorMemoryAlloc);
+    }
+    Func *output = func_create(mem_init, mem_eval, mem_free, mem_cleanup, sizeof(initial), &initial, FuncFlagSkipReset, input);
+    if (!output)
+    {
+        mem_cleanup(&initial);
+    }
+    return output;
+#else
+    return input;
+#endif
 }
 
 #endif // CSYNTH_MEM_H

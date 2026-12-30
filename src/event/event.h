@@ -11,7 +11,6 @@ typedef enum
 {
     EventTypeNone = 0,
     EventTypeControl,
-    EventTypeState,
 } EventType;
 
 typedef void (*event_handle_event)(EventType type, const void *event, void *context);
