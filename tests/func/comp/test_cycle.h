@@ -1,5 +1,5 @@
 #include "../../../src/func/comp/comps.h"
-#include "../../../src/func/control/trigger.h"
+#include "../../../src/func/control/keys.h"
 #include "../../util/test.h"
 
 void test_cycle(void)
@@ -14,16 +14,16 @@ void test_cycle(void)
     gen_free(loop);
 
     // Each strike starts its selected input from the beginning.
-    Gen *key = gen_create(trigger_create('a', cycle(sum(_(1)), sum(_(2)))));
+    Keys keys = {0};
+    Gen *key = gen_create(tap(&keys, 'a', cycle(sum(_(1)), sum(_(2)))));
     assert_double_equal(gen_eval(key, NULL), 0);
     for (int i = 0; i < 4; i++)
     {
-        control_event_broadcast_keyboard(0, 'a');
+        keyboard_state_press(&keys, 'a');
         assert_double_equal(gen_eval(key, NULL), 0);
         assert_double_equal(gen_eval(key, NULL), 1 + i % 2);
     }
     gen_free(key);
-    assert_long_equal(control_event_count(), 0);
 
     // Outer resets also reach the inactive branch. It must not skip notes.
     Gen *nested = gen_create(cycle(cycle(_(1), _(2)), _(3)));

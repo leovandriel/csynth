@@ -4,7 +4,8 @@
 #include "../../event/keyboard_state.h"
 #include "../gen/field.h"
 #include "../time/times.h"
-#include "./keyboard.h"
+
+static const char KEYBOARD_KEYS[] = "zsxdcvgbhnjm,l.;/";
 
 /** Count key presses, including repeated presses of the same key. */
 Func *presses(Keys *keys, unsigned key)

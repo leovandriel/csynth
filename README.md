@@ -559,7 +559,7 @@ directly in C. See [func.h](src/core/func.h) for details.
 | [filter](src/func/filter) | Filter a signal | `lpf`, `hpf`, `resonate` |
 | [effect](src/func/effect) | Apply audio effects | `chorus`, `distortion`, `reverb` |
 | [comp](src/func/comp) | Arrange sounds and phrases | `seq_fix`, `mix_abs`, `cycle` |
-| [control](src/func/control) | Respond to keyboard and MIDI events | `trigger`, `knob` |
+| [control](src/func/control) | Respond to keyboard and MIDI events | `tap`, `knob` |
 | [bank](src/func/bank) | Play instruments and model rooms | `piano_electric`, `room` |
 | [monitor](src/func/monitor) | Inspect or record a signal | `label`, `fps`, `record` |
 

@@ -10,7 +10,6 @@
 #include "../op/ops.h"
 #include "./actuate.h"
 #include "./key.h"
-#include "./keyboard.h"
 #include "./keys.h"
 #include "./looper.h"
 #include "./midi_keyboard.h"
@@ -22,14 +21,9 @@
 #include "./selector.h"
 #include "./stepper.h"
 #include "./track.h"
-#include "./trigger.h"
 
 #define DEFAULT_REC_FILENAME "output/default.rec"
-#define KEYBOARD_SEMITONES 12
 #define DEFAULT_POLYPHONY 10
-
-/** @brief Shorthand for `trigger_create`. */
-Func *trigger(int key, Func *input) { return trigger_create(key, input); }
 
 /** @brief Shorthand for `mute_create`, starting unmuted. */
 Func *mute(int key, Func *input) { return mute_create(key, 0, input); }
@@ -114,13 +108,6 @@ Func *bend(Midi *midi, Func *factor, Func *input)
     return midi ? pitch(pow_op(factor, field(&midi->bend)), input) : error_null(csErrorInvalidArgument);
 }
 Func *bend_(Midi *midi, double factor, Func *input) { return bend(midi, const_(factor), input); }
-
-/** @brief Shorthand for `keyboard_create`, using KEYBOARD_SEMITONES. */
-Func *keyboard(keyboard_control_func control, Func *input) { return keyboard_create(KEYBOARD_SEMITONES, control, input); }
-/** @brief Shorthand for `keyboard_create`, using pitch shift. */
-Func *keyboard_shift(keyboard_control_func control, Func *semitones, Func *input) { return keyboard(control, pitch_shift_ratio(semitones, const_(KEYBOARD_SEMITONES), input)); }
-/** @brief Shorthand for `keyboard_shift`, using double arguments. */
-Func *keyboard_shift_(keyboard_control_func control, double semitones, Func *input) { return keyboard_shift(control, const_(semitones), input); }
 
 Func *looper_keyboard(int key, Func *interval, Func *input) { return looper_keyboard_create(key, dvd(param(EvalParamTempoTick), interval), input); }
 Func *looper_keyboard_(int key, double interval, Func *input) { return looper_keyboard(key, const_(interval), input); }

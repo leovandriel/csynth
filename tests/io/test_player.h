@@ -1,12 +1,13 @@
 #include "../../src/event/keyboard_input.h"
-#include "../../src/func/control/trigger.h"
+#include "../../src/func/control/keys.h"
 #include "../../src/func/gen/const.h"
 #include "../../src/io/player.h"
 #include "../util/test.h"
 
 void test_player(void)
 {
-    Func *inputs[] = {trigger_create('k', const_(.5)), const_(-.25)};
+    Keys keys = {0};
+    Func *inputs[] = {tap(&keys, 'k', const_(.5)), const_(-.25)};
     Sampler *sampler = sampler_create(48000, 2, inputs);
     sampler->gain = .5;
     sample_t samples[4] = {0};
@@ -16,7 +17,7 @@ void test_player(void)
     assert_long_equal(samples[1], sampler_quantize(-.125));
 
     assert(monitor_start());
-    keyboard_input_send(NULL, 0, 'k');
+    keyboard_input_send(&keys, 0, 'k');
     assert_long_equal(player_callback(NULL, samples, 2, NULL, 0, sampler), paContinue);
     assert_long_equal(samples[0], sampler_quantize(.25));
     assert_long_equal(samples[2], sampler_quantize(.25));
