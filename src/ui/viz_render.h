@@ -38,7 +38,7 @@ static void viz_render_ink(SDL_Renderer *renderer, uint32_t color, Uint8 alpha)
     SDL_SetRenderDrawColor(renderer, (Uint8)(color >> 16), (Uint8)(color >> 8), (Uint8)color, alpha);
 }
 
-// One hex digit per row, from the top of a 4 x 6 cell.
+// One hex digit per row, from the top of a 4 x 6 cell. Lowercase has a five-row x-height.
 static inline uint32_t viz_render_glyph(unsigned char c)
 {
     // clang-format off
@@ -56,12 +56,12 @@ static inline uint32_t viz_render_glyph(unsigned char c)
         ['R'] = 0xe99ea9, ['S'] = 0x78611e, ['T'] = 0xe44444, ['U'] = 0x999996, ['V'] = 0x999964,
         ['W'] = 0x999ff9, ['X'] = 0x996699, ['Y'] = 0x996444, ['Z'] = 0xf1248f, ['['] = 0x644446,
         ['\\'] = 0x884211, [']'] = 0x622226, ['^'] = 0x4a0000, ['_'] = 0x00000f, ['`'] = 0x840000,
-        ['a'] = 0x061797, ['b'] = 0x88e99e, ['c'] = 0x007887, ['d'] = 0x117997, ['e'] = 0x069f87,
-        ['f'] = 0x34e444, ['g'] = 0x07971e, ['h'] = 0x88e999, ['i'] = 0x40c44e, ['j'] = 0x20222c,
-        ['k'] = 0x889ca9, ['l'] = 0xc44446, ['m'] = 0x0ad999, ['n'] = 0x00e999, ['o'] = 0x006996,
-        ['p'] = 0x0e99e8, ['q'] = 0x079971, ['r'] = 0x00b488, ['s'] = 0x07861e, ['t'] = 0x04e443,
-        ['u'] = 0x009997, ['v'] = 0x009964, ['w'] = 0x0999b5, ['x'] = 0x009669, ['y'] = 0x09971e,
-        ['z'] = 0x00f24f, ['{'] = 0x348443, ['|'] = 0x444444, ['}'] = 0xc2122c, ['~'] = 0x005a00,
+        ['a'] = 0x061797, ['b'] = 0x8e999e, ['c'] = 0x078887, ['d'] = 0x179997, ['e'] = 0x069f87,
+        ['f'] = 0x34e444, ['g'] = 0x07971e, ['h'] = 0x8e9999, ['i'] = 0x40c44e, ['j'] = 0x20222c,
+        ['k'] = 0x89aca9, ['l'] = 0xc44446, ['m'] = 0x0add99, ['n'] = 0x0e9999, ['o'] = 0x069996,
+        ['p'] = 0x0e99e8, ['q'] = 0x079971, ['r'] = 0x0bc888, ['s'] = 0x07861e, ['t'] = 0x4e4443,
+        ['u'] = 0x099997, ['v'] = 0x099964, ['w'] = 0x099bb5, ['x'] = 0x099699, ['y'] = 0x09971e,
+        ['z'] = 0x0f124f, ['{'] = 0x348443, ['|'] = 0x444444, ['}'] = 0xc2122c, ['~'] = 0x005a00,
     };
     // clang-format on
     return glyphs[c >= ' ' && c <= '~' ? c : '?'];
