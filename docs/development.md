@@ -101,8 +101,7 @@ The following tools can help you analyze or troubleshoot a sound.
   [print](../src/func/monitor/print.h).
 - Use [fps](../demo/func/monitor/fps.c) to count generator evaluations per sample
   or [mem](../demo/func/monitor/mem.c) with `-DALLOC_TRACE` to measure allocated
-  and freed bytes. Read their values with `report_run(stderr)` or a named
-  gauge such as `gauge("alloc")`.
+  and freed bytes. Read their values with `report_run(stderr)` in the terminal.
 - Use [`scope`](../demo/func/monitor/scope.c) or [`spectrogram`](../demo/func/monitor/gram.c)
   in a visualization layout to inspect a signal.
 
@@ -114,7 +113,7 @@ as `play` and `play_stereo`.
 
 ```c
     play_perf(song);
-    play_perf_stereo(left, right, time_run(15), viz());
+    play_perf_stereo(left, right, time_run(15));
 ```
 
 The terminal updates once per second. On exit, stderr gets a summary of

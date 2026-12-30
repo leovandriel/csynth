@@ -19,9 +19,9 @@ Both `tap` and `pad` remember the last count across resets. They check it
 only when sampled, so one or more hits during a rest trigger once when
 the sound resumes.
 
-For a visualization window, use `play(song, viz_keys(&keys))` with
-[viz.h](../src/run/viz.h) and SDL2. This reads keys from both the window
-and the terminal. Use `computer(&keys)` for terminal input alone.
+Use `viz_keys(&keys, ...)` with [visualization panels](../src/run/viz.h)
+to read keys from both the window and the terminal. Use `computer(&keys)`
+for terminal input alone.
 
 Keep `Keys` and `Midi` alive until `play` returns. Live input goes through
 a queue. The audio thread updates only the destination you supplied before
@@ -87,18 +87,27 @@ Zero-initialize each trace and keep it alive for its writer and reader.
 One thread writes and one reads. The buffer holds 4096 points and drops
 new arrivals when full so the audio thread never waits for the reader.
 
-For live visualization, include [viz.h](../src/run/viz.h), link with `-lSDL2`
-and call `play(song, viz())`. By default, `viz()` plots each [labeled
-signal](../src/func/monitor/label.h) over four seconds. With no labels it
-shows the stereo output on an oscilloscope and a spectrogram.
+For live visualization, include [viz.h](../src/run/viz.h) and link with `-lSDL2`.
+Pass the same trace to the composition and its panels. The name belongs to
+the panel. The [values demo](../demo/live/values.c) writes points directly
+without a sampler or audio device.
 
 ```c
-    func bass = label("bass", saw(A2));
-    play(mul_(.3, bass), viz(row(plot(bass), spectrogram(bass))));
+    static Trace bass;
+    func song = observe(&bass, saw(A2));
+    play(mul_(.3, song), viz(row(plot(&bass, "bass"), spectrogram(&bass, "bass"))));
 ```
 
-Use [gauge](../demo/func/monitor/gauge.c) to read a label's latest value.
-`gauge_(gain, 0, 1)` adds a bar showing where it falls in the range.
+Each view drains its traces once for all tabs. Plots show four seconds by
+default and follow the newest point. When all writers rest, the view holds
+still. Use `tab_time("drums", BAR, ...)` to change the duration for one tab.
+Scopes and frequency panels expect evenly spaced samples. Give each stereo
+channel its own trace. To see a mix, observe the sum at the desired gain.
+The demo pieces accept `--viz` when built with SDL2. It shows each
+channel before the player applies output gain or clipping.
+
+Use [gauge](../demo/func/monitor/gauge.c) to read a trace's latest value.
+`gauge_(&gain, "gain", 0, 1)` adds a bar showing where it falls in the range.
 The [MIDI demo](../demo/live/midi.c) uses `piano_keys(keys.down)` to show held notes
 and their velocities on the Mix tab. The Knobs tab shows all eight controls.
 
@@ -115,9 +124,10 @@ uses those inputs to set the gain and mute each part.
     Keys keys = {0};
     double level = .8;
     func gain = slope_(200, mute(&keys, 'm', field(&level)));
-    RunLoop view = viz_keys(&keys, scope(viz_mix()),
+    static Trace mix;
+    RunLoop view = viz_keys(&keys, scope(&mix, "mix"),
                             row(slider("level", &level), button("mute [m]", 'm')));
-    return play(mul(gain, music), view);
+    return play(observe(&mix, mul(gain, music)), view);
 ```
 
 Initialize the slider value between 0 and 1 before playback and keep it

@@ -1,6 +1,7 @@
 //usr/bin/gcc "$0" -o bin/demo_voices -Wall -Wextra -O3 -lm -lportaudio -lportmidi -lSDL2 && ./bin/demo_voices "$@"; exit $?
 #include "../../src/func/all.h"
 #include "../../src/run/midi_run.h"
+#include "../../src/run/play.h"
 #include "../../src/run/viz.h"
 
 typedef struct
@@ -30,12 +31,13 @@ static csRunOrError demo_tick(void *context)
 
 int main(int argc, char **argv)
 {
+    static Trace bass_trace, piano_trace;
     Midi keys = {0};
-    func bass = label("mono bass", mono(&keys, bass_sub_color_(C2, 0)));
-    func piano = label("piano - four voices", poly(&keys, 4, piano_electric(C4)));
+    func bass = observe(&bass_trace, mono(&keys, bass_sub_color_(C2, 0)));
+    func piano = observe(&piano_trace, poly(&keys, 4, piano_electric(C4)));
     func song = add(mul_(.4, bass), mul_(.25, piano));
 
-    RunLoop view = viz_time(4, spectrogram_(bass, 160), spectrogram_(piano, 640));
+    RunLoop view = viz_time(4, spectrogram_(&bass_trace, "mono bass", 160), spectrogram_(&piano_trace, "piano - four voices", 640));
     Demo demo = {.channels.channel[1] = &keys};
     RunLoop input = argc > 1 && !strcmp(argv[1], "--demo")
                         ? (RunLoop){.tick = demo_tick, .context = &demo}

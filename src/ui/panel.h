@@ -3,20 +3,14 @@
 
 #include <limits.h>
 
-#include "../io/trace_buffer.h"
+#include "../mem/alloc.h"
+#include "../util/error.h"
 #include "../util/fourier.h"
+#include "../util/trace.h"
 
 #define PANEL_WINDOW 4096
 #define PANEL_COLUMNS 768
 #define PANEL_ATTACK_SECONDS .040
-
-typedef struct
-{
-    const char *name;
-    const Func *func;
-    size_t index;
-    bool mix;
-} VizSource;
 
 typedef enum
 {
@@ -33,7 +27,8 @@ typedef enum
 
 typedef struct VizPanel
 {
-    VizSource source;
+    const char *name;
+    Trace *trace;
     double min, max;
     PanelKind kind;
     union
@@ -121,79 +116,41 @@ static void panel_include(PanelRange *range, double low, double high)
     range->present = true;
 }
 
-// Scope, spectrum and spectrogram for one instance share this display-side
+// Scope, spectrum and spectrogram for one trace share this display-side
 // window. Transform at most once for any given position in the input.
 typedef struct
 {
     double samples[PANEL_WINDOW], bins[PANEL_WINDOW / 2];
     size_t offset;
-    bool current;
+    size_t age;
 } PanelWindow;
+
+// A view reads each trace once. All its panels share the clock, color,
+// latest value and any requested analysis, regardless of layout order.
+typedef struct PanelSignal
+{
+    Trace *trace;
+    struct PanelSignal *next;
+    struct PanelView *plots;
+    uint32_t color;
+    double time, tick, latest;
+    PanelWindow *window;
+    PanelRange *attack;
+    double average, start, peak;
+} PanelSignal;
 
 typedef struct PanelView
 {
     VizPanel panel;
     PanelBox box;
-    TraceInstance *signal;
-    uint32_t color;
-    PanelRange range, *history;
-    double average, age, peak;
+    PanelSignal *signal;
+    struct PanelView *next;
+    double seconds;
+    uint64_t column;
+    PanelRange *history;
     int band;
-    PanelWindow *window;
-    bool owns_window;
-    const struct PanelView *attack;
+    uint64_t painted;
 } PanelView;
-
-static csError panel_bind(PanelView *row, int index)
-{
-    static const uint32_t colors[] = {0xffffa24a, 0xff5fefdb, 0xffb39fff, 0xffec8fbc};
-    row->color = colors[row->panel.source.mix ? 0 : index % ARRAY_SIZE(colors)];
-    VizPanel p = row->panel;
-    VizSource source = p.source;
-    bool frequency = p.kind == PanelSpectrum || p.kind == PanelSpectrogram;
-    bool valid_range = frequency ? p.max >= 0 : p.kind == PanelGauge ? p.max >= p.min
-                                                                     : p.max > p.min;
-    if ((!source.mix && !source.name && !source.func) || !isfinite(p.min) || !isfinite(p.max) || !valid_range)
-    {
-        return error_type(csErrorInvalidArgument);
-    }
-    if (source.mix)
-    {
-        row->panel.source.name = "mix";
-        return source.index ? error_type(csErrorInvalidArgument) : csErrorNone;
-    }
-    LabelTrack *track = NULL;
-    for (LabelTrack *t = trace_buffer_list; t; t = t->next)
-    {
-        if (t->instances && (source.func ? t->source == source.func : !strcmp(t->label, source.name)))
-        {
-            if (track)
-            {
-                return error_type_message(csErrorInvalidArgument, "Ambiguous signal label '%s'", t->label);
-            }
-            track = t;
-        }
-    }
-    if (!track)
-    {
-        if (source.func)
-        {
-            return error_type_message(csErrorNotFound, "Pass the function returned by label()");
-        }
-        return error_type_message(csErrorNotFound, "Unknown signal label '%s'", source.name);
-    }
-    row->panel.source.name = track->label;
-    row->signal = track->instances;
-    for (size_t i = 0; row->signal && i < source.index; i++)
-    {
-        row->signal = row->signal->next;
-    }
-    if (!row->signal)
-    {
-        return error_type_message(csErrorNotFound, "No instance %zu of '%s'", source.index, track->label);
-    }
-    return p.kind == PanelGauge ? csErrorNone : trace_buffer_capture(row->signal);
-}
 
 static inline bool panel_is_control(PanelKind kind)
 {
@@ -206,30 +163,59 @@ static inline bool panel_has_signal(PanelKind kind)
 }
 
 // Allocate one history per time plot and one analysis window per signal.
-static inline csError panel_prepare(PanelView *items, int count, int *bands)
+static inline csError panel_prepare(PanelView *items, int count, PanelSignal **signals, int *bands)
 {
-    int colors = 0;
+    static const uint32_t colors[] = {0xffffa24a, 0xff5fefdb, 0xffb39fff, 0xffec8fbc};
+    int color = 0;
     for (int i = 0; i < count; i++)
     {
         PanelView *row = &items[i];
-        if (!panel_has_signal(row->panel.kind))
+        VizPanel p = row->panel;
+        if (!panel_has_signal(p.kind))
         {
-            if (row->panel.kind == PanelKeys && !row->panel.notes)
+            if (p.kind == PanelKeys && !p.notes)
             {
                 return error_type(csErrorInvalidArgument);
             }
             continue;
         }
-        csError error = panel_bind(row, colors);
-        if (error)
+        bool frequency = p.kind == PanelSpectrum || p.kind == PanelSpectrogram;
+        bool valid = frequency ? p.max >= 0 : p.kind == PanelGauge ? p.max >= p.min
+                                                                   : p.max > p.min;
+        if (!p.trace || !p.name || !isfinite(p.min) || !isfinite(p.max) || !valid)
         {
-            return error;
+            return error_type(csErrorInvalidArgument);
         }
-        if (row->panel.kind == PanelSpectrogram)
+
+        PanelSignal *signal = *signals;
+        while (signal && signal->trace != p.trace)
+        {
+            signal = signal->next;
+        }
+        if (!signal)
+        {
+            signal = calloc_(1, sizeof(PanelSignal));
+            if (!signal)
+            {
+                return csErrorMemoryAlloc;
+            }
+            signal->trace = p.trace;
+            signal->color = colors[color++ % 4];
+            signal->time = signal->latest = NAN;
+            signal->next = *signals;
+            *signals = signal;
+        }
+        row->signal = signal;
+        if (p.kind == PanelPlot || p.kind == PanelSpectrogram)
+        {
+            row->next = signal->plots;
+            signal->plots = row;
+        }
+        if (p.kind == PanelSpectrogram)
         {
             row->band = (*bands)++;
         }
-        else if (row->panel.kind == PanelPlot || row->panel.kind == PanelAttack)
+        if (p.kind == PanelPlot)
         {
             row->history = calloc_(PANEL_COLUMNS, sizeof(PanelRange));
             if (!row->history)
@@ -237,131 +223,100 @@ static inline csError panel_prepare(PanelView *items, int count, int *bands)
                 return csErrorMemoryAlloc;
             }
         }
-        bool first = true;
-        for (int j = 0; j < i; j++)
+        if (p.kind == PanelAttack && !signal->attack)
         {
-            if (panel_has_signal(items[j].panel.kind) && items[j].signal == row->signal)
-            {
-                first = false;
-                row->color = items[j].color;
-                if (row->panel.kind != PanelGauge && !row->history && items[j].window)
-                {
-                    row->window = items[j].window;
-                }
-                if (row->panel.kind == PanelPlot && items[j].panel.kind == PanelAttack)
-                {
-                    row->attack = &items[j];
-                }
-                if (row->panel.kind == PanelAttack && items[j].panel.kind == PanelPlot)
-                {
-                    items[j].attack = row;
-                }
-            }
-        }
-        colors += first;
-        if (row->panel.kind != PanelGauge && !row->history && !row->window)
-        {
-            row->window = calloc_(row->panel.source.mix ? 2 : 1, sizeof(PanelWindow));
-            if (!row->window)
+            signal->attack = calloc_(PANEL_COLUMNS, sizeof(PanelRange));
+            if (!signal->attack)
             {
                 return csErrorMemoryAlloc;
             }
-            row->owns_window = true;
+        }
+        if ((frequency || p.kind == PanelScope) && !signal->window)
+        {
+            signal->window = calloc_(1, sizeof(PanelWindow));
+            if (!signal->window)
+            {
+                return csErrorMemoryAlloc;
+            }
+            signal->window->age = PANEL_WINDOW;
         }
     }
     return csErrorNone;
 }
 
-static inline void panel_clear(PanelView *row)
-{
-    row->range.present = false;
-    row->average = row->age = row->peak = 0;
-    if (row->history)
-    {
-        memset(row->history, 0, PANEL_COLUMNS * sizeof(PanelRange));
-    }
-    if (row->owns_window)
-    {
-        memset(row->window, 0, (row->panel.source.mix ? 2 : 1) * sizeof(PanelWindow));
-    }
-}
-
-static inline void panel_free(PanelView *items, int count)
+static inline void panel_free(PanelView *items, int count, PanelSignal *signals)
 {
     for (int i = 0; items && i < count; i++)
     {
-        if (items[i].owns_window)
-        {
-            free_(items[i].window);
-        }
         free_(items[i].history);
     }
     free_(items);
+    while (signals)
+    {
+        PanelSignal *next = signals->next;
+        free_(signals->window);
+        free_(signals->attack);
+        free_(signals);
+        signals = next;
+    }
 }
 
 // Trigger on a sudden rise above the recent rectified level. Capture once
 // per hit, then hold the waveform until the next attack, even through rests.
-static void panel_attack(PanelView *row, double value, double tick)
+static void panel_attack(PanelSignal *signal, TracePoint p)
 {
-    double level = isnan(value) ? 0 : fabs(value);
-    if ((!row->peak || row->age >= PANEL_ATTACK_SECONDS) && level > fmax(.01, 6 * row->average))
+    double level = fabs(p.value);
+    if ((!signal->peak || p.time - signal->start >= PANEL_ATTACK_SECONDS) && level > fmax(.01, 6 * signal->average))
     {
-        memset(row->history, 0, PANEL_COLUMNS * sizeof(PanelRange));
-        row->age = 0;
-        row->peak = level;
+        memset(signal->attack, 0, PANEL_COLUMNS * sizeof(PanelRange));
+        signal->start = p.time;
+        signal->peak = level;
     }
-    row->average += fmin(1, tick / .015) * (level - row->average);
-    if (row->peak)
+    signal->average += fmin(1, signal->tick / .015) * (level - signal->average);
+    double column = (p.time - signal->start) / PANEL_ATTACK_SECONDS * PANEL_COLUMNS;
+    if (signal->peak && column >= 0 && column < PANEL_COLUMNS)
     {
-        if (row->age < PANEL_ATTACK_SECONDS && !isnan(value))
-        {
-            row->peak = fmax(row->peak, level);
-            size_t column = (size_t)(row->age / PANEL_ATTACK_SECONDS * PANEL_COLUMNS);
-            panel_include(&row->history[column], value, value);
-        }
-        row->age += tick;
+        signal->peak = fmax(signal->peak, level);
+        panel_include(&signal->attack[(size_t)column], p.value, p.value);
     }
 }
 
-static void panel_push(PanelWindow *w, double value)
+// Derive the sample interval from consecutive timestamps. A missing
+// stretch breaks the FFT window but leaves the previous attack on screen.
+static void panel_sample(PanelSignal *signal, TracePoint p)
 {
-    w->samples[w->offset] = isnan(value) ? 0 : value;
-    w->offset = (w->offset + 1) % PANEL_WINDOW;
-    w->current = false;
-}
-
-static void panel_sample(PanelView *row, size_t index, MonitorFrame frame)
-{
-    if (!panel_has_signal(row->panel.kind))
+    double dt = p.time - signal->time;
+    PanelWindow *w = signal->window;
+    if (dt > 0)
     {
-        return;
-    }
-    bool mix = row->panel.source.mix;
-    if (row->panel.kind == PanelGauge)
-    {
-        if (mix)
+        if (signal->tick && dt > 1.5 * signal->tick)
         {
-            row->peak = fmax(abs(frame.left), abs(frame.right)) / 32768.0;
+            if (w)
+            {
+                memset(w, 0, sizeof(*w));
+                w->age = PANEL_WINDOW;
+            }
+            signal->average = 0;
         }
-        return;
-    }
-    double left = mix ? frame.left / 32768.0 : row->signal->samples[index];
-    double right = mix ? frame.right / 32768.0 : left;
-    if (row->owns_window)
-    {
-        panel_push(row->window, left);
-        if (mix)
+        else
         {
-            panel_push(row->window + 1, right);
+            signal->tick = dt;
         }
     }
-    else if (row->panel.kind == PanelAttack)
+    signal->time = p.time;
+    if (isfinite(p.value))
     {
-        panel_attack(row, fabs(right) > fabs(left) ? right : left, frame.tick);
+        signal->latest = p.value;
+        if (signal->attack)
+        {
+            panel_attack(signal, p);
+        }
     }
-    else if (row->panel.kind == PanelPlot && !isnan(left))
+    if (w)
     {
-        panel_include(&row->range, fmin(left, right), fmax(left, right));
+        w->samples[w->offset] = isfinite(p.value) ? p.value : 0;
+        w->offset = (w->offset + 1) % PANEL_WINDOW;
+        w->age++;
     }
 }
 
@@ -429,22 +384,15 @@ static int panel_y(VizPanel p, double value, int height)
     return (int)(math_clamp(level, 0, 1) * (height - 1));
 }
 
-static size_t panel_spectrum(PanelView *row, double tick)
+static size_t panel_spectrum(PanelView *row)
 {
-    PanelWindow *w = row->window;
-    if (!w->current)
+    PanelWindow *w = row->signal->window;
+    double tick = row->signal->tick;
+    // Share the transform across tabs and bound work at very short sweeps.
+    if (w->age >= PANEL_WINDOW / 64)
     {
         fourier_transform(w->samples, PANEL_WINDOW, w->offset, w->bins);
-        if (row->panel.source.mix)
-        {
-            // Keep opposite-phase channels visible, even if summing would cancel them.
-            fourier_transform(w[1].samples, PANEL_WINDOW, w[1].offset, w[1].bins);
-            for (int i = 0; i < PANEL_WINDOW / 2; i++)
-            {
-                w->bins[i] = fmax(w->bins[i], w[1].bins[i]);
-            }
-        }
-        w->current = true;
+        w->age = 0;
     }
     double hz = row->panel.max;
     return hz ? (size_t)math_clamp(ceil(hz * PANEL_WINDOW * tick), 1, PANEL_WINDOW / 2) : PANEL_WINDOW / 2;

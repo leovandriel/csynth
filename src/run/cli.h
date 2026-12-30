@@ -11,6 +11,7 @@
 #include "./perf.h"
 #include "./terminal_run.h"
 #ifdef CSYNTH_CLI_VIZ
+#include "../func/monitor/observe.h"
 #include "./viz.h"
 #endif
 
@@ -179,7 +180,21 @@ static csError cli_play(const Cli *options, size_t count, Func **channels, size_
 #ifdef CSYNTH_CLI_VIZ
     if (options->viz)
     {
-        loops[n++] = viz_keys(keys);
+        // The CLI accepts mono or stereo. Observe each channel before output gain.
+        Trace left = {0}, right = {0};
+        Func *signals[] = {observe_after(&left, start, channels[0]), NULL};
+        if (count == 2)
+        {
+            signals[1] = observe_after(&right, start, channels[1]);
+            loops[n++] = viz_keys(keys, row(scope(&left, "left"), scope(&right, "right")),
+                                  row(spectrogram(&left, "left"), spectrogram(&right, "right")));
+        }
+        else
+        {
+            loops[n++] = viz_keys(keys, scope(&left, "mix"), spectrogram(&left, "mix"));
+        }
+        player->channels = signals;
+        return run_loop_run(n, loops);
     }
 #endif
     return run_loop_run(n, loops);

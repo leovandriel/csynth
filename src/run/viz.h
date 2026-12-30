@@ -7,47 +7,36 @@
 #endif
 
 #include "../event/keyboard_input.h"
-#include "../func/monitor/label.h"
 #include "../ui/terminal.h"
 #include "../ui/viz_render.h"
-#include "./play.h"
+#include "./run.h"
 
-// A reference identifies the label wrapper itself, even for duplicate
-// display names. The selector runs once when constructing the view.
-static inline VizSource viz_mix(void) { return (VizSource){.mix = true}; }
-static inline VizSource viz_name(const char *name) { return (VizSource){.name = name}; }
-static inline VizSource viz_reference(const Func *func) { return (VizSource){.func = func}; }
-static inline VizSource viz_source(VizSource source) { return source; }
-static inline VizSource viz_instance(VizSource source, size_t index)
-{
-    source.index = index;
-    return source;
-}
-
-#define VIZ_SOURCE(x) _Generic((x), Func *: viz_reference, const Func *: viz_reference, VizSource: viz_source, default: viz_name)(x)
-#define instance(x, i) viz_instance(VIZ_SOURCE(x), i)
-#define plot_(x, lo, hi) ((VizPanel){.source = VIZ_SOURCE(x), .min = (lo), .max = (hi)})
-#define gauge_(x, lo, hi) ((VizPanel){.source = VIZ_SOURCE(x), .kind = PanelGauge, .min = (lo), .max = (hi)})
-#define gauge(x) gauge_(x, 0, 0)
-#define plot(x) plot_(x, -1, 1)
-#define attack(x) ((VizPanel){.source = VIZ_SOURCE(x), .kind = PanelAttack, .min = -1, .max = 1})
-#define scope(x) ((VizPanel){.source = VIZ_SOURCE(x), .kind = PanelScope, .min = -1, .max = 1})
-#define spectrum_(x, hz) ((VizPanel){.source = VIZ_SOURCE(x), .kind = PanelSpectrum, .max = (hz)})
-#define spectrum(x) spectrum_(x, 0)
-#define spectrogram_(x, hz) ((VizPanel){.source = VIZ_SOURCE(x), .max = (hz), .kind = PanelSpectrogram})
-#define spectrogram(x) spectrogram_(x, 0)
+// Names belong to the view. A single trace can feed several panels.
+// plot_ and gauge_ set the vertical range. attack holds the first 40 ms
+// of the latest hit. scope triggers on a rising zero crossing. spectrum_
+// and spectrogram_ set the upper frequency of the 4096-sample FFT.
+#define plot_(t, title, lo, hi) ((VizPanel){.trace = (t), .name = (title), .kind = PanelPlot, .min = (lo), .max = (hi)})
+#define plot(t, title) plot_(t, title, -1, 1)
+#define gauge_(t, title, lo, hi) ((VizPanel){.trace = (t), .name = (title), .kind = PanelGauge, .min = (lo), .max = (hi)})
+#define gauge(t, title) gauge_(t, title, 0, 0)
+#define attack(t, title) ((VizPanel){.trace = (t), .name = (title), .kind = PanelAttack, .min = -1, .max = 1})
+#define scope(t, title) ((VizPanel){.trace = (t), .name = (title), .kind = PanelScope, .min = -1, .max = 1})
+#define spectrum_(t, title, hz) ((VizPanel){.trace = (t), .name = (title), .kind = PanelSpectrum, .max = (hz)})
+#define spectrum(t, title) spectrum_(t, title, 0)
+#define spectrogram_(t, title, hz) ((VizPanel){.trace = (t), .name = (title), .kind = PanelSpectrogram, .max = (hz)})
+#define spectrogram(t, title) spectrogram_(t, title, 0)
 
 /** Read the initial position before playback. During playback this slider
  * writes 0..1 to the caller's field on the audio thread. */
 static inline VizPanel slider(const char *name, double *value)
 {
-    return (VizPanel){.kind = PanelSlider, .source.name = name, .slider = {value, value ? *value : 0}};
+    return (VizPanel){.kind = PanelSlider, .name = name, .slider = {value, value ? *value : 0}};
 }
 
 /** Send a press to the Keys passed to viz_keys. */
 static inline VizPanel button(const char *name, int key)
 {
-    return (VizPanel){.kind = PanelButton, .source.name = name, .key = key};
+    return (VizPanel){.kind = PanelButton, .name = name, .key = key};
 }
 
 // One velocity per key, from C-1 to G9. Keep the array alive during playback.
@@ -84,7 +73,7 @@ typedef struct
 
 static void viz_destroy(VizRender *view)
 {
-    panel_free(view->items, view->count);
+    panel_free(view->items, view->count, view->signals);
     viz_render_free(view);
 }
 
@@ -92,7 +81,6 @@ static void viz_close(VizRender *view)
 {
     if (view->window)
     {
-        monitor_stop();
         viz_destroy(view);
     }
 }
@@ -105,7 +93,6 @@ static void viz_free(void *context)
     terminal_close(&view->terminal);
 }
 
-// Resolve the default layout after the player has built the live generators.
 static csError viz_bind(Viz *run)
 {
     VizRender *view = &run->display;
@@ -113,15 +100,7 @@ static csError viz_bind(Viz *run)
     {
         return error_type(csErrorInvalidArgument);
     }
-    int labels = 0;
-    if (!run->requested)
-    {
-        for (LabelTrack *t = trace_buffer_list; t; t = t->next)
-        {
-            labels += t->source && t->instances;
-        }
-    }
-    view->count = run->requested ? (int)run->requested : (labels ? labels : 2);
+    view->count = (int)run->requested;
     view->pages = calloc_(view->page_count, sizeof(VizPage));
     view->items = calloc_(view->count, sizeof(PanelView));
     if (!view->items || !view->pages)
@@ -130,69 +109,41 @@ static csError viz_bind(Viz *run)
     }
     VizPage *page = view->pages;
     page->seconds = run->seconds;
-    if (run->requested)
+    for (int i = 0; i < view->count; i++)
     {
-        for (int i = 0; i < view->count; i++)
+        PanelLeaf leaf = run->panels[i];
+        if (leaf.panel.title)
         {
-            PanelLeaf leaf = run->panels[i];
-            if (leaf.panel.title)
+            if (i)
             {
-                if (i)
-                {
-                    page->end = i;
-                    page++;
-                }
-                page->first = i;
-                page->title = leaf.panel.title;
-                page->seconds = leaf.panel.seconds ? leaf.panel.seconds : run->seconds;
+                page->end = i;
+                page++;
             }
-            VizPanel p = leaf.panel;
-            if (p.kind == PanelButton && (!p.source.name || !run->keys || (unsigned)p.key >= KEYBOARD_KEY_COUNT))
-            {
-                return error_type(csErrorInvalidArgument);
-            }
-            if (p.kind == PanelSlider && (!p.source.name || !p.slider.target || !(p.slider.position >= 0 && p.slider.position <= 1)))
-            {
-                return error_type(csErrorInvalidArgument);
-            }
-            view->items[i].panel = p;
-            view->items[i].box = leaf.box;
+            page->first = i;
+            page->title = leaf.panel.title;
+            page->seconds = leaf.panel.seconds ? leaf.panel.seconds : run->seconds;
         }
-    }
-    else
-    {
-        if (labels)
+        VizPanel p = leaf.panel;
+        if (p.kind == PanelButton && (!p.name || !run->keys || (unsigned)p.key >= KEYBOARD_KEY_COUNT))
         {
-            for (LabelTrack *t = trace_buffer_list; t; t = t->next)
-            {
-                if (t->source && t->instances)
-                {
-                    view->items[--labels].panel = plot(t->source);
-                }
-            }
+            return error_type(csErrorInvalidArgument);
         }
-        else
+        if (p.kind == PanelSlider && (!p.name || !p.slider.target || !(p.slider.position >= 0 && p.slider.position <= 1)))
         {
-            view->items[0].panel = scope(viz_mix());
-            view->items[1].panel = spectrogram(viz_mix());
+            return error_type(csErrorInvalidArgument);
         }
-        for (int i = 0; i < view->count; i++)
-        {
-            view->items[i].box = (PanelBox){0, (double)i / view->count, 1, (double)(i + 1) / view->count};
-        }
+        view->items[i].panel = p;
+        view->items[i].box = leaf.box;
+        view->items[i].seconds = page->seconds;
     }
     page->end = view->count;
-    return panel_prepare(view->items, view->count, &view->bands);
+    return panel_prepare(view->items, view->count, &view->signals, &view->bands);
 }
 
 static csError viz_init(void *context)
 {
     Viz *run = context;
     VizRender *view = &run->display;
-    if (atomic_load(&monitor_global.active))
-    {
-        return error_type_message(csErrorDisplay, "Monitor already in use");
-    }
     if (SDL_InitSubSystem(SDL_INIT_VIDEO) < 0)
     {
         return error_type_message(csErrorDisplay, "%s", SDL_GetError());
@@ -202,11 +153,11 @@ static csError viz_init(void *context)
     {
         error = viz_render_init(view);
     }
-    if (error || !monitor_start())
+    if (error)
     {
         viz_destroy(view);
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
-        return error ? error : error_type(csErrorDisplay);
+        return error;
     }
     return csErrorNone;
 }
@@ -329,13 +280,7 @@ static csRunOrError viz_tick(void *context)
     {
         return (csRunOrError){.run = csContinue};
     }
-    MonitorBlock block = monitor_peek();
-    for (size_t i = 0; i < block.count; i++)
-    {
-        size_t index = (block.start + i) % MONITOR_CAPACITY;
-        viz_render_push(view, index, monitor_global.frames[index]);
-    }
-    monitor_release(block);
+    viz_render_read(view);
     viz_render_draw(view);
     return (csRunOrError){.run = csContinue};
 }
@@ -372,23 +317,10 @@ static size_t viz_layout(size_t count, const VizPanel *panels, PanelLeaf *out)
     return n;
 }
 
-/** viz() plots each live label, or the stereo mix if there are no labels.
- * Select a label by name or by the Func returned by label(). Repeated uses
- * follow sampler construction order. instance(bass, 1) selects the second.
- *
- * Stack panels vertically or group with row() and column(). plot_(x, lo, hi)
- * sets a fixed range. attack(x) holds the latest 40 ms attack, scaled to
- * its peak. scope(x) triggers on a rising zero crossing. spectrum_(x, hz)
- * and spectrogram_(x, hz) set the upper frequency of the 4096-sample FFT.
- * gauge(x) reads the latest value. gauge_(x, lo, hi) also shows its range.
- * viz_mix() selects the stereo output. Its scope overlays both channels.
- * Plot and spectrum panels keep peaks from either channel. The attack
- * panel follows the channel with the larger absolute sample value.
- *
- * Use either panels or named tabs at the top level. tab_time(name, seconds,
- * ...) overrides the viz_time() history length for one tab. Keep names
- * alive through playback. All tabs continue tracking while hidden.
- */
+/** Give each plot a trace and a display name. The display ends at the
+ * most recent timestamp across all plots, even on other tabs.
+ * Scope and FFT panels expect uniformly sampled values. Use one trace
+ * per channel and keep traces and names alive through the run loop. */
 RunLoop viz_create(Keys *keys, double seconds, size_t count, const VizPanel *panels)
 {
     size_t leaves = count && panels ? viz_layout(count, panels, NULL) : 0;
@@ -402,11 +334,7 @@ RunLoop viz_create(Keys *keys, double seconds, size_t count, const VizPanel *pan
         run->keys = keys;
         run->seconds = seconds;
         run->requested = leaves;
-        if (!count)
-        {
-            run->display.page_count = 1;
-        }
-        else if (leaves)
+        if (leaves)
         {
             run->display.page_count = panels[0].title ? (int)count : 1;
             viz_layout(count, panels, run->panels);

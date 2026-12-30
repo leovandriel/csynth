@@ -61,6 +61,6 @@ knob, or pad, run:
 ./utils/inspect/midi.c
 ```
 
-The [live demo](../demo/live/midi.c) labels the signals going into the synth
+The [live demo](../demo/live/midi.c) observes the signals going into the synth
 so you can watch the knobs and drum attacks with `viz`. Run it with
 `--demo` to send simulated messages through the same input queue.
