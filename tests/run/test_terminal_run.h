@@ -14,11 +14,11 @@ static void test_terminal_recording(void)
     assert_not_null(reader.recording);
     control_queue_start();
     assert_long_equal(terminal_run_press(&reader, .25, 'x'), csErrorNone);
-    keyboard_input_send(&live, .5, 'b');
+    keyboard_input_send(&live, 'b');
     assert_long_equal(terminal_run_press(&reader, .75, 'z'), csErrorNone);
     for (int i = 3; i < CONTROL_QUEUE_CAPACITY - CONTROL_QUEUE_RELEASES; i++)
     {
-        assert(keyboard_input_send(&live, .8, 'c'));
+        assert(keyboard_input_send(&live, 'c'));
     }
     // Rejected input never enters the recording.
     assert_long_equal(terminal_run_press(&reader, .9, 'a'), csErrorNone);

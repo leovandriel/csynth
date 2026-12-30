@@ -11,7 +11,7 @@ csError midi_run_init(void *context)
 
 csRunOrError midi_run_tick(void *context)
 {
-    return (csRunOrError)midi_read_broadcast((MidiContext *)context);
+    return (csRunOrError)midi_read((MidiContext *)context);
 }
 
 void midi_run_free(void *context)

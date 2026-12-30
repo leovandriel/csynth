@@ -17,7 +17,7 @@ void test_player(void)
     assert_long_equal(samples[1], sampler_quantize(-.125));
 
     assert(monitor_start());
-    keyboard_input_send(&keys, 0, 'k');
+    keyboard_input_send(&keys, 'k');
     assert_long_equal(player_callback(NULL, samples, 2, NULL, 0, sampler), paContinue);
     assert_long_equal(samples[0], sampler_quantize(.25));
     assert_long_equal(samples[2], sampler_quantize(.25));
@@ -33,5 +33,4 @@ void test_player(void)
     control_queue_stop();
     sampler_free(sampler);
     func_free();
-    assert_long_equal(control_event_count(), 0);
 }

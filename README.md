@@ -306,9 +306,9 @@ For a visualization window, use `play(song, viz_keys(&keys))` with
 [viz.h](src/run/viz.h) and SDL2. This reads keys from both the window
 and the terminal. Use `computer(&keys)` for terminal input alone.
 
-Keep `Keys` and `Midi` alive until `play` returns. Each reader sends the
-destination with the event. The audio thread updates it before the next
-block. In your own render loop you can update a variable between samples
+Keep `Keys` and `Midi` alive until `play` returns. Live input goes through
+a queue. The audio thread updates only the destination you supplied before
+sampling the next block. In your own render loop you can update a variable between samples
 and read it with [field](demo/func/gen/field.c).
 
 Use `presses` as an index. [pick](demo/func/control/selector.c) wraps around
@@ -348,8 +348,8 @@ update the same counts that `presses` reads.
 To see a changing value in the terminal, wrap the signal in `label`
 and pass [report_run(stderr)](src/run/report.h) to `play`.
 
-While most keys can be indicated by a char, some (e.g. arrow keys) require
-escape codes. To see how keys map to numbers, run:
+`Keys` counts ASCII characters and ignores escape sequences such as arrow
+keys. To inspect the raw codes your terminal sends, run
 
 ```shell
 ./utils/inspect/terminal.c
@@ -563,7 +563,7 @@ directly in C. See [func.h](src/core/func.h) for details.
 | [filter](src/func/filter) | Filter a signal | `lpf`, `hpf`, `resonate` |
 | [effect](src/func/effect) | Apply audio effects | `chorus`, `distortion`, `reverb` |
 | [comp](src/func/comp) | Arrange sounds and phrases | `seq_fix`, `mix_abs`, `cycle` |
-| [control](src/func/control) | Respond to keyboard and MIDI events | `tap`, `knob` |
+| [control](src/func/control) | Read keyboard and MIDI signals | `tap`, `knob` |
 | [bank](src/func/bank) | Play instruments and model rooms | `piano_electric`, `room` |
 | [monitor](src/func/monitor) | Inspect or record a signal | `label`, `fps`, `record` |
 
@@ -578,10 +578,10 @@ chords feed two different reverbs. The sampler evaluates each source
 once per frame, before anything that reads it. A shared source keeps
 playing even when its listeners rest or restart.
 
-Generators can be reset to their initial state using `gen_reset`. This is useful
-for things like envelopes that need to restart on each trigger. For example, the
-`trigger` function resets its generator on key press to play a new note. Reset
-behavior is configurable per function via `FuncFlag`.
+Use `gen_reset` to return a generator to its initial state. For example,
+`restart(hits, sound)` resets the sound on each positive sample of `hits`,
+so its envelope starts again. Each function can customize reset behavior
+with `FuncFlag` or a reset callback.
 
 While flexible and composable, this architecture has performance implications
 since even simple compositions can require hundreds of generators. To manage

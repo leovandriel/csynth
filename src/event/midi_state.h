@@ -3,9 +3,20 @@
 
 #include <math.h>
 #include <stdatomic.h>
+#include <stdint.h>
 #include <string.h>
 
-#include "./control_event.h"
+typedef enum
+{
+    MidiTypeNoteOff = 0x8,
+    MidiTypeNoteOn = 0x9,
+    MidiTypePolyphonicPressure = 0xA,
+    MidiTypeController = 0xB,
+    MidiTypeProgramChange = 0xC,
+    MidiTypeChannelPressure = 0xD,
+    MidiTypePitchBend = 0xE,
+    MidiTypeSystem = 0xF,
+} MidiType;
 
 #define MIDI_CHANNEL_COUNT 16
 #define MIDI_NOTE_COUNT 128
@@ -72,19 +83,19 @@ static inline void midi_state_note(Midi *midi, unsigned key, double velocity)
 }
 
 /** Apply one wire message on the rendering thread. */
-static inline void midi_state_receive(Midi *midi, MidiKey key)
+static inline void midi_state_receive(Midi *midi, MidiType type, uint8_t data1, uint8_t data2)
 {
-    if (key.data1 >= MIDI_NOTE_COUNT || key.data2 >= MIDI_NOTE_COUNT)
+    if (data1 >= MIDI_NOTE_COUNT || data2 >= MIDI_NOTE_COUNT)
     {
         return;
     }
-    int n = key.data1;
-    double value = key.data2 / 127.;
-    switch (key.type)
+    int n = data1;
+    double value = data2 / 127.;
+    switch (type)
     {
     case MidiTypeNoteOn:
     case MidiTypeNoteOff:
-        midi_state_note(midi, n, key.type == MidiTypeNoteOn ? value : 0);
+        midi_state_note(midi, n, type == MidiTypeNoteOn ? value : 0);
         break;
     case MidiTypePolyphonicPressure:
         midi->pads[n].pressure = value;
@@ -99,7 +110,7 @@ static inline void midi_state_receive(Midi *midi, MidiKey key)
         midi->pressure = n / 127.;
         break;
     case MidiTypePitchBend:
-        midi->bend = ((key.data2 << 7) | n) / 16383.;
+        midi->bend = ((data2 << 7) | n) / 16383.;
         break;
     case MidiTypeSystem:
         break;

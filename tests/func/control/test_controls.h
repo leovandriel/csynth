@@ -117,13 +117,13 @@ void test_controls(void)
     Gen *single = gen_create(key(&m, 60, ONE));
     Gen *keys = gen_create(notes(&m, ONE));
     Gen *custom = gen_create(notes_voice(&m, square_touch));
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 60, 32});
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 64, 127});
+    midi_state_receive(&m, MidiTypeNoteOn, 60, 32);
+    midi_state_receive(&m, MidiTypeNoteOn, 64, 127);
     double soft = 32.0 / 127;
     assert_double_equal(gen_eval(single, &eval), soft);
     assert_double_equal(gen_eval(keys, &eval), soft + 1);
     assert_double_equal(gen_eval(custom, &eval), soft * soft + 1);
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOff, 0, 60, 0});
+    midi_state_receive(&m, MidiTypeNoteOff, 60, 0);
     assert_double_equal(gen_eval(single, &eval), 0);
     assert_double_equal(gen_eval(custom, &eval), 1);
     // The freed slot gets a new velocity. Reset rebuilds both active notes.

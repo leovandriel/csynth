@@ -65,7 +65,7 @@ typedef struct
     Keys *keys;
     bool terminal_checked, terminal_active;
     struct termios original;
-    double start, seconds;
+    double seconds;
     size_t requested;
     PanelLeaf panels[];
 } Viz;
@@ -191,7 +191,6 @@ static csError viz_init(void *context)
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
         return error ? error : error_type(csErrorDisplay);
     }
-    run->start = time_sec();
     return csErrorNone;
 }
 
@@ -238,7 +237,7 @@ static csRunOrError viz_tick(void *context)
     }
     if (terminal_key > 0)
     {
-        keyboard_input_send(run->keys, time_sec() - run->start, terminal_key);
+        keyboard_input_send(run->keys, terminal_key);
     }
     // macOS needs the main event queue serviced even without a window.
     SDL_Event event;
@@ -276,7 +275,7 @@ static csRunOrError viz_tick(void *context)
             }
             else
             {
-                keyboard_input_send(run->keys, time_sec() - run->start, key.sym);
+                keyboard_input_send(run->keys, key.sym);
             }
         }
     }

@@ -5,7 +5,6 @@
 
 #include "../../src/core/func.h"
 #include "../../src/core/gen.h"
-#include "../../src/event/control_event.h"
 #include "../../src/func/control/controls.h"
 #include "../../src/io/key_list.h"
 

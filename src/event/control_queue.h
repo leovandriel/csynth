@@ -2,18 +2,21 @@
 #define CSYNTH_CONTROL_QUEUE_H
 
 #include <stdatomic.h>
-
-#include "./control_event.h"
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
 
 // One producer (the run loop) and one consumer (the audio callback).
 #define CONTROL_QUEUE_CAPACITY 2048
 #define CONTROL_QUEUE_RELEASES 16
 
-typedef struct
+// Resolve the destination before enqueueing. The queue only carries
+// the operation and its small, fixed-size payload.
+typedef struct ControlMessage
 {
-    ControlEvent event;
-    control_handle_event apply;
     void *target;
+    void (*apply)(const struct ControlMessage *);
+    uint8_t type, key, value;
 } ControlMessage;
 
 typedef struct
@@ -26,22 +29,13 @@ typedef struct
 static ControlQueue control_queue_global;
 static bool control_queue_active; // Only accessed by the run loop.
 
-static void control_queue_dispatch(ControlMessage message)
-{
-    if (message.target)
-    {
-        message.apply(&message.event, message.target);
-    }
-    control_event_broadcast(&message.event);
-}
-
 // A target belongs to the caller until playback stops. Without a live
 // player the caller is already on the rendering thread.
 static inline bool control_queue_send(ControlMessage message, bool release)
 {
     if (!control_queue_active)
     {
-        control_queue_dispatch(message);
+        message.apply(&message);
         return true;
     }
     ControlQueue *queue = &control_queue_global;
@@ -58,11 +52,11 @@ static inline bool control_queue_send(ControlMessage message, bool release)
         for (size_t i = 1; i <= CONTROL_QUEUE_RELEASES; i++)
         {
             const ControlMessage *last = &queue->messages[(write - i) % CONTROL_QUEUE_CAPACITY];
-            if (last->event.key.type != message.event.key.type)
+            if (last->apply != message.apply)
             {
                 break;
             }
-            if (last->target == message.target && last->apply == message.apply)
+            if (last->target == message.target)
             {
                 return true;
             }
@@ -90,7 +84,8 @@ void control_queue_drain(void)
     }
     while (read != end)
     {
-        control_queue_dispatch(queue->messages[read % CONTROL_QUEUE_CAPACITY]);
+        const ControlMessage *message = &queue->messages[read % CONTROL_QUEUE_CAPACITY];
+        message->apply(message);
         read++;
     }
     atomic_store_explicit(&queue->read, read, memory_order_release);

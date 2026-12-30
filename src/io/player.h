@@ -93,7 +93,7 @@ static csError player_open_callback(Player *player, size_t sample_rate, double g
     }
     player->sampler->gain = gain;
     sampler_skip(player->sampler, start);
-    log_info("Sampler created: %zu funcs, %zu gens, %zu handlers", func_list_size(), sampler_gen_count(player->sampler), control_event_count());
+    log_info("Sampler created: %zu funcs, %zu gens", func_list_size(), sampler_gen_count(player->sampler));
     player->stream = NULL;
     pa_error = Pa_OpenStream(&player->stream, NULL, &params, (int)sample_rate, paFramesPerBufferUnspecified, paNoFlag, callback ? callback : player_callback, callback ? data : player->sampler);
     if (pa_error != paNoError)

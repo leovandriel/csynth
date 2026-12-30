@@ -47,7 +47,7 @@ csError terminal_run_init(void *context)
 
 static csError terminal_run_press(TerminalRun *run, double time, int key)
 {
-    if (keyboard_input_send(run->keys, time, key) && run->recording)
+    if (keyboard_input_send(run->keys, key) && run->recording)
     {
         return keyboard_event_write(run->recording, (KeyboardEvent){.key = key, .time = time});
     }

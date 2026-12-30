@@ -9,19 +9,19 @@ static void test_held_voice(void)
     // Count samples since each attack. The younger voice should keep its age.
     Midi m = {0};
     Gen *gen = gen_create(midi_keyboard_create(&m, 2, sum_create(_(1))));
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 60, 127});
+    midi_state_receive(&m, MidiTypeNoteOn, 60, 127);
     assert_double_equal(gen_eval(gen, NULL), 0);
     assert_double_equal(gen_eval(gen, NULL), 1);
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 64, 127});
+    midi_state_receive(&m, MidiTypeNoteOn, 64, 127);
     assert_double_equal(gen_eval(gen, NULL), 2);
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOff, 0, 60, 0});
+    midi_state_receive(&m, MidiTypeNoteOff, 60, 0);
     assert_double_equal(gen_eval(gen, NULL), 1);
 
     // Reusing the released voice resets only that voice.
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 67, 127});
+    midi_state_receive(&m, MidiTypeNoteOn, 67, 127);
     assert_double_equal(gen_eval(gen, NULL), 2);
     assert_double_equal(gen_eval(gen, NULL), 4);
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOff, 0, 64, 0});
+    midi_state_receive(&m, MidiTypeNoteOff, 64, 0);
     assert_double_equal(gen_eval(gen, NULL), 2);
     gen_free(gen);
 }
@@ -93,27 +93,26 @@ void test_midi_keyboard(void)
     test_held_voice();
     Midi m = {0};
     Gen *gen = gen_create(midi_keyboard_create(&m, 2, _(1)));
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 60, 64});
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 64, 32});
+    midi_state_receive(&m, MidiTypeNoteOn, 60, 64);
+    midi_state_receive(&m, MidiTypeNoteOn, 64, 32);
     assert_double_equal(gen_eval(gen, NULL), 96.0 / 127);
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 60, 0});
+    midi_state_receive(&m, MidiTypeNoteOn, 60, 0);
     assert_double_equal(gen_eval(gen, NULL), 32.0 / 127);
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOff, 0, 64, 32});
+    midi_state_receive(&m, MidiTypeNoteOff, 64, 32);
     assert_double_equal(gen_eval(gen, NULL), 0);
     gen_free(gen);
     // Each voice temporarily transposes the pitch clock.
     Eval eval = {0};
     eval.params[EvalParamPitchTick] = .125;
     gen = gen_create(midi_keyboard_create(&m, 2, param_create(EvalParamPitchTick)));
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 72, 127});
+    midi_state_receive(&m, MidiTypeNoteOn, 72, 127);
     assert_double_equal(gen_eval(gen, &eval), .25);
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 84, 127});
+    midi_state_receive(&m, MidiTypeNoteOn, 84, 127);
     assert_double_equal(gen_eval(gen, &eval), .75);
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOff, 0, 72, 0});
+    midi_state_receive(&m, MidiTypeNoteOff, 72, 0);
     assert_double_equal(gen_eval(gen, &eval), .5);
     assert_double_equal(eval.params[EvalParamPitchTick], .125);
     gen_free(gen);
-    assert_long_equal(control_event_count(), 0);
     logger_set_level(LoggerLevelMute);
     assert_null(midi_keyboard_voice(&m, 1, NULL));
     assert_null(midi_keyboard_create(NULL, 2, _(1)));

@@ -25,11 +25,11 @@ static csRunOrError demo_tick(void *context)
         for (int j = 0; j < 8; j++)
         {
             double position = .5 + .45 * sin(.18 * i + j);
-            midi_input_send(&demo->channels, now, MidiTypeController, 0, 70 + j, position * range[j]);
+            midi_input_send(&demo->channels, MidiTypeController, 0, 70 + j, position * range[j]);
         }
-        midi_input_send(&demo->channels, now, MidiTypeNoteOff, 0, melody[(i + 5) % 8], 0);
-        midi_input_send(&demo->channels, now, MidiTypeNoteOn, 0, melody[i % 8], 38 + 10 * (i % 3));
-        midi_input_send(&demo->channels, now, MidiTypeNoteOn, 9, pads[i % 4], i % 4 ? 75 : 33);
+        midi_input_send(&demo->channels, MidiTypeNoteOff, 0, melody[(i + 5) % 8], 0);
+        midi_input_send(&demo->channels, MidiTypeNoteOn, 0, melody[i % 8], 38 + 10 * (i % 3));
+        midi_input_send(&demo->channels, MidiTypeNoteOn, 9, pads[i % 4], i % 4 ? 75 : 33);
         demo->step = (i + 1) % 32;
         demo->next = now + .24;
     }

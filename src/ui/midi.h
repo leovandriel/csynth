@@ -51,7 +51,7 @@ csError midi_init(MidiContext *context)
     return csErrorNone;
 }
 
-csError midi_read_broadcast(MidiContext *context)
+csError midi_read(MidiContext *context)
 {
     PmEvent buffer[MIDI_EVENT_BUFFER_SIZE];
     int count = Pm_Read(context->stream, buffer, MIDI_EVENT_BUFFER_SIZE);
@@ -74,13 +74,12 @@ csError midi_read_broadcast(MidiContext *context)
     }
     for (int i = 0; i < count; i++)
     {
-        double time = (double)buffer[i].timestamp * 1e-3;
         uint8_t status = Pm_MessageStatus(buffer[i].message);
         MidiType type = status >> 4;
         uint8_t channel = status & 0x0F;
         uint8_t data1 = Pm_MessageData1(buffer[i].message);
         uint8_t data2 = Pm_MessageData2(buffer[i].message);
-        midi_input_send(&context->channels, time, type, channel, data1, data2);
+        midi_input_send(&context->channels, type, channel, data1, data2);
     }
     return csErrorNone;
 }

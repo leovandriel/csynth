@@ -3,7 +3,6 @@
 
 #include "../../core/func.h"
 #include "../../core/gen.h"
-#include "../../event/control_event.h"
 #include "../../event/keyboard_state.h"
 #include "../../io/key_list.h"
 
@@ -22,7 +21,6 @@ static double replay_eval(__U size_t count, Gen **args, Eval *eval, void *contex
     {
         KeyboardEvent *press = replay->current;
         keyboard_state_press(replay->keys, press->key);
-        control_event_broadcast_keyboard(press->time, press->key);
         replay->current = press->next;
     }
     double tick = gen_eval(args[0], eval);

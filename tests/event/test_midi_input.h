@@ -12,14 +12,14 @@ static void test_midi_destinations(void)
     Midi a = {0}, b = {0};
     MidiChannels channels = {.channel = {[1] = &a, [16] = &b}};
     control_queue_start();
-    midi_input_send(&channels, 0, MidiTypeNoteOn, 0, 60, 64);
-    midi_input_send(&channels, 0, MidiTypeNoteOn, 15, 72, 127);
-    midi_input_send(&channels, 0, MidiTypeController, 15, 70, 32);
-    midi_input_send(&channels, 0, MidiTypeController, 1, 70, 64);
-    midi_input_send(&channels, 0, MidiTypeController, 16, 70, 64);
+    midi_input_send(&channels, MidiTypeNoteOn, 0, 60, 64);
+    midi_input_send(&channels, MidiTypeNoteOn, 15, 72, 127);
+    midi_input_send(&channels, MidiTypeController, 15, 70, 32);
+    midi_input_send(&channels, MidiTypeController, 1, 70, 64);
+    midi_input_send(&channels, MidiTypeController, 16, 70, 64);
     // Remapping before the next audio block affects only future messages.
     channels.channel[1] = &b;
-    midi_input_send(&channels, 0, MidiTypeController, 0, 71, 127);
+    midi_input_send(&channels, MidiTypeController, 0, 71, 127);
     assert_double_equal(b.cc[71], 0);
     control_queue_drain();
     assert_double_equal(a.cc[70], 0);
@@ -43,19 +43,19 @@ static void test_full_queue_releases(void)
     for (int i = 0; i < MIDI_CHANNEL_COUNT; i++)
     {
         channels.channel[i + 1] = &targets[i];
-        midi_input_send(&channels, 0, MidiTypeNoteOn, i, 60, 127);
+        midi_input_send(&channels, MidiTypeNoteOn, i, 60, 127);
     }
     control_queue_drain();
     for (size_t i = 0; i < CONTROL_QUEUE_CAPACITY; i++)
     {
-        keyboard_input_send(&keys, 0, 'x');
+        keyboard_input_send(&keys, 'x');
     }
     for (int i = 0; i < MIDI_CHANNEL_COUNT; i++)
     {
         assert_double_equal(targets[i].pads[60].gate, 1);
         for (int j = 0; j < 32; j++)
         {
-            midi_input_send(&channels, 0, MidiTypeNoteOff, i, 60, 0);
+            midi_input_send(&channels, MidiTypeNoteOff, i, 60, 0);
         }
     }
     control_queue_drain();
@@ -76,7 +76,7 @@ static void test_input_overflow(void)
     control_queue_start();
     for (int i = 0; i < 3; i++)
     {
-        midi_input_send(&channels, 0, MidiTypeNoteOn, 0, 60, 64);
+        midi_input_send(&channels, MidiTypeNoteOn, 0, 60, 64);
         control_queue_drain();
         assert_double_equal(gen_eval(key, NULL), 64. / 127);
         assert_double_equal(gen_eval(keyboard, NULL), 64. / 127);
@@ -84,10 +84,10 @@ static void test_input_overflow(void)
         // Fill the ring, then release using both MIDI encodings.
         for (size_t j = 0; j < CONTROL_QUEUE_CAPACITY; j++)
         {
-            keyboard_input_send(&keys, .1, 'x');
+            keyboard_input_send(&keys, 'x');
         }
-        midi_input_send(&channels, .2, i == 0 ? MidiTypeNoteOff : MidiTypeNoteOn, 0, 60, 0);
-        midi_input_send(&channels, .3, MidiTypeNoteOn, 0, 60, 64);
+        midi_input_send(&channels, i == 0 ? MidiTypeNoteOff : MidiTypeNoteOn, 0, 60, 0);
+        midi_input_send(&channels, MidiTypeNoteOn, 0, 60, 64);
         control_queue_drain();
         assert_double_equal(gen_eval(key, NULL), 0);
         assert_double_equal(gen_eval(keyboard, NULL), 0);
@@ -109,9 +109,9 @@ static void *test_input_producer(void *context)
     TestInputs *inputs = context;
     for (int i = 0; i < 10000; i++)
     {
-        keyboard_input_send(&inputs->keys, i, 'x');
-        midi_input_send(&inputs->channels, i, MidiTypeNoteOn, 0, 60, 64);
-        midi_input_send(&inputs->channels, i, MidiTypeNoteOff, 0, 60, 0);
+        keyboard_input_send(&inputs->keys, 'x');
+        midi_input_send(&inputs->channels, MidiTypeNoteOn, 0, 60, 64);
+        midi_input_send(&inputs->channels, MidiTypeNoteOff, 0, 60, 0);
     }
     return NULL;
 }
@@ -146,5 +146,4 @@ void test_midi_input(void)
     test_full_queue_releases();
     test_input_overflow();
     test_concurrent_input();
-    assert_long_equal(control_event_count(), 0);
 }

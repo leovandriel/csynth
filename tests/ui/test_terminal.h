@@ -1,6 +1,5 @@
 #include <unistd.h>
 
-#include "../../src/event/control_event.h"
 #include "../../src/ui/terminal.h"
 #include "../util/test.h"
 
@@ -16,8 +15,8 @@ void test_terminal(void)
     close(keys[0]);
 
     assert_long_equal(terminal_read('q'), 'a');
-    assert_long_equal(terminal_read('q'), KEYBOARD_EVENT_UP);
-    assert_long_equal(terminal_read('q'), KEYBOARD_EVENT_DOWN);
+    assert_long_equal(terminal_read('q'), 0x1b5b41);
+    assert_long_equal(terminal_read('q'), 0x1b5b42);
     assert_long_equal(terminal_read('q'), -1);
     assert_long_equal(terminal_read(EXIT_KEY), -1);
     assert_long_equal(terminal_read(EXIT_KEY), 0);

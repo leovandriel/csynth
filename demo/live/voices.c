@@ -21,7 +21,7 @@ static csRunOrError demo_tick(void *context)
         size_t i = demo->step;
         bool press = i < ARRAY_SIZE(chord);
         int key = chord[press ? i : 2 * ARRAY_SIZE(chord) - 1 - i];
-        midi_input_send(&demo->channels, now, press ? MidiTypeNoteOn : MidiTypeNoteOff, 0, key, press ? 92 : 0);
+        midi_input_send(&demo->channels, press ? MidiTypeNoteOn : MidiTypeNoteOff, 0, key, press ? 92 : 0);
         demo->step = (i + 1) % (2 * ARRAY_SIZE(chord));
         demo->next = now + .5;
     }

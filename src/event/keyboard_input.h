@@ -4,19 +4,18 @@
 #include "./control_queue.h"
 #include "./keyboard_state.h"
 
-static void keyboard_input_press(ControlEvent *event, void *target)
+static void keyboard_input_press(const ControlMessage *message)
 {
-    keyboard_state_press(target, event->key.keyboard);
+    keyboard_state_press(message->target, message->key);
 }
 
-bool keyboard_input_send(Keys *keys, double time, int key)
+static inline bool keyboard_input_send(Keys *keys, int key)
 {
-    if (!keys || (unsigned)key >= sizeof(keys->presses) / sizeof(*keys->presses))
+    if (!keys || (unsigned)key >= KEYBOARD_KEY_COUNT)
     {
         return false;
     }
-    ControlEvent event = {.time = time, .key = {.type = ControlEventTypeKeyboard, .keyboard = key}};
-    return control_queue_send((ControlMessage){event, keyboard_input_press, keys}, false);
+    return control_queue_send((ControlMessage){.target = keys, .apply = keyboard_input_press, .key = key}, false);
 }
 
 #endif // CSYNTH_KEYBOARD_INPUT_H

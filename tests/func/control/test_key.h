@@ -10,11 +10,11 @@ void test_key(void)
     assert_double_equal(gen_eval(gen, NULL), 0.0000000000000000);
     assert_double_equal(gen_eval(gen, NULL), 0.0000000000000000);
     assert_double_equal(gen_eval(gen, NULL), 0.0000000000000000);
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 2, 127});
+    midi_state_receive(&m, MidiTypeNoteOn, 2, 127);
     assert_double_equal(gen_eval(gen, NULL), 0.0000000000000000);
     assert_double_equal(gen_eval(gen, NULL), 0.2000000000000000);
     assert_double_equal(gen_eval(gen, NULL), 0.4000000000000000);
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOff, 0, 2, 127});
+    midi_state_receive(&m, MidiTypeNoteOff, 2, 127);
     assert_double_equal(gen_eval(gen, NULL), 0.0000000000000000);
     assert_double_equal(gen_eval(gen, NULL), 0.0000000000000000);
     assert_double_equal(gen_eval(gen, NULL), 0.0000000000000000);

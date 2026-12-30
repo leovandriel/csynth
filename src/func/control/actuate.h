@@ -3,7 +3,6 @@
 
 #include "../../core/func.h"
 #include "../../core/gen.h"
-#include "../../event/control_event.h"
 #include "../../event/keyboard_state.h"
 
 typedef struct
@@ -13,13 +12,12 @@ typedef struct
     bool completed;
 } ActuateContext;
 
-static double actuate_eval(__U size_t count, __U Gen **args, Eval *eval, void *context)
+static double actuate_eval(__U size_t count, __U Gen **args, __U Eval *eval, void *context)
 {
     ActuateContext *press = context;
     if (!press->completed)
     {
         keyboard_state_press(press->keys, press->key);
-        control_event_broadcast_keyboard(eval ? eval->wall_time : 0, press->key);
         press->completed = true;
     }
     return 0;

@@ -8,11 +8,11 @@ void test_pad(void)
     Gen *drum = gen_create(pad(&m, 2, age));
     assert_not_null(drum);
     assert_double_equal(gen_eval(drum, NULL), 0);
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 2, 127});
+    midi_state_receive(&m, MidiTypeNoteOn, 2, 127);
     assert_double_equal(gen_eval(drum, NULL), 1);
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOff, 0, 2, 0});
+    midi_state_receive(&m, MidiTypeNoteOff, 2, 0);
     assert_double_equal(gen_eval(drum, NULL), 2);
-    midi_state_receive(&m, (MidiKey){MidiTypeNoteOn, 0, 2, 64});
+    midi_state_receive(&m, MidiTypeNoteOn, 2, 64);
     assert_double_equal(gen_eval(drum, NULL), 64. / 127);
     gen_reset(drum);
     assert_double_equal(gen_eval(drum, NULL), 0);
