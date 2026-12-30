@@ -25,6 +25,9 @@ typedef enum
     PanelSpectrogram
 } PanelKind;
 
+struct VizRender;
+struct PanelView;
+
 typedef struct VizPanel
 {
     const char *name;
@@ -33,6 +36,8 @@ typedef struct VizPanel
     PanelKind kind;
     union
     {
+        // A plot can draw its own history on the UI thread.
+        void (*draw)(struct VizRender *, const struct PanelView *);
         const atomic_uchar *notes;
         int key;
         struct

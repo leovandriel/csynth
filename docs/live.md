@@ -113,6 +113,10 @@ Panels stack vertically. Use `row(...)` for side-by-side panels and
 Click a tab or press Tab or Shift+Tab to switch. Closing the window leaves
 playback running. Press Esc or Ctrl+C to stop.
 
+In the breakbeat demo, press Shift+Tab from the overview to jump to
+[Silk](../demo/live/silk.h). Its custom `draw` function turns the last
+bar of the left channel into trails of light.
+
 In the [mixer](../demo/live/mixer.c), each slider sets a number and each
 button sends a press to the same `Keys` as the keyboard. Press D or B to
 mute the drums or bass while both keep time. Space pauses and resumes both

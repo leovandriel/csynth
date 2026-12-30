@@ -19,7 +19,7 @@ typedef struct
     double seconds;
 } VizPage;
 
-typedef struct
+typedef struct VizRender
 {
     SDL_Window *window;
     SDL_Renderer *renderer;
@@ -146,7 +146,6 @@ static void viz_render_scroll(SDL_Renderer *renderer, SDL_Texture *texture, int 
 // A late point can still fill a gap in the visible part of the history.
 static void viz_render_point(VizRender *view, PanelView *row, TracePoint p)
 {
-    PanelKind kind = row->panel.kind;
     double position = p.time * VIZ_WIDTH / row->seconds;
     if (!(position >= 0 && position < 0x1p64))
     {
@@ -177,7 +176,7 @@ static void viz_render_point(VizRender *view, PanelView *row, TracePoint p)
         return;
     }
     int x = (int)(column % VIZ_WIDTH);
-    if (kind == PanelPlot)
+    if (row->history)
     {
         panel_include(&row->history[x], p.value, p.value);
     }
@@ -215,7 +214,7 @@ static void viz_render_read(VizRender *view)
     for (int i = 0; i < view->count; i++)
     {
         PanelView *row = &view->items[i];
-        if (row->panel.kind == PanelPlot || row->panel.kind == PanelSpectrogram)
+        if (row->history || row->panel.kind == PanelSpectrogram)
         {
             viz_render_point(view, row, (TracePoint){view->now, NAN});
         }
@@ -229,7 +228,7 @@ static SDL_Rect viz_render_rect(PanelBox box, int width, int height)
     return (SDL_Rect){x, y, (int)round(box.right * width) - x, (int)round(box.bottom * height) - y};
 }
 
-static SDL_Rect viz_render_panel_rect(VizRender *view, PanelView *row)
+static SDL_Rect viz_render_panel_rect(VizRender *view, const PanelView *row)
 {
     int top = view->page_count > 1 ? VIZ_TAB_HEIGHT * view->scale : 0;
     SDL_Rect box = viz_render_rect(row->box, view->width, view->height - top - 24 * view->scale);
@@ -627,6 +626,13 @@ static void viz_render_traces(VizRender *view)
         if (p.kind == PanelGauge)
         {
             viz_render_gauge(view, row, box);
+            continue;
+        }
+        if (p.kind == PanelPlot && p.draw)
+        {
+            SDL_RenderSetClipRect(r, &box);
+            p.draw(view, row);
+            SDL_RenderSetClipRect(r, NULL);
             continue;
         }
         if (box.h >= 48 * scale)

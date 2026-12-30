@@ -142,12 +142,21 @@ static void test_viz_attack(void)
     func_free();
 }
 
+static void test_viz_draw_mix(VizRender *view, const PanelView *plot)
+{
+    assert_long_equal(view->active, 2);
+    assert(SDL_RenderIsClipEnabled(view->renderer));
+    assert_double_equal(plot->history[0].high, .125);
+}
+
 static void test_viz_tabs(void)
 {
     Trace tone = {0}, mix = {0};
+    VizPanel custom = plot(&mix, "mix");
+    custom.draw = test_viz_draw_mix;
     RunLoop loop = viz_time(2, tab("overview", plot(&tone, "tone"), scope(&tone, "tone")),
                             tab_time("detail", 1, row(spectrum(&tone, "tone"), plot(&tone, "tone"))),
-                            tab("mix", scope(&mix, "mix"), plot(&mix, "mix")));
+                            tab("mix", scope(&mix, "mix"), custom));
     Viz *run = loop.context;
     VizRender *view = &run->display;
     assert_long_equal(loop.init(run), csErrorNone);
@@ -170,6 +179,7 @@ static void test_viz_tabs(void)
     assert_long_equal(view->items[3].column, 16);
     assert_long_equal(view->items[5].column, 8);
     assert_double_equal(view->items[5].history[0].high, .125);
+    assert_ptr_equal(view->items[4].signal, view->items[5].signal);
 
     SDL_Event next = {.key = {.type = SDL_KEYDOWN, .keysym.sym = SDLK_TAB}};
     for (int i = 1; i <= 3; i++)
