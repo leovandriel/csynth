@@ -14,38 +14,12 @@
 #include "./looper.h"
 #include "./midi_keyboard.h"
 #include "./midi_value.h"
-#include "./mute.h"
 #include "./pad.h"
-#include "./pause.h"
 #include "./replay.h"
-#include "./selector.h"
-#include "./stepper.h"
 #include "./track.h"
 
 #define DEFAULT_REC_FILENAME "output/default.rec"
 #define DEFAULT_POLYPHONY 10
-
-/** @brief Shorthand for `mute_create`, starting unmuted. */
-Func *mute(int key, Func *input) { return mute_create(key, 0, input); }
-/** @brief Shorthand for `mute_create`, starting muted. */
-Func *unmute(int key, Func *input) { return mute_create(key, 1, input); }
-
-/** @brief Shorthand for `pause_create`, starting paused. */
-Func *pause_play(int key, Func *input) { return pause_create(key, 0, 0, input); }
-/** @brief Shorthand for `pause_create`, starting playing. */
-Func *play_pause(int key, Func *input) { return pause_create(key, 0, 1, input); }
-/** @brief Shorthand for `pause_create`, starting paused and reset on play. */
-Func *pause_reset(int key, Func *input) { return pause_create(key, 1, 0, input); }
-/** @brief Shorthand for `pause_create`, starting playing and reset on pause. */
-Func *reset_pause(int key, Func *input) { return pause_create(key, 1, 1, input); }
-
-/** @brief Shorthand for `selector_create`. */
-#define selector(key, ...) (selector_create(key, ARGS_FUNC(__VA_ARGS__)))
-
-/** @brief Shorthand for `stepper_create`. */
-Func *stepper(int key, double value, double delta) { return stepper_create(key, value, delta, -FLT_MAX, FLT_MAX, 0); }
-/** @brief Shorthand for `stepper_create` with relative increments. */
-Func *stepper_rel(int key, double value, double perc) { return stepper_create(key, value, perc, -FLT_MAX, FLT_MAX, 1); }
 
 /** @brief Shorthand for `track_create`. */
 Func *track(const char *filename, Func *input) { return track_create(filename, input); }

@@ -8,7 +8,7 @@ void test_actuate(void)
     Func *age = add_(1, sum(_(1)));
     Gen *drum = gen_create(tap(&keys, 'm', age));
     Gen *silent = gen_create(tap(&other, 'm', age));
-    Gen *gate = gen_create(mute('m', ONE));
+    Gen *gate = gen_create(mute(&keys, 'm', ONE));
     Gen *press = gen_create(actuate(&keys, 'm'));
     Eval eval = {0};
     control_queue_start();

@@ -1,5 +1,5 @@
 #include "../../../src/func/comp/comps.h"
-#include "../../../src/func/control/selector.h"
+#include "../../../src/func/control/keys.h"
 #include "../../../src/func/filter/filters.h"
 #include "../../util/test.h"
 
@@ -28,14 +28,14 @@ void test_pick(void)
     gen_free(notes);
 
     // A held keyboard note keeps its instrument until the next strike.
-    Gen *note = gen_create(pick(sample(selector_create(' ', ARGS_FUNC(ZERO, ONE))), _(1), _(2)));
+    Keys keys = {0};
+    Gen *note = gen_create(pick(sample(presses(&keys, ' ')), _(1), _(2)));
     assert_double_equal(gen_eval(note, NULL), 1);
-    control_event_broadcast_keyboard(0, ' ');
+    keyboard_state_press(&keys, ' ');
     assert_double_equal(gen_eval(note, NULL), 1);
     gen_reset(note);
     assert_double_equal(gen_eval(note, NULL), 2);
     gen_free(note);
-    assert_long_equal(control_event_count(), 0);
 
     Gen *empty = gen_create(pick(ONE));
     assert_double_equal(gen_eval(empty, NULL), 0);

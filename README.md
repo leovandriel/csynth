@@ -311,20 +311,19 @@ destination with the event. The audio thread updates it before the next
 block. In your own render loop you can update a variable between samples
 and read it with [field](demo/func/gen/field.c).
 
-[play_keyboard.h](src/run/play_keyboard.h) also supports event-based
-controls such as [mute](src/func/control/mute.h), which switches the sound
-off and on at every space bar press.
+Use `presses` as an index. [pick](demo/func/control/selector.c) wraps around
+and advances only the selected input. To [pause](demo/func/control/pause.c)
+a sound, pick between it and silence. To [mute](demo/func/control/mute.c)
+it while it keeps playing, change its gain instead.
 
 ```c
-    play_keyboard(mute(' ', sine(A4)));
+    Keys keys = {0};
+    func voice = pick(presses(&keys, ' '), sine(A3), sine(A4), sine(A5));
+    return play(mute(&keys, 'm', voice), computer(&keys));
 ```
 
-There is also [stepper](src/func/control/stepper.h) to control with the up/down
-keys and [selector](src/func/control/selector.h) to switch between functions:
-
-```c
-    play_keyboard(selector(' ', sine(A3), sine(A4), sine(A5)));
-```
+`toggle(&keys, 'x')` starts at zero and alternates between one and zero.
+For [pitch steps](demo/func/control/stepper.c), subtract the counts of two keys.
 
 [Record](demo/func/control/track.c) with `track("output/keys.rec", melody)`.
 [Replay](demo/func/control/replay.c) the same presses on another instrument
@@ -339,7 +338,7 @@ by passing the same `Keys` to the recording and the instrument.
 For a [programmed press](demo/func/control/actuate.c), put
 `actuate(&keys, 'q')` before `tap(&keys, 'q', drum)` in `add`. The press
 fires once and can fire again after a reset. Both `actuate` and `replay`
-also reach event listeners such as `mute` and `track`.
+update the same counts that `presses` reads.
 
 To see a changing value in the terminal, wrap the signal in `label`
 and pass [report_run(stderr)](src/run/report.h) to `play`.

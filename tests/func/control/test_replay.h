@@ -9,7 +9,7 @@ static void test_replay_events(void)
     FILE *file = fmemopen_(recording, sizeof(recording), "r");
     assert_not_null(file);
     Keys keys = {0};
-    Func *notes = add(unmute('a', _(1)), unmute('b', _(2)));
+    Func *notes = add(toggle(&keys, 'a'), mul_(2, toggle(&keys, 'b')));
     Gen *gen = gen_create(replay_create_file(&keys, file, _(.25), notes));
     assert_long_equal(fclose_(file), 0);
     for (int pass = 0; pass < 2; pass++)

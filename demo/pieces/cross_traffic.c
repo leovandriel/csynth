@@ -20,10 +20,14 @@ int main(int argc, char **argv)
     func hats = mul(accents, loop_(2, cycle(steady, steady, steady, fill)));
 
     // Space changes the bass line. Keys 1–4 toggle the individual parts.
-    func notes = selector(' ', seq_loop_(.5, D2, F2, A2, C3), seq_loop_(.5, D2, C3, Bb2, G2));
+    Keys keys = {0};
+    func notes = pick(presses(&keys, ' '), seq_loop_(.5, D2, F2, A2, C3), seq_loop_(.5, D2, C3, Bb2, G2));
     func pulse = loop_(2, bar(".  .  . . .   . ", decay_env_(.1)));
     func bass = mul(pulse, triangle(notes));
-    func kit = add(mute('1', kick), mute('2', backbeat), mute('3', hats));
-    func mix = add(mul_(.55, kit), mul_(.4, mute('4', bass)));
-    return cli_keyboard(argc, argv, mix);
+    func kit = add(
+        mute(&keys, '1', kick),
+        mute(&keys, '2', backbeat),
+        mute(&keys, '3', hats));
+    func mix = add(mul_(.55, kit), mul_(.4, mute(&keys, '4', bass)));
+    return cli_keyboard(argc, argv, &keys, mix);
 }

@@ -76,11 +76,6 @@ RunLoop terminal_run_with(Keys *keys, int exit_key)
     };
 }
 
-RunLoop terminal_run(void)
-{
-    return terminal_run_with(NULL, EXIT_KEY);
-}
-
 /** Read terminal presses into caller-owned keys. Leave redirected input alone. */
 #define computer(__keys) (isatty(STDIN_FILENO) ? terminal_run_with((__keys), EXIT_KEY) : (RunLoop){0})
 

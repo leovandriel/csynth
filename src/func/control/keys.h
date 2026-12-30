@@ -2,8 +2,8 @@
 #define CSYNTH_KEYS_H
 
 #include "../../event/keyboard_state.h"
+#include "../comp/comps.h"
 #include "../gen/field.h"
-#include "../time/times.h"
 
 static const char KEYBOARD_KEYS[] = "zsxdcvgbhnjm,l.;/";
 
@@ -16,6 +16,12 @@ Func *presses(Keys *keys, unsigned key)
     }
     return field(&keys->presses[key]);
 }
+
+/** Start at zero and alternate between one and zero on each press. */
+Func *toggle(Keys *keys, unsigned key) { return pick(presses(keys, key), _(0), _(1)); }
+
+/** Alternate between playing and silence while the input keeps advancing. */
+Func *mute(Keys *keys, unsigned key, Func *input) { return mul(pick(presses(keys, key), _(1), _(0)), input); }
 
 /** Retrigger when the press count changes. Remember the last count across resets. */
 Func *tap(Keys *keys, unsigned key, Func *input)

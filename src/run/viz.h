@@ -198,7 +198,7 @@ static csError viz_init(void *context)
 static int viz_terminal_key(Viz *view)
 {
     // Wait until all run loops have initialized. Leave redirected input and
-    // terminals already managed by terminal_run() alone.
+    // terminals already managed by computer() alone.
     if (!view->terminal_checked)
     {
         view->terminal_checked = true;

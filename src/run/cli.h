@@ -154,7 +154,7 @@ static csError cli_range(const Cli *options, size_t rate, size_t length, size_t 
     return csErrorNone;
 }
 
-static csError cli_play(const Cli *options, size_t count, Func **channels, size_t rate, size_t start, size_t frames, double gain, bool keyboard)
+static csError cli_play(const Cli *options, size_t count, Func **channels, size_t rate, size_t start, size_t frames, double gain, Keys *keys)
 {
     RunLoop audio = options->perf ? perf_run_channels(count, channels) : player_run_channels(count, channels);
     if (!audio.context)
@@ -166,7 +166,7 @@ static csError cli_play(const Cli *options, size_t count, Func **channels, size_
     player->gain = gain;
     player->start = start;
 
-    RunLoop loops[5] = {audio, keyboard && isatty(STDIN_FILENO) ? terminal_run() : interrupt_run(), sleep_run(PLAY_SLEEP_DURATION)};
+    RunLoop loops[5] = {audio, keys && isatty(STDIN_FILENO) ? terminal_run_with(keys, EXIT_KEY) : interrupt_run(), sleep_run(PLAY_SLEEP_DURATION)};
     size_t n = 3;
     if (frames)
     {
@@ -175,7 +175,7 @@ static csError cli_play(const Cli *options, size_t count, Func **channels, size_
 #ifdef CSYNTH_CLI_VIZ
     if (options->viz)
     {
-        loops[n++] = viz();
+        loops[n++] = viz_keys(keys);
     }
 #endif
     return run_loop_run(n, loops);
@@ -206,7 +206,7 @@ static csError cli_buffer(const Cli *options, PcmBuffer song)
     }
     if (!error && options->play)
     {
-        error = cli_play(options, song.channel_count, mix, song.sample_rate, 0, song.sample_count, options->gain, false);
+        error = cli_play(options, song.channel_count, mix, song.sample_rate, 0, song.sample_count, options->gain, NULL);
     }
     return error;
 }
@@ -233,7 +233,7 @@ csError cli_pcm(const Cli *options, PcmBuffer song)
     return error;
 }
 
-static csError cli_score(const Cli *options, double duration, bool keyboard, size_t count, Func **channels)
+static csError cli_score(const Cli *options, double duration, Keys *keys, size_t count, Func **channels)
 {
     double length = duration * SAMPLE_RATE + .5;
     if (!(duration >= 0 && length <= UINT32_MAX) || (duration && length < 1))
@@ -249,7 +249,7 @@ static csError cli_score(const Cli *options, double duration, bool keyboard, siz
     double gain = options->gain * PLAYER_GAIN;
     if (!options->filename[0])
     {
-        return cli_play(options, count, channels, SAMPLE_RATE, start, frames, gain, keyboard);
+        return cli_play(options, count, channels, SAMPLE_RATE, start, frames, gain, keys);
     }
 
     // Keep file I/O off the audio thread. For --write --play, replay the
@@ -271,13 +271,13 @@ static csError cli_score(const Cli *options, double duration, bool keyboard, siz
     return error;
 }
 
-static csError cli_run(int argc, char **argv, double duration, bool keyboard, size_t count, Func **channels)
+static csError cli_run(int argc, char **argv, double duration, Keys *keys, size_t count, Func **channels)
 {
     Cli options;
     csError error = cli_parse(argc, argv, &options);
     if (!error && !options.help)
     {
-        error = cli_score(&options, duration, keyboard, count, channels);
+        error = cli_score(&options, duration, keys, count, channels);
     }
     cleanup_all();
     return error;
@@ -298,10 +298,10 @@ static csError cli_run(int argc, char **argv, double duration, bool keyboard, si
  * Undertow, cli_pcm selects the excerpt after the full render.
  * See --help for all flags. The demos enable --viz when sdl2-config is available.
  */
-csError cli_time(int argc, char **argv, double duration, Func *input) { return cli_run(argc, argv, duration, false, ARGS_FUNC(input)); }
-csError cli_time_stereo(int argc, char **argv, double duration, Func *left, Func *right) { return cli_run(argc, argv, duration, false, ARGS_FUNC(left, right)); }
+csError cli_time(int argc, char **argv, double duration, Func *input) { return cli_run(argc, argv, duration, NULL, ARGS_FUNC(input)); }
+csError cli_time_stereo(int argc, char **argv, double duration, Func *left, Func *right) { return cli_run(argc, argv, duration, NULL, ARGS_FUNC(left, right)); }
 csError cli(int argc, char **argv, Func *input) { return cli_time(argc, argv, 0, input); }
 csError cli_stereo(int argc, char **argv, Func *left, Func *right) { return cli_time_stereo(argc, argv, 0, left, right); }
-csError cli_keyboard(int argc, char **argv, Func *input) { return cli_run(argc, argv, 0, true, ARGS_FUNC(input)); }
+csError cli_keyboard(int argc, char **argv, Keys *keys, Func *input) { return cli_run(argc, argv, 0, keys, ARGS_FUNC(input)); }
 
 #endif // CSYNTH_CLI_H

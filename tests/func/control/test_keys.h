@@ -35,6 +35,19 @@ void test_keys(void)
     assert_double_equal(s->channels[0]->value, 0);
     assert_double_equal(s->channels[1]->value, 2);
     sampler_free(s);
+    // Muting keeps time. Pausing a branch leaves it at the same sample.
+    Gen *gain = gen_create(mute(&keys, 'm', sum(_(1))));
+    Gen *paused = gen_create(pick(presses(&keys, 'm'), sum(_(1)), _(0)));
+    assert_double_equal(gen_eval(gain, NULL), 0);
+    assert_double_equal(gen_eval(paused, NULL), 0);
+    keyboard_state_press(&keys, 'm');
+    assert_double_equal(gen_eval(gain, NULL), 0);
+    assert_double_equal(gen_eval(paused, NULL), 0);
+    keyboard_state_press(&keys, 'm');
+    assert_double_equal(gen_eval(gain, NULL), 2);
+    assert_double_equal(gen_eval(paused, NULL), 1);
+    gen_free(gain);
+    gen_free(paused);
     logger_set_level(LoggerLevelMute);
     assert_null(presses(&keys, 128));
     assert_null(presses(NULL, 'q'));

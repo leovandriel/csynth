@@ -39,7 +39,6 @@ static struct
             "./src/run/player_run.h",
             "./src/run/perf.h",
             "./src/run/play.h",
-            "./src/run/play_keyboard.h",
             "./src/run/midi_run.h",
             "./src/run/viz.h",
             "./tests/io/test_player.h",

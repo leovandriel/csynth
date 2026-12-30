@@ -3,8 +3,8 @@
 #include "../../src/event/keyboard_input.h"
 #include "../../src/event/midi_input.h"
 #include "../../src/func/control/key.h"
+#include "../../src/func/control/keys.h"
 #include "../../src/func/control/midi_keyboard.h"
-#include "../../src/func/control/selector.h"
 #include "../util/test.h"
 
 static void test_midi_destinations(void)
@@ -96,13 +96,20 @@ static void test_input_overflow(void)
     func_free();
 }
 
+typedef struct
+{
+    Keys keys;
+    MidiChannels channels;
+} TestInputs;
+
 static void *test_input_producer(void *context)
 {
+    TestInputs *inputs = context;
     for (int i = 0; i < 10000; i++)
     {
-        keyboard_input_send(NULL, i, 'x');
-        midi_input_send(context, i, MidiTypeNoteOn, 0, 60, 64);
-        midi_input_send(context, i, MidiTypeNoteOff, 0, 60, 0);
+        keyboard_input_send(&inputs->keys, i, 'x');
+        midi_input_send(&inputs->channels, i, MidiTypeNoteOn, 0, 60, 64);
+        midi_input_send(&inputs->channels, i, MidiTypeNoteOff, 0, 60, 0);
     }
     return NULL;
 }
@@ -110,12 +117,12 @@ static void *test_input_producer(void *context)
 static void test_concurrent_input(void)
 {
     Midi m = {0};
-    MidiChannels channels = {.channel = {[1] = &m}};
-    Gen *selector = gen_create(selector_create('x', ARGS_FUNC(_(1), _(2))));
+    TestInputs inputs = {.channels.channel = {[1] = &m}};
+    Gen *selector = gen_create(pick(presses(&inputs.keys, 'x'), _(1), _(2)));
     Gen *keyboard = gen_create(midi_keyboard_create(&m, 2, const_(1)));
     pthread_t producer;
     control_queue_start();
-    assert_long_equal(pthread_create(&producer, NULL, test_input_producer, &channels), 0);
+    assert_long_equal(pthread_create(&producer, NULL, test_input_producer, &inputs), 0);
     for (int i = 0; i < 10000; i++)
     {
         control_queue_drain();
