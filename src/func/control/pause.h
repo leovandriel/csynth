@@ -4,7 +4,6 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 #include "../../event/control_event.h"
-#include "../../event/state_event.h"
 
 /** @see pause_create */
 typedef struct
@@ -39,15 +38,7 @@ static void pause_handle_event(ControlEvent *event, void *context_)
     {
         context->paused = !context->paused;
         context->reset = context->play_reset;
-        state_event_broadcast(event->time, StateEventKeyTypeControl, &context->key, StateEventValueTypeBool, &context->paused);
     }
-}
-
-static csError pause_init(__U size_t count, __U Gen **args, void *context_)
-{
-    PauseContext *context = (PauseContext *)context_;
-    state_event_broadcast(0, StateEventKeyTypeControl, &context->key, StateEventValueTypeBool, &context->paused);
-    return control_event_add(&context->parent);
 }
 
 /**
@@ -70,7 +61,7 @@ Func *pause_create(int key, bool play_reset, bool paused, Func *input)
         .play_reset = play_reset,
         .paused = paused,
     };
-    return func_create(pause_init, pause_eval, control_event_free, NULL, sizeof(PauseContext), &initial, FuncFlagNone, input);
+    return func_create(control_event_init, pause_eval, control_event_free, NULL, sizeof(PauseContext), &initial, FuncFlagNone, input);
 }
 
 #endif // CSYNTH_PAUSE_H

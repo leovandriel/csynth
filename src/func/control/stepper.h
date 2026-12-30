@@ -6,7 +6,6 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 #include "../../event/control_event.h"
-#include "../../event/state_event.h"
 #include "../gen/const.h"
 
 /** @see stepper_create */
@@ -42,7 +41,6 @@ static void stepper_handle_event(ControlEvent *event, void *context_)
     if (control_event_key_equal(event->key, context->key) && !context->active)
     {
         context->active = true;
-        state_event_broadcast(event->time, StateEventKeyTypeControl, &context->key, StateEventValueTypeSelected, &context->active);
     }
     else if (context->active && event->key.keyboard == KEYBOARD_EVENT_UP)
     {
@@ -58,7 +56,6 @@ static void stepper_handle_event(ControlEvent *event, void *context_)
         {
             context->value = context->max;
         }
-        state_event_broadcast(event->time, StateEventKeyTypeControl, &context->key, StateEventValueTypeDouble, &context->value);
     }
     else if (context->active && event->key.keyboard == KEYBOARD_EVENT_DOWN)
     {
@@ -74,20 +71,11 @@ static void stepper_handle_event(ControlEvent *event, void *context_)
         {
             context->value = context->min;
         }
-        state_event_broadcast(event->time, StateEventKeyTypeControl, &context->key, StateEventValueTypeDouble, &context->value);
     }
     else
     {
         context->active = false;
-        state_event_broadcast(event->time, StateEventKeyTypeControl, &context->key, StateEventValueTypeSelected, &context->active);
     }
-}
-
-static csError stepper_init(__U size_t count, __U Gen **args, void *context_)
-{
-    StepperContext *context = (StepperContext *)context_;
-    state_event_broadcast(0, StateEventKeyTypeControl, &context->key, StateEventValueTypeDouble, &context->value);
-    return control_event_add(&context->parent);
 }
 
 /**
@@ -115,7 +103,7 @@ Func *stepper_create(int key, double value, double step, double min, double max,
         .max = max,
         .rel = rel,
     };
-    return func_create(stepper_init, stepper_eval, control_event_free, NULL, sizeof(StepperContext), &initial, FuncFlagSkipReset);
+    return func_create(control_event_init, stepper_eval, control_event_free, NULL, sizeof(StepperContext), &initial, FuncFlagSkipReset);
 }
 
 #endif // CSYNTH_STEPPER_H

@@ -4,7 +4,6 @@
 #include "./core/func.h"
 #include "./event/event.h"
 #include "./io/file.h"
-#include "./ui/display.h"
 
 /**
  * @brief Cleanup allocations and resources.
@@ -12,7 +11,6 @@
 void cleanup_all(void)
 {
     event_free();
-    display_free();
     func_free();
 #ifdef ALLOC_TRACE
     if (!alloc_list_is_empty())

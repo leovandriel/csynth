@@ -341,8 +341,8 @@ For a [programmed press](demo/func/control/actuate.c), put
 fires once and can fire again after a reset. Both `actuate` and `replay`
 also reach event listeners such as `mute` and `track`.
 
-In a custom run loop, you can use [display](src/ui/display.h) to show
-switches and numerical values in the terminal.
+To see a changing value in the terminal, wrap the signal in `label`
+and pass [report_run(stderr)](src/run/report.h) to `play`.
 
 While most keys can be indicated by a char, some (e.g. arrow keys) require
 escape codes. To see how keys map to numbers, run:

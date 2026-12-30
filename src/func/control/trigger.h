@@ -4,7 +4,6 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 #include "../../event/control_event.h"
-#include "../../event/state_event.h"
 
 /** @see trigger_create */
 typedef struct
@@ -37,15 +36,7 @@ static void trigger_handle_event(ControlEvent *event, void *context_)
     {
         context->on = true;
         context->reset = true;
-        state_event_broadcast(event->time, StateEventKeyTypeControl, &context->key, StateEventValueTypeTrigger, &context->on);
     }
-}
-
-static csError trigger_init(__U size_t count, __U Gen **args, void *context_)
-{
-    TriggerContext *context = (TriggerContext *)context_;
-    state_event_broadcast(0, StateEventKeyTypeControl, &context->key, StateEventValueTypeTrigger, &context->on);
-    return control_event_add(&context->parent);
 }
 
 /**
@@ -66,7 +57,7 @@ Func *trigger_create(int key, Func *input)
             .type = ControlEventTypeKeyboard,
             .keyboard = key,
         }};
-    return func_create(trigger_init, trigger_eval, control_event_free, NULL, sizeof(TriggerContext), &initial, FuncFlagNone, input);
+    return func_create(control_event_init, trigger_eval, control_event_free, NULL, sizeof(TriggerContext), &initial, FuncFlagNone, input);
 }
 
 #endif // CSYNTH_TRIGGER_H

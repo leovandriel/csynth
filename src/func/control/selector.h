@@ -4,7 +4,6 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 #include "../../event/control_event.h"
-#include "../../event/state_event.h"
 #include "../gen/const.h"
 
 /** @see selector_create */
@@ -35,15 +34,7 @@ static void selector_handle_event(ControlEvent *event, void *context_)
         {
             context->selected = 0;
         }
-        state_event_broadcast(event->time, StateEventKeyTypeControl, &context->key, StateEventValueTypeSize, &context->selected);
     }
-}
-
-static csError selector_init(__U size_t count, __U Gen **args, void *context_)
-{
-    SelectorContext *context = (SelectorContext *)context_;
-    state_event_broadcast(0, StateEventKeyTypeControl, &context->key, StateEventValueTypeSize, &context->selected);
-    return control_event_add(&context->parent);
 }
 
 /**
@@ -68,7 +59,7 @@ Func *selector_create(int key, size_t count, Func **args)
         },
         .count = count,
     };
-    return func_create_args(selector_init, selector_eval, control_event_free, NULL, sizeof(SelectorContext), &initial, FuncFlagSkipReset, count, args, "input");
+    return func_create_args(control_event_init, selector_eval, control_event_free, NULL, sizeof(SelectorContext), &initial, FuncFlagSkipReset, count, args, "input");
 }
 
 #endif // CSYNTH_SELECTOR_H

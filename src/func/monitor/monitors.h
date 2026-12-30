@@ -1,7 +1,6 @@
 #ifndef CSYNTH_MONITORS_H
 #define CSYNTH_MONITORS_H
 
-#include "../../ui/display.h"
 #include "../op/ops.h"
 #include "./dump.h"
 #include "./fps.h"
@@ -27,19 +26,7 @@ Func *log10sec(Func *input) { return dump_seconds(10, .1, input); }
 /** @brief Shorthand for `print_create`. */
 Func *print(const char *text, Func *input) { return print_create(text, input); }
 
-/** @brief Shorthand for `fps_create`, including a display label. */
-Func *fps(const char *label, Func *input)
-{
-    display_label(label);
-    return fps_create(label, input);
-}
-
-/** @brief Shorthand for `mem_create`, including an alloc and free label. */
-Func *mem(Func *input)
-{
-    display_label("alloc");
-    display_label("free");
-    return mem_create(input);
-}
+Func *fps(const char *label, Func *input) { return fps_create(label, input); }
+Func *mem(Func *input) { return mem_create(input); }
 
 #endif // CSYNTH_MONITORS_H

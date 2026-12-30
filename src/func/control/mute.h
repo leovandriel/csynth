@@ -4,7 +4,6 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 #include "../../event/control_event.h"
-#include "../../event/state_event.h"
 
 /** @see mute_create */
 typedef struct
@@ -30,15 +29,7 @@ static void mute_handle_event(ControlEvent *event, void *context_)
     if (control_event_key_equal(event->key, context->key))
     {
         context->muted = !context->muted;
-        state_event_broadcast(event->time, StateEventKeyTypeControl, &context->key, StateEventValueTypeBoolInv, &context->muted);
     }
-}
-
-static csError mute_init(__U size_t count, __U Gen **args, void *context_)
-{
-    MuteContext *context = (MuteContext *)context_;
-    state_event_broadcast(0, StateEventKeyTypeControl, &context->key, StateEventValueTypeBoolInv, &context->muted);
-    return control_event_add(&context->parent);
 }
 
 /**
@@ -59,7 +50,7 @@ Func *mute_create(int key, bool muted, Func *input)
         },
         .muted = muted,
     };
-    return func_create(mute_init, mute_eval, control_event_free, NULL, sizeof(MuteContext), &initial, FuncFlagNone, input);
+    return func_create(control_event_init, mute_eval, control_event_free, NULL, sizeof(MuteContext), &initial, FuncFlagNone, input);
 }
 
 #endif // CSYNTH_MUTE_H

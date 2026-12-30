@@ -7,7 +7,6 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 #include "../../event/control_event.h"
-#include "../../event/state_event.h"
 #include "../../mem/buffer.h"
 
 /** @see looper_create */
@@ -73,15 +72,7 @@ static void looper_handle_event(ControlEvent *event, void *context_)
         {
             context->reset = true;
         }
-        state_event_broadcast(event->time, StateEventKeyTypeControl, &context->key, StateEventValueTypeBoolInv, &context->recording);
     }
-}
-
-static csError looper_init(__U size_t count, __U Gen **args, void *context_)
-{
-    LooperContext *context = (LooperContext *)context_;
-    state_event_broadcast(0, StateEventKeyTypeControl, &context->key, StateEventValueTypeBoolInv, &context->recording);
-    return control_event_add(&context->parent);
 }
 
 static void looper_reset(void *context_, __U const void *initial_)
@@ -117,7 +108,7 @@ Func *looper_keyboard_create(int key, Func *tick, Func *input)
             .keyboard = key,
         },
     };
-    Func *func = func_create(looper_init, looper_eval, looper_free, NULL, sizeof(LooperContext), &initial, FuncFlagNone, tick, input);
+    Func *func = func_create(control_event_init, looper_eval, looper_free, NULL, sizeof(LooperContext), &initial, FuncFlagNone, tick, input);
     return func_with_reset(func, looper_reset);
 }
 
@@ -144,7 +135,7 @@ Func *looper_midi_create(int channel, int control, Func *tick, Func *input)
             },
         },
     };
-    Func *func = func_create(looper_init, looper_eval, looper_free, NULL, sizeof(LooperContext), &initial, FuncFlagNone, tick, input);
+    Func *func = func_create(control_event_init, looper_eval, looper_free, NULL, sizeof(LooperContext), &initial, FuncFlagNone, tick, input);
     return func_with_reset(func, looper_reset);
 }
 
