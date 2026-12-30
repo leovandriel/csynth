@@ -25,7 +25,7 @@ static csError report_init(void *context)
 {
     Report *report = context;
     size_t count = 0;
-    for (Trace *t = trace_buffer_list; t; t = t->next)
+    for (LabelTrack *t = trace_buffer_list; t; t = t->next)
     {
         for (TraceInstance *v = t->instances; v; v = v->next)
         {
@@ -41,7 +41,7 @@ static csError report_init(void *context)
     {
         return csErrorMemoryAlloc;
     }
-    for (Trace *t = trace_buffer_list; t; t = t->next)
+    for (LabelTrack *t = trace_buffer_list; t; t = t->next)
     {
         size_t index = 0;
         for (TraceInstance *v = t->instances; v; v = v->next)

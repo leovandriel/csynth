@@ -5,7 +5,7 @@ void test_panel(void)
 {
     // The same captured signal can span values well above audio levels.
     TraceInstance signal = {0};
-    Trace track = {.label = "signal", .instances = &signal};
+    LabelTrack track = {.label = "signal", .instances = &signal};
     trace_buffer_list = &track;
     PanelView plot = {.panel = {.source.name = "signal", .min = 100, .max = 500}};
     PanelView spectrum = {.panel = {.source.name = "signal", .max = 2048, .kind = PanelSpectrogram}};

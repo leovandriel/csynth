@@ -7,21 +7,21 @@
 // have a sample buffer. NAN marks a frame that never evaluated this branch.
 typedef struct TraceInstance
 {
-    struct Trace *track;
+    struct LabelTrack *track;
     struct TraceInstance *next, *captured;
     _Atomic double latest; // Scalar readers need no sample history.
     double *samples;
 } TraceInstance;
 
-typedef struct Trace
+typedef struct LabelTrack
 {
     const char *label;
     Func *source;
     TraceInstance *instances;
-    struct Trace *next;
-} Trace;
+    struct LabelTrack *next;
+} LabelTrack;
 
-static Trace *trace_buffer_list;
+static LabelTrack *trace_buffer_list;
 
 // Only the one live player registers generators. An offline render of the
 // same Func must never occupy a slot or write into a playback capture.

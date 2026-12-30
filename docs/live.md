@@ -78,6 +78,15 @@ keys. To inspect the raw codes your terminal sends, run
 
 ## Visualization
 
+Use [observe](../demo/func/monitor/observe.c) to copy a signal's values and
+sampler times into a [Trace](../src/util/trace.h). It passes the signal through
+unchanged. A skipped evaluation leaves a gap. Each use writes to the same
+trace, so give independent voices separate traces.
+
+Zero-initialize each trace and keep it alive for its writer and reader.
+One thread writes and one reads. The buffer holds 4096 points and drops
+new arrivals when full so the audio thread never waits for the reader.
+
 For live visualization, include [viz.h](../src/run/viz.h), link with `-lSDL2`
 and call `play(song, viz())`. By default, `viz()` plots each [labeled
 signal](../src/func/monitor/label.h) over four seconds. With no labels it

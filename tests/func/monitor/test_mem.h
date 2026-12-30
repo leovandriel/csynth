@@ -10,8 +10,8 @@ void test_mem(void)
 {
     Func *input = mem_create(const_create(.5));
     Sampler *live = trace_buffer_sampler(100, ARGS_FUNC(input));
-    Trace *freed = trace_buffer_list;
-    Trace *allocated = freed->next;
+    LabelTrack *freed = trace_buffer_list;
+    LabelTrack *allocated = freed->next;
     assert_string_equal(freed->label, "free");
     assert_string_equal(allocated->label, "alloc");
     AllocStat before = alloc_stat();

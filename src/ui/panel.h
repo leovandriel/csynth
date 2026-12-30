@@ -162,8 +162,8 @@ static csError panel_bind(PanelView *row, int index)
         row->panel.source.name = "mix";
         return source.index ? error_type(csErrorInvalidArgument) : csErrorNone;
     }
-    Trace *track = NULL;
-    for (Trace *t = trace_buffer_list; t; t = t->next)
+    LabelTrack *track = NULL;
+    for (LabelTrack *t = trace_buffer_list; t; t = t->next)
     {
         if (t->instances && (source.func ? t->source == source.func : !strcmp(t->label, source.name)))
         {

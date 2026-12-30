@@ -5,9 +5,9 @@
 
 // Each named measurement owns one track, shared by its live instances.
 // A NULL source denotes a diagnostic rather than an audio signal.
-static Trace *label_track(const char *name)
+static LabelTrack *label_track(const char *name)
 {
-    Trace *track = calloc_(1, sizeof(Trace));
+    LabelTrack *track = calloc_(1, sizeof(LabelTrack));
     if (track)
     {
         track->label = name;
@@ -67,7 +67,7 @@ static double label_eval(__U size_t count, Gen **args, Eval *eval, void *context
 static void label_cleanup(void *initial)
 {
     // Functions are freed in reverse creation order.
-    Trace *track = ((TraceInstance *)initial)->track;
+    LabelTrack *track = ((TraceInstance *)initial)->track;
     trace_buffer_list = track->next;
     free_(track);
 }

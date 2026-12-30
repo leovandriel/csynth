@@ -116,7 +116,7 @@ static csError viz_bind(Viz *run)
     int labels = 0;
     if (!run->requested)
     {
-        for (Trace *t = trace_buffer_list; t; t = t->next)
+        for (LabelTrack *t = trace_buffer_list; t; t = t->next)
         {
             labels += t->source && t->instances;
         }
@@ -163,7 +163,7 @@ static csError viz_bind(Viz *run)
     {
         if (labels)
         {
-            for (Trace *t = trace_buffer_list; t; t = t->next)
+            for (LabelTrack *t = trace_buffer_list; t; t = t->next)
             {
                 if (t->source && t->instances)
                 {

@@ -6,6 +6,7 @@
 #include "./fps.h"
 #include "./label.h"
 #include "./mem.h"
+#include "./observe.h"
 #include "./print.h"
 #include "./record.h"
 

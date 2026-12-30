@@ -14,7 +14,7 @@ void test_label(void)
     Gen *second = gen_create(input);
     trace_buffer_registering = false;
     assert_not_null(second);
-    Trace *track = trace_buffer_list;
+    LabelTrack *track = trace_buffer_list;
     assert_not_null(track);
     TraceInstance *a = track->instances;
     TraceInstance *b = a->next;
