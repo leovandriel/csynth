@@ -8,17 +8,19 @@ static size_t built, skipped;
 
 static int build(char *path, char *line)
 {
-    if (device_flags(path, line, NULL) < 0)
+    int unavailable = device_flags(path, line, NULL) < 0;
+    static char *const extra[] = {"-Werror", NULL};
+    char *flags[128];
+    const char *issue = compile_flags(line, extra, flags, sizeof(flags) / sizeof(*flags), true);
+    if (issue)
+    {
+        fprintf(stderr, "Invalid build flags for %s: %s\n", path, issue);
+        return 1;
+    }
+    if (unavailable)
     {
         skipped++;
         return 0;
-    }
-    static char *const extra[] = {"-Werror", NULL};
-    char *flags[128];
-    if (compile_flags(line, extra, flags, sizeof(flags) / sizeof(*flags)))
-    {
-        fprintf(stderr, "Too many compiler flags for %s\n", path);
-        return 1;
     }
     int result = compile_c(path, "/dev/null", flags);
     if (result)
@@ -63,7 +65,7 @@ static int build_file(char *path)
         return 1;
     }
     char plain[sizeof(line)];
-    snprintf(plain, sizeof(plain), "%.*s&&", (int)(optional - line), line);
+    snprintf(plain, sizeof(plain), "%.*s%s", (int)(optional - line), line, end + 1);
     int result = build(path, plain);
     if (result)
     {

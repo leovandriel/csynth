@@ -59,7 +59,7 @@ static pid_t build_program(char *source, char *program, char **extra)
     fclose_(file);
 
     char *flags[128];
-    if (compile_flags(line, extra, flags, sizeof(flags) / sizeof(*flags)))
+    if (compile_flags(line, extra, flags, sizeof(flags) / sizeof(*flags), false))
     {
         fprintf(stderr, "Too many compiler flags for %s\n", source);
         return -1;
