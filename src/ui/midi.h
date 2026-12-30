@@ -4,7 +4,7 @@
 #include <portmidi.h>
 
 #include "../event/midi_input.h"
-#include "../util/logger.h"
+#include "../util/error.h"
 
 #define MIDI_EVENT_BUFFER_SIZE 1024
 

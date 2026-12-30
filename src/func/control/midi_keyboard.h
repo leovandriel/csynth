@@ -26,12 +26,12 @@ typedef struct
 static double midi_keyboard_touch_eval(__U size_t count, __U Gen **args, __U Eval *eval, void *context)
 {
     const double *value = *(const double **)context;
-    // TODO: Detect touch outside its voice. For example, share(touch)
+    // TODO(leo): Detect touch outside its voice. For example, share(touch)
     // silently reads zero.
     return value ? *value : 0;
 }
 
-// TODO: Bind velocity when building each voice so we can drop the tree
+// TODO(leo): Bind velocity when building each voice so we can drop the tree
 // walk that patches each touch generator's context.
 static void midi_keyboard_connect(Gen *gen, const Func *touch, const double *value)
 {
@@ -162,7 +162,7 @@ Func *midi_keyboard_create(const Midi *midi, size_t count, Func *input)
     return midi_keyboard_build(midi, count, input, NULL);
 }
 
-// TODO: Explore writing touch-sensitive instruments inline without a
+// TODO(leo): Explore writing touch-sensitive instruments inline without a
 // separate C function.
 /** Build once, passing velocity to the instrument as an ordinary signal.
  * Keep touch inside the voice. A shared source runs outside all voices. */

@@ -14,7 +14,7 @@ typedef struct
     double time;
 } ReplayContext;
 
-// TODO: Revisit when replay delivers presses. If both stereo channels
+// TODO(leo): Revisit when replay delivers presses. If both stereo channels
 // replay the same recording into the same Keys, each press counts twice.
 static double replay_eval(__U size_t count, Gen **args, Eval *eval, void *context)
 {

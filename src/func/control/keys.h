@@ -41,7 +41,7 @@ Func *typing(Keys *keys, Func *input)
     {
         for (size_t i = 0; i < mix->count; i++)
         {
-            mix->args[i] = tap(keys, KEYBOARD_KEYS[i], pitch_(exp2(i / 12.), input));
+            mix->args[i] = tap(keys, KEYBOARD_KEYS[i], pitch_(exp2((double)i / 12.), input));
         }
     }
     return mix;
