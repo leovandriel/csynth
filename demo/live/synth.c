@@ -1,6 +1,6 @@
 //usr/bin/gcc "$0" -o bin/demo_synth -Wall -Wextra -O3 -lm -lportaudio -lSDL2 && ./bin/demo_synth "$@"; exit $?
 #include "../../src/func/all.h"
-#include "../../src/run/play.h"
+#include "../../src/run/perf.h"
 #include "../../src/run/viz.h"
 
 // Mix a sub-octave, two close fundamentals and nine upper partials.
@@ -31,8 +31,14 @@ static void glass_shape(size_t count, Partial *parts, CS_UNUSED size_t controls,
     }
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
+    if (argc > 2 || (argc == 2 && strcmp(argv[1], "--perf")))
+    {
+        fprintf(stderr, "Usage: %s [--perf]\n", argv[0]);
+        return 1;
+    }
+
     // C4 to B4 on the lower row, C5 to C6 on the upper row.
     static const char keymap[] = "zsxdcvgbhnjmq2w3er5t6y7ui";
     Keys keys = {0};
@@ -88,5 +94,6 @@ int main(void)
                             row(scope(&mix, "glass"), magnitude, spectrogram_(&mix, "notes", 5200)),
                             column(partial_mix, controls),
                             keybed(keymap));
-    return play(observe(&mix, output), view);
+    func song = observe(&mix, output);
+    return argc == 2 ? play_perf(song, view) : play(song, view);
 }

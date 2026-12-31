@@ -204,6 +204,11 @@ Try the [synth](../demo/live/synth.c) with the window focused.
 ./demo/live/synth.c
 ```
 
+If playback crackles, run `./demo/live/synth.c --perf`. Press Esc to
+see the totals. The [playback report](development.md#measuring-playback)
+shows how much time the synth spent rendering each block and whether
+PortAudio reported output underflows.
+
 Play the white keys with `Z X C V B N M` then `Q W E R T Y U I`. The black
 keys are `S D G H J` and `2 3 5 6 7`. Z, Q and I play C4, C5 and C6.
 The synth combines each held value with a short `tap` so a press and
