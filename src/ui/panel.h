@@ -19,13 +19,15 @@ typedef enum
     PanelKeys,
     PanelSlider,
     PanelButton,
+    PanelDial,
+    PanelBend,
     PanelAttack,
     PanelScope,
     PanelSpectrum,
     PanelSpectrogram
 } PanelKind;
 
-struct VizRender;
+typedef struct VizRender VizRender;
 struct PanelView;
 
 typedef struct VizPanel
@@ -37,14 +39,14 @@ typedef struct VizPanel
     union
     {
         // A plot can draw its own history on the UI thread.
-        void (*draw)(struct VizRender *, const struct PanelView *);
+        void (*draw)(VizRender *, const struct PanelView *);
         const atomic_uchar *notes;
         int key;
         struct
         {
             double *target;
             double position;
-        } slider;
+        } control;
     };
 
     // Only groups have children. viz() consumes the layout immediately.
@@ -157,9 +159,14 @@ typedef struct PanelView
     uint64_t painted;
 } PanelView;
 
+static inline bool panel_is_continuous(PanelKind kind)
+{
+    return kind == PanelSlider || kind == PanelDial || kind == PanelBend;
+}
+
 static inline bool panel_is_control(PanelKind kind)
 {
-    return kind == PanelSlider || kind == PanelButton;
+    return panel_is_continuous(kind) || kind == PanelButton;
 }
 
 static inline bool panel_has_signal(PanelKind kind)

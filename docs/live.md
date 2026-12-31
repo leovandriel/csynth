@@ -148,7 +148,7 @@ Use [gauge](../demo/func/monitor/gauge.c) to read a trace's latest value.
 The [MIDI demo](../demo/live/midi.c) uses `piano_keys(keys.down)` to show held notes
 and their velocities on the Mix tab. The Knobs tab shows all eight controls.
 
-### Sliders and buttons
+### Sliders, buttons and dials
 
 ```shell
 ./demo/live/mixer.c
@@ -174,10 +174,14 @@ smooths the gain changes to avoid clicks.
     return play(observe(&mix, mul(gain, music)), view);
 ```
 
-Initialize the slider value between 0 and 1 before playback and keep it
-alive until playback ends. The slider writes in steps of .01 on the audio
-thread. Read it with `field`. A slider alone works with `viz`. Buttons
-need `viz_keys`, which reads presses from both the terminal and the window.
+Initialize sliders and dials between 0 and 1 and keep their values alive
+until playback ends. Both write in steps of .01 on the audio thread.
+Read them with `field`. Drag a `dial("level", &level)` up or right to
+increase it. A `bend_wheel(&wheel)` starts at zero, moves vertically
+from -1 to 1 and returns to zero on release.
+
+Sliders, dials and bend wheels work with `viz`. Buttons need `viz_keys`,
+which reads presses from both the terminal and the window.
 
 ### Terminal readout
 

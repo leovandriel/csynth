@@ -30,7 +30,19 @@
  * writes 0..1 to the caller's field on the audio thread. */
 static inline VizPanel slider(const char *name, double *value)
 {
-    return (VizPanel){.kind = PanelSlider, .name = name, .slider = {value, value ? *value : 0}};
+    return (VizPanel){.kind = PanelSlider, .name = name, .control = {value, value ? *value : 0}};
+}
+
+/** Drag up or right to increase the value from its current position. */
+static inline VizPanel dial(const char *name, double *value)
+{
+    return (VizPanel){.kind = PanelDial, .name = name, .control = {value, value ? *value : 0}};
+}
+
+/** Drag vertically for -1..1. Start at zero and spring back on release. */
+static inline VizPanel bend_wheel(double *value)
+{
+    return (VizPanel){.kind = PanelBend, .name = "bend", .control = {value, value && *value == 0 ? .5 : NAN}};
 }
 
 /** Send a press to the Keys passed to viz_keys. */
@@ -66,6 +78,8 @@ typedef struct
     VizRender display;
     Keys *keys;
     Terminal terminal;
+    SDL_Point origin;
+    double initial;
     double seconds;
     size_t requested;
     PanelLeaf panels[];
@@ -77,20 +91,24 @@ static void viz_destroy(VizRender *view)
     viz_render_free(view);
 }
 
-static void viz_close(VizRender *view)
+static void viz_release_pointer(Viz *run);
+
+static void viz_close(Viz *run)
 {
+    VizRender *view = &run->display;
     if (view->window)
     {
+        viz_release_pointer(run);
         viz_destroy(view);
     }
 }
 
 static void viz_free(void *context)
 {
-    Viz *view = context;
-    viz_close(&view->display);
+    Viz *run = context;
+    viz_close(run);
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
-    terminal_close(&view->terminal);
+    terminal_close(&run->terminal);
 }
 
 static csError viz_bind(Viz *run)
@@ -128,7 +146,7 @@ static csError viz_bind(Viz *run)
         {
             return error_type(csErrorInvalidArgument);
         }
-        if (p.kind == PanelSlider && (!p.name || !p.slider.target || !(p.slider.position >= 0 && p.slider.position <= 1)))
+        if (panel_is_continuous(p.kind) && (!p.name || !p.control.target || !(p.control.position >= 0 && p.control.position <= 1)))
         {
             return error_type(csErrorInvalidArgument);
         }
@@ -180,27 +198,53 @@ static void viz_hide_app(void)
 
 static void viz_set_field(const ControlMessage *message)
 {
-    *(double *)message->target = message->value / 100.;
+    *(double *)message->target = message->type == PanelBend ? (message->value - 50) / 50. : message->value / 100.;
 }
 
-static void viz_drag(VizRender *view, int x)
+static void viz_center(const ControlMessage *message)
 {
-    if (!view->pressed || view->pressed->panel.kind != PanelSlider)
+    *(double *)message->target = 0;
+}
+
+static void viz_release_pointer(Viz *run)
+{
+    PanelView *row = run->display.pressed;
+    if (row && row->panel.kind == PanelBend)
+    {
+        control_queue_send((ControlMessage){.target = row->panel.control.target, .apply = viz_center}, true);
+        row->panel.control.position = .5;
+    }
+    run->display.pressed = NULL;
+}
+
+static void viz_drag(Viz *run, int x, int y)
+{
+    VizRender *view = &run->display;
+    if (!view->pressed)
     {
         return;
     }
     VizPanel *p = &view->pressed->panel;
     SDL_Rect box = viz_render_control_rect(view, view->pressed);
-    if (!box.w)
+    if (!panel_is_continuous(p->kind) || !box.w)
     {
         return;
     }
-    double position = (x * (double)view->scale - box.x) / (box.w - 1);
-    uint8_t percent = (uint8_t)round(100 * math_clamp(position, 0, 1));
-    ControlMessage message = {.target = p->slider.target, .apply = viz_set_field, .value = percent};
-    if (percent / 100. != p->slider.position && control_queue_send(message, false))
+    double position;
+    if (p->kind == PanelSlider)
     {
-        p->slider.position = percent / 100.;
+        position = (x * (double)view->scale - box.x) / (box.w - 1);
+    }
+    else
+    {
+        int dx = p->kind == PanelDial ? x - run->origin.x : 0;
+        position = run->initial + (dx + run->origin.y - y) / 150.;
+    }
+    uint8_t percent = (uint8_t)round(100 * math_clamp(position, 0, 1));
+    ControlMessage message = {.target = p->control.target, .apply = viz_set_field, .type = p->kind, .value = percent};
+    if (percent / 100. != p->control.position && control_queue_send(message, false))
+    {
+        p->control.position = percent / 100.;
     }
 }
 
@@ -229,29 +273,38 @@ static csRunOrError viz_tick(void *context)
                 viz_hide_app();
             }
 #endif
-            viz_close(view);
+            viz_close(run);
             continue;
         }
         if (view->window && event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT)
         {
+            viz_release_pointer(run);
             viz_render_click(view, event.button.x, event.button.y);
             if (view->pressed && view->pressed->panel.kind == PanelButton)
             {
                 keyboard_input_send(run->keys, view->pressed->panel.key);
             }
+            else if (view->pressed && (view->pressed->panel.kind == PanelDial || view->pressed->panel.kind == PanelBend))
+            {
+                run->origin = (SDL_Point){event.button.x, event.button.y};
+                run->initial = view->pressed->panel.control.position;
+            }
             else
             {
-                viz_drag(view, event.button.x);
+                viz_drag(run, event.button.x, event.button.y);
             }
         }
         if (view->window && event.type == SDL_MOUSEMOTION)
         {
-            viz_drag(view, event.motion.x);
+            viz_drag(run, event.motion.x, event.motion.y);
         }
-        if ((event.type == SDL_MOUSEBUTTONUP && event.button.button == SDL_BUTTON_LEFT) ||
-            (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST))
+        if (view->window && event.type == SDL_MOUSEBUTTONUP && event.button.button == SDL_BUTTON_LEFT)
         {
-            view->pressed = NULL;
+            viz_release_pointer(run);
+        }
+        if (view->window && event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
+        {
+            viz_release_pointer(run);
         }
         if (event.type == SDL_KEYDOWN)
         {
@@ -264,7 +317,7 @@ static csRunOrError viz_tick(void *context)
             {
                 if (view->window && !event.key.repeat)
                 {
-                    view->pressed = NULL;
+                    viz_release_pointer(run);
                     int step = key.mod & KMOD_SHIFT ? view->page_count - 1 : 1;
                     view->active = (view->active + step) % view->page_count;
                 }

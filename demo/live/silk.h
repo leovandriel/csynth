@@ -7,7 +7,10 @@
 // The last bar of peaks controls how far each loop opens and how brightly it burns.
 static void draw_silk(VizRender *view, const PanelView *row)
 {
-    enum { steps = 256 };
+    enum
+    {
+        steps = 256
+    };
     SDL_Point line[steps + 1];
     SDL_Renderer *r = view->renderer;
     SDL_Rect box = viz_render_panel_rect(view, row);
@@ -17,7 +20,7 @@ static void draw_silk(VizRender *view, const PanelView *row)
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_ADD);
 
     double level = 0, energy = 0;
-    int next = (row->column + 1) % PANEL_COLUMNS;
+    int next = (int)((row->column + 1) % PANEL_COLUMNS);
     for (int j = 0; j < PANEL_COLUMNS; j++)
     {
         PanelRange p = row->history[(next + j) % PANEL_COLUMNS];
@@ -32,11 +35,11 @@ static void draw_silk(VizRender *view, const PanelView *row)
         double age = (double)(PANEL_COLUMNS - 1 - j) / PANEL_COLUMNS;
         double t = view->now - row->seconds * age;
         double hue = .48 * view->now + 5.2 * age;
-        Uint8 red = 135 + 119 * cos(hue);
-        Uint8 green = 119 + 117 * cos(hue + 2.1);
-        Uint8 blue = 161 + 93 * cos(hue - 2.1);
+        Uint8 red = (Uint8)(135 + 119 * cos(hue));
+        Uint8 green = (Uint8)(119 + 117 * cos(hue + 2.1));
+        Uint8 blue = (Uint8)(161 + 93 * cos(hue - 2.1));
         double light = (1 - age) * (14 + 213 * energy);
-        Uint8 alpha = fmin(255, light * sqrt(view->scale));
+        Uint8 alpha = (Uint8)fmin(255, light * sqrt(view->scale));
         if (!alpha)
         {
             continue;
@@ -55,15 +58,15 @@ static void draw_silk(VizRender *view, const PanelView *row)
             double x = radius * cos(2 * u + twist) + .16 * sin(.83 * t) * cos(a);
             double y = radius * sin(2 * u + twist);
             double z = .47 * sin(a) + .15 * cos(b);
-            line[i] = (SDL_Point){cx + round(box.w * scale * x), cy + round(box.h * scale * (y * cos(tilt) + z * sin(tilt)))};
+            line[i] = (SDL_Point){cx + (int)round(box.w * scale * x), cy + (int)round(box.h * scale * (y * cos(tilt) + z * sin(tilt)))};
         }
         line[steps] = line[0];
         SDL_SetRenderDrawColor(r, red, green, blue, alpha);
         SDL_RenderDrawLines(r, line, steps + 1);
 
         // Scatter a faint second pass around the ribbon for a halo.
-        int dx = round(.032 * box.h * sin(9.75 * j));
-        int dy = round(.032 * box.h * cos(9.75 * j));
+        int dx = (int)round(.032 * box.h * sin(9.75 * j));
+        int dy = (int)round(.032 * box.h * cos(9.75 * j));
         for (int i = 0; i <= steps; i++)
         {
             line[i].x += dx;

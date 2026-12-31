@@ -65,7 +65,7 @@ static void test_viz_controls(void)
     VizRender *view = &run->display;
     assert_long_equal(loop.init(run), csErrorNone);
     assert_long_equal(loop.tick(run).run, csContinue);
-    assert_double_equal(view->items[0].panel.slider.position, .25);
+    assert_double_equal(view->items[0].panel.control.position, .25);
     assert_null(view->items[0].signal);
     assert_null(view->items[1].signal);
     control_queue_start();
@@ -113,6 +113,56 @@ static void test_viz_controls(void)
     run_loop_free(1, &loop, 1);
     sampler_free(sampler);
     func_free();
+}
+
+static void test_viz_dials(void)
+{
+    double level = .25, wheel = 0;
+    RunLoop loop = viz(row(dial("level", &level), bend_wheel(&wheel)));
+    Viz *run = loop.context;
+    VizRender *view = &run->display;
+    assert_long_equal(loop.init(run), csErrorNone);
+    assert_long_equal(loop.tick(run).run, csContinue);
+    control_queue_start();
+
+    // A dial that is too small to draw must not accept a drag either.
+    int height = view->height;
+    view->height = 72;
+    viz_render_click(view, view->width / 4, 24);
+    assert_null(view->pressed);
+    view->height = height;
+
+    SDL_Event click = {.button = {.type = SDL_MOUSEBUTTONDOWN, .button = SDL_BUTTON_LEFT, .x = view->width / 4, .y = 100}};
+    SDL_Event move = {.motion = {.type = SDL_MOUSEMOTION, .x = click.button.x + 30, .y = 70}};
+    SDL_Event up = {.button = {.type = SDL_MOUSEBUTTONUP, .button = SDL_BUTTON_LEFT}};
+    SDL_PushEvent(&click);
+    assert_long_equal(loop.tick(run).run, csContinue);
+    control_queue_drain();
+    assert_double_equal(level, .25);
+    SDL_PushEvent(&move);
+    SDL_PushEvent(&up);
+    assert_long_equal(loop.tick(run).run, csContinue);
+    assert_double_equal(level, .25);
+    control_queue_drain();
+    assert_double_equal(level, .65);
+
+    click.button.x = view->width * 3 / 4;
+    for (int i = 0; i < 2; i++)
+    {
+        move.motion.y = click.button.y + (i ? 75 : -75);
+        SDL_PushEvent(&click);
+        SDL_PushEvent(&move);
+        assert_long_equal(loop.tick(run).run, csContinue);
+        control_queue_drain();
+        assert_double_equal(wheel, i ? -1 : 1);
+        SDL_Event lost = {.window = {.type = SDL_WINDOWEVENT, .event = SDL_WINDOWEVENT_FOCUS_LOST}};
+        SDL_PushEvent(i ? &lost : &up);
+        assert_long_equal(loop.tick(run).run, csContinue);
+        control_queue_drain();
+        assert_double_equal(wheel, 0);
+    }
+    control_queue_stop();
+    run_loop_free(1, &loop, 1);
 }
 
 static void test_viz_attack(void)
@@ -216,6 +266,8 @@ static void test_viz_tabs(void)
                          viz(button("no keys", 'm')),
                          viz(slider("missing", NULL)),
                          viz(slider("range", &(double){2})),
+                         viz(dial("missing", NULL)),
+                         viz(bend_wheel(&(double){1})),
                          viz(tab("empty")), viz(), viz(plot(NULL, "x")), viz(plot(&tone, NULL)),
                          viz(spectrum_(&tone, "x", -1)), viz(plot_(&tone, "x", 1, 1))};
     for (size_t i = 0; i < ARRAY_SIZE(invalid); i++)
@@ -356,6 +408,7 @@ void test_viz(void)
     test_viz_terminal(master, true);
     test_viz_terminal(master, false);
     test_viz_controls();
+    test_viz_dials();
     test_viz_attack();
     test_viz_tabs();
     test_viz_timing();

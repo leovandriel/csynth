@@ -19,7 +19,7 @@ typedef struct
     double seconds;
 } VizPage;
 
-typedef struct VizRender
+struct VizRender
 {
     SDL_Window *window;
     SDL_Renderer *renderer;
@@ -31,7 +31,7 @@ typedef struct VizRender
     PanelSignal *signals;
     SDL_Texture *traces;
     double now;
-} VizRender;
+};
 
 static void viz_render_ink(SDL_Renderer *renderer, uint32_t color, Uint8 alpha)
 {
@@ -236,17 +236,34 @@ static SDL_Rect viz_render_panel_rect(VizRender *view, const PanelView *row)
     return box;
 }
 
+static int viz_render_dial_radius(SDL_Rect box, int scale)
+{
+    return SDL_min(box.w / 2 - 2 * scale, (box.h - 24 * scale) / 2);
+}
+
 // Use the same bounds for drawing and hit testing, including on Retina.
 static SDL_Rect viz_render_control_rect(VizRender *view, PanelView *row)
 {
     SDL_Rect box = viz_render_panel_rect(view, row);
     int scale = view->scale;
-    int h = SDL_min(box.h - 6 * scale, 46 * scale);
+    PanelKind kind = row->panel.kind;
+    int h = box.h - 6 * scale;
+    if (kind == PanelButton || kind == PanelSlider)
+    {
+        h = SDL_min(h, 46 * scale);
+    }
     if (box.w < 36 * scale || h < 16 * scale)
     {
         return (SDL_Rect){0};
     }
-    return (SDL_Rect){box.x + 10 * scale, box.y + (box.h - h) / 2, box.w - 20 * scale, h};
+    bool rotary = kind == PanelDial || kind == PanelBend;
+    int pad = (rotary ? 4 : 10) * scale;
+    SDL_Rect control = {box.x + pad, box.y + (box.h - h) / 2, box.w - 2 * pad, h};
+    if (rotary && viz_render_dial_radius(control, scale) < 18 * scale)
+    {
+        return (SDL_Rect){0};
+    }
+    return control;
 }
 
 static inline void viz_render_click(VizRender *view, int x, int y)
@@ -288,12 +305,66 @@ static inline void viz_render_click(VizRender *view, int x, int y)
     }
 }
 
+static void viz_render_dial(VizRender *view, PanelView *row, SDL_Rect box)
+{
+    int scale = view->scale;
+    int x = box.x + box.w / 2;
+    int radius = viz_render_dial_radius(box, scale);
+    int y = box.y + (box.h - 18 * scale) / 2;
+    bool bend = row->panel.kind == PanelBend;
+    double value = row->panel.control.position;
+    uint32_t accent = bend ? 0xffffa24a : 0xff5fefdb;
+    int face = radius - 11 * scale;
+    viz_render_ink(view->renderer, row == view->pressed ? 0xff242e49 : 0xff141c33, 255);
+    for (int h = -face; h <= face; h++)
+    {
+        int w = (int)sqrt(face * face - h * h);
+        SDL_RenderDrawLine(view->renderer, x - w, y + h, x + w, y + h);
+    }
+    for (int i = 0; i <= 60; i++)
+    {
+        double t = i / 60.;
+        double a = PI * (.75 + 1.5 * t);
+        double dx = cos(a), dy = sin(a);
+        int inner = radius - (i % 5 ? 5 : 9) * scale;
+        bool lit = bend ? (t - .5) * (t - value) <= 0 : t <= value;
+        viz_render_ink(view->renderer, lit ? accent : 0xff46526f, 255);
+        for (int j = 0; j < scale; j++)
+        {
+            SDL_RenderDrawLine(view->renderer, x + (int)round(inner * dx - j * dy), y + (int)round(inner * dy + j * dx),
+                               x + (int)round(radius * dx - j * dy), y + (int)round(radius * dy + j * dx));
+        }
+    }
+    double a = PI * (.75 + 1.5 * value);
+    int dot = 3 * scale;
+    SDL_Rect mark = {x + (int)round((radius - 13 * scale) * cos(a)) - dot, y + (int)round((radius - 13 * scale) * sin(a)) - dot, 2 * dot, 2 * dot};
+    viz_render_ink(view->renderer, accent, 255);
+    SDL_RenderFillRect(view->renderer, &mark);
+    const char *name = row->panel.name;
+    int left = SDL_max(box.x, x - (int)strlen(name) * 5 * scale);
+    viz_render_ink(view->renderer, 0xffe4e9ff, 255);
+    viz_render_label(view, left, y + radius, box.x + box.w, name);
+    if (radius >= 32 * scale)
+    {
+        char text[12];
+        int amount = (int)round(bend ? 200 * value - 100 : 100 * value);
+        snprintf(text, sizeof(text), bend && amount > 0 ? "+%d" : "%d", amount);
+        viz_render_ink(view->renderer, accent, 255);
+        viz_render_label(view, x - (int)strlen(text) * 5 * scale, y - 6 * scale, box.x + box.w, text);
+    }
+}
+
 static void viz_render_control(VizRender *view, PanelView *row)
 {
     SDL_Rect box = viz_render_control_rect(view, row);
     int scale = view->scale;
     if (!box.w)
     {
+        return;
+    }
+    if (row->panel.kind == PanelDial || row->panel.kind == PanelBend)
+    {
+        viz_render_dial(view, row, box);
         return;
     }
     bool pressed = row == view->pressed;
@@ -309,7 +380,7 @@ static void viz_render_control(VizRender *view, PanelView *row)
         viz_render_label(view, box.x + pad, y - 6 * scale, right, name);
         return;
     }
-    double position = row->panel.slider.position;
+    double position = row->panel.control.position;
     if (box.h >= 28 * scale)
     {
         char text[12];
@@ -645,6 +716,8 @@ static void viz_render_traces(VizRender *view)
         int next = (int)((row->column + 1) % VIZ_WIDTH);
         switch (p.kind)
         {
+        case PanelDial:
+        case PanelBend:
         case PanelButton:
         case PanelSlider:
         case PanelKeys:
@@ -717,7 +790,12 @@ static csError viz_render_init(VizRender *view)
         PanelKind kind = view->items[i].panel.kind;
         int width = 380;
         int height = kind == PanelGauge ? 40 : 144;
-        if (panel_is_control(kind))
+        if (kind == PanelDial || kind == PanelBend)
+        {
+            width = 100;
+            height = 104;
+        }
+        if (kind == PanelButton || kind == PanelSlider)
         {
             width = 170;
             height = 56;
