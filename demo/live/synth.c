@@ -49,12 +49,14 @@ int main(int argc, char **argv)
 
     double gains[ARRAY_SIZE(glass)];
     VizPanel levels[ARRAY_SIZE(glass)];
-    func inputs[2 + ARRAY_SIZE(glass)] = {phase(C4), ZERO};
+    func angle = phase(C4);
+    func inputs[2 + ARRAY_SIZE(glass)] = {angle, ZERO};
     for (size_t i = 0; i < ARRAY_SIZE(glass); i++)
     {
         gains[i] = glass[i].gain;
         levels[i] = dial(glass[i].name, &gains[i]);
-        inputs[i + 2] = slope_(80, field(&gains[i]));
+        // Smooth each dial once, at the same speed for every pitch.
+        inputs[i + 2] = share(slope_(80, field(&gains[i])));
     }
     func sound = partials_at_create(ARRAY_SIZE(glass), glass_shape, ARRAY_ARGS(inputs));
     func onset = lerp_(.003, .25, sq(field(&rise)));
@@ -66,13 +68,16 @@ int main(int argc, char **argv)
         // Give even a press and release in the same audio block a short attack.
         func gate = max(field(&keys.down[key]), tap(&keys, key, rect_env_(0, .04)));
         func level = lag(onset, release, gate);
-        notes[i] = mul(level, pitch_shift_(i / 12., sound));
+        // Keep phase running through rests. Skip the partials once the release fades out.
+        func wave = pick(step_op_(1e-7, level), ZERO, mul(level, sound));
+        notes[i] = let(level, pitch_shift_(i / 12., let(angle, wave)));
     }
 
     func bend_amount = mul_(2. / 12, slope_(60, field(&wheel)));
     func vibrato_wave = sine(lerp_(1, 10, field(&vib_rate)));
     func wobble = mul(_(.04), slope_(20, field(&vibrato)), vibrato_wave);
-    func voices = pitch_shift(add(bend_amount, wobble), add_create(ARRAY_ARGS(notes)));
+    func chord = let(onset, release, add_create(ARRAY_ARGS(notes)));
+    func voices = pitch_shift(add(bend_amount, wobble), chord);
     func cutoff = lerp_(350, 5200, sq(slope_(12, field(&tone))));
     func q = lerp_(.6, 3.8, sq(slope_(12, field(&resonance))));
     func filtered = lowpass(cutoff, q, voices);
