@@ -1,58 +1,92 @@
 # Functions
 
-The [tutorial](../README.md#tutorial) uses `sine(A4)` to play a fixed
-pitch. A second sine wave can control the pitch too.
+A CSynth function produces one value at a time. `A4` always returns
+440, the frequency of concert A in hertz. `sine(A4)` produces the
+samples of a tone.
+
+Both have type `func`. Anywhere a function takes a `func`, you can pass
+a constant, a changing signal or a whole composition.
+
+## From tremolo to vibrato
+
+Try each example in place of the body of `main` in
+[tone.c](../demo/tutorial/tone.c). Start with a tone that swells and fades
+twice a second.
 
 ```c
-    play(sine(mul(A4, sine_(1))));
+    func wave = sine_(2);
+    func volume = kr_range_(.1, .5, wave);
+    return play(mul(volume, sine(A4)));
 ```
 
-The inner sine wave can have a changing frequency of its own.
+`wave` swings between −1 and 1. `kr_range_` maps that to a gain between
+0.1 and 0.5. Multiplying the tone by this changing gain gives it tremolo.
+
+Use the same wave to move the pitch a few hertz either side of A4.
+This time the volume stays steady.
 
 ```c
-    play(sine(mul(A4, sine(sine(sine_(1))))));
+    func wave = sine_(2);
+    func frequency = kr_range_(435, 445, wave);
+    return play(mul_(.3, sine(frequency)));
 ```
 
-Audio and control signals use the same `func` type. The helpers
-[ar and kr](../src/func/op/ops.h) scale the input between ranges. `kr` maps
-[−1, 1] to [0, 1] and `ar` does the reverse. Here `kr_scale` maps the slow
-sine wave to a frequency between 0 and 440 Hz.
+Change `2` to `5` for a faster vibrato. For a wider sweep, change the
+range to `220, 440`. You can also [plot the frequency](../demo/func/monitor/gauge.c)
+as you listen.
+
+In the tremolo example, change `sine_(2)` to `sine_(110)`. The pulses
+blend into a new tone. Alongside the original 440 Hz, the multiplication
+produces two more frequencies, 330 Hz and 550 Hz.
+
+## Numbers and signals
+
+`sine` takes a function. [`sine_`](../src/func/gen/gens.h) takes a number.
+`sine(A4)`, `sine_(440)` and `sine(_(440))` all give you the same tone.
+
+[`_(440)`](../src/func/gen/const.h) makes a constant function. Many
+shorthands ending in `_` do this for you. It's handy to write `mul_(.5, tone)`
+for half gain, then switch to `mul(volume, tone)` when the gain varies.
+
+[`mul`](../src/func/op/mul.h) multiplies any number of signals.
+`add` mixes them by adding their samples. When building a mix in a C
+loop, pass the count and an array to `add_create`, as in
+[Strumming a chord](composition.md#strumming-a-chord).
+
+`kr` maps the range [−1, 1] to [0, 1]. `ar` reverses that mapping.
+Use [`kr_range_`](../src/func/op/ops.h) to choose your own endpoints.
+
+## Combining sounds
+
+An ordinary C function can put a sound together and return it as a `func`.
+Here a second oscillator plays just above the first. Keep the two
+`#include` lines in `tone.c` and replace `main` with these two functions.
 
 ```c
-    play(sine(kr_scale(A4, sine_(1))));
+func pair(func pitch)
+{
+    return add(sine(pitch), sine(add_(2, pitch)));
+}
+
+int main(void)
+{
+    return play(mul_(.2, pair(A4)));
+}
 ```
 
-The [sine_](../src/func/gen/gens.h) shorthand allows the argument to be a
-number instead of a function. Some functions take multiple
-arguments in which case you may want to mix functions and numbers. This is done
-by wrapping the number in `_(..)`, turning it into a function with that value
-(see [const](../src/func/gen/const.h)). This is most often the case with functions
-like [mul](../src/func/op/mul.h), which can take any number of function arguments:
-
-```c
-    play(mul(sine(A4), sine_(1), _(.5)));
-```
-
-In many cases, it is helpful to check the implementation to see the available
-variations of a function, including helpful short-hands. Examples for
-[mul](../src/func/op/mul.h):
-
-```c
-    mul_(.5, sine(A4));
-    mul(_(.5), sine(A4));
-    mul(_(.5), sine(A4), sine(B4));
-    mul_create(3, (func[]){_(.5), sine(A4), sine(B4)});
-```
-
-See how to [strum a chord](composition.md#strumming-a-chord) with an array of functions.
+The two waves drift in and out of phase, so you hear two swells per
+second. Change `2` to `.5` for a slower pulse. To hear the pair play a
+[sequence of pitches](composition.md), replace `pair(A4)` with
+`pair(seq_loop_(1, D4, F4, A4, E4))`.
 
 ## Function categories
 
-[all.h](../src/func/all.h) brings together the function categories.
+[all.h](../src/func/all.h) includes the whole library. The
+[function demos](../demo/func) follow the same directory structure.
 
 | Category | Purpose | Examples |
 | --- | --- | --- |
-| [gen](../src/func/gen) | Generate signals | `sine`, `rand`, `wrap` |
+| [gen](../src/func/gen) | Generate signals | `sine`, `white`, `wrap` |
 | [op](../src/func/op) | Combine and transform values | `add`, `mul`, `sum` |
 | [time](../src/func/time) | Control clocks, starts and resets | `tempo`, `delay`, `loop` |
 | [envelope](../src/func/envelope) | Shape a signal over time | `decay`, `glide`, `adsr` |

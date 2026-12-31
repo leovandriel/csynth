@@ -2,36 +2,35 @@
 
 ## Computer keyboard
 
-Include [terminal_run.h](../src/run/terminal_run.h) alongside `play.h` to play
-the [computer keyboard](../demo/live/keyboard.c). The bottom row starts at Z.
+Run the [keyboard demo](../demo/live/keyboard.c) from the repository root.
+
+```shell
+./demo/live/keyboard.c
+```
+
+Play notes with `z s x d c v …`. Space switches between electric piano
+and saw synth. Use `q w e` for kick, snare and hi-hat. Esc quits.
+
+To make your own keyboard, add [terminal_run.h](../src/run/terminal_run.h)
+to the [basic program](development.md#compiling-a-song). In this version
+Space plays a kick.
 
 ```c
     Keys keys = {0};
     func melody = typing(&keys, decay_(.5, sine(C4)));
     func kick = tap(&keys, ' ', bdrum());
-    return play(add(melody, kick), computer(&keys));
+    return play(add(mul_(.3, melody), kick), computer(&keys));
 ```
 
-`presses(&keys, ' ')` counts space bar presses. Use it as the index in
-`pick` to switch sounds. For a drum hit, `tap` uses `changed` to turn each
-new count into a pulse and `restart` to start the sound on that pulse.
-Both `tap` and `pad` remember the last count across resets. They check it
-only when sampled, so one or more hits during a rest trigger once when
-the sound resumes.
+`computer` reads presses from the terminal. `typing` starts on the
+written pitch at Z and goes up a semitone per key. Each press starts
+a sound, so give it an envelope if you want it to die away. For key
+releases and velocity, see [MIDI](midi.md).
 
-Use `viz_keys(&keys, ...)` with [visualization panels](../src/run/viz.h)
-to read keys from both the window and the terminal. Use `computer(&keys)`
-for terminal input alone.
+## Switching sounds
 
-Keep `Keys` and `Midi` alive until `play` returns. Live input goes through
-a queue. The audio thread updates only the destination you supplied before
-sampling the next block. In your own render loop you can update a variable between samples
-and read it with [field](../demo/func/gen/field.c).
-
-Use `presses` as an index. [pick](../demo/func/control/selector.c) wraps around
-and advances only the selected input. To [pause](../demo/func/control/pause.c)
-a sound, pick between it and silence. To [mute](../demo/func/control/mute.c)
-it while it keeps playing, change its gain instead.
+`presses(&keys, ' ')` counts space bar presses. Here each press moves
+to the next octave and `m` mutes the sound.
 
 ```c
     Keys keys = {0};
@@ -39,19 +38,35 @@ it while it keeps playing, change its gain instead.
     return play(mute(&keys, 'm', voice), computer(&keys));
 ```
 
-`toggle(&keys, 'x')` starts at zero and alternates between one and zero.
-The [looper](../demo/func/control/looper.c) records while its first input is
-positive and plays back otherwise. For example, `looper_(toggle(&keys, '1'), 2, synth)`
-records a two-second loop. A new take clears the old one and keeps time.
+[`pick`](../demo/func/control/selector.c) wraps around and advances only
+the selected input. To [pause](../demo/func/control/pause.c) a sound,
+pick between it and silence. To [mute](../demo/func/control/mute.c)
+it while it keeps playing, change its gain.
 For [pitch steps](../demo/func/control/stepper.c), subtract the counts of two keys.
+
+For a drum hit, `tap` uses `changed` to turn each new count into a pulse
+and `restart` to start the sound on that pulse. Both `tap` and MIDI `pad`
+remember the last count across resets. One or more hits during a rest
+trigger once when the sound resumes.
+
+Keep `Keys` and `Midi` alive until `play` returns. Input goes through a
+queue. The audio thread applies the changes before sampling the next
+block. In your own render loop you can update a number between samples
+and read it with [`field`](../demo/func/gen/field.c).
 
 ## Recording and replay
 
-[Record terminal presses](../demo/func/control/track.c) with
-`play(melody, computer_record(&keys, "output/keys.rec"))`. The file contains
-only presses accepted by this terminal reader, excluding programmed presses.
-[Replay](../demo/func/control/replay.c) the same presses on another instrument
-by passing the same `Keys` to the recording and the instrument.
+Record a few notes, press Esc, then replay them on a different instrument.
+
+```shell
+./demo/func/control/track.c
+./demo/func/control/replay.c output/keys.rec
+```
+
+[`computer_record(&keys, "output/keys.rec")`](../demo/func/control/track.c)
+saves the presses accepted by the terminal reader. It leaves out programmed
+presses. To [replay](../demo/func/control/replay.c) the timing and keys,
+pass the same `Keys` to `replay` and the new instrument.
 
 ```c
     Keys keys = {0};
@@ -61,13 +76,17 @@ by passing the same `Keys` to the recording and the instrument.
 
 For a [programmed press](../demo/func/control/actuate.c), put
 `actuate(&keys, 'q')` before `tap(&keys, 'q', drum)` in `add`. The press
-fires once and can fire again after a reset. Both `actuate` and `replay`
-update the same counts that `presses` reads.
+fires once and can fire again after a reset.
 
-## Terminal input and output
+To loop the audio itself, use
+[`looper_(toggle(&keys, '1'), 2, synth)`](../demo/func/control/looper.c).
+`toggle` starts at zero. Press `1` to record into a two-second loop. The next
+press switches to playback. A new take clears the old one and keeps time.
 
-`Keys` counts ASCII characters and ignores escape sequences such as arrow
-keys. To inspect the raw codes your terminal sends, run
+## Terminal input
+
+The terminal reader counts ASCII key presses and ignores escape sequences
+such as arrow keys. To inspect the raw codes your terminal sends, run
 
 ```shell
 ./utils/inspect/terminal.c
@@ -75,14 +94,34 @@ keys. To inspect the raw codes your terminal sends, run
 
 ## Visualization
 
+The [breakbeat demo](../demo/live/viz.c) shows the mix and its individual
+parts. It uses SDL2 for the window and PortAudio for sound.
+
+```shell
+./demo/live/viz.c
+```
+
+Panels stack vertically. Use `row(...)` for side-by-side panels and
+`tab("name", ...)` for separate layouts.
+Click a tab or press Tab or Shift+Tab to switch. Closing the window leaves
+playback running. Press Esc or Ctrl+C to stop.
+
+In the breakbeat demo, press Shift+Tab from the overview to jump to
+[Silk](../demo/live/silk.h). Its custom `draw` function turns the last
+bar of the left channel into trails of light.
+
+### Watching a signal
+
 Use [observe](../demo/func/monitor/observe.c) to copy a signal's values and
 sampler times into a [Trace](../src/util/trace.h). It passes the signal through
-unchanged. A skipped evaluation leaves a gap. Each use writes to the same
-trace, so give independent voices separate traces.
+unchanged. A skipped evaluation leaves a gap.
+Place `observe` after effects that read ahead. Give independent voices
+separate traces.
 
 Zero-initialize each trace and keep it alive for its writer and reader.
-One thread writes and one reads. The buffer holds 4096 points and drops
-new arrivals when full so the audio thread never waits for the reader.
+Here `static` does the initialization and keeps the buffer off the stack.
+One thread writes and one reads. When the buffer fills up, it drops
+new points so the audio thread can keep playing.
 
 For live visualization, include [viz.h](../src/run/viz.h) and link with `-lSDL2`.
 Pass the same trace to the composition and its panels. The name belongs to
@@ -92,7 +131,8 @@ without a sampler or audio device.
 ```c
     static Trace bass;
     func song = observe(&bass, saw(A2));
-    play(mul_(.3, song), viz(row(plot(&bass, "bass"), spectrogram(&bass, "bass"))));
+    RunLoop view = viz(row(plot(&bass, "bass"), spectrogram(&bass, "bass")));
+    return play(mul_(.3, song), view);
 ```
 
 Each view drains its traces once for all tabs. Plots show four seconds by
@@ -108,14 +148,11 @@ Use [gauge](../demo/func/monitor/gauge.c) to read a trace's latest value.
 The [MIDI demo](../demo/live/midi.c) uses `piano_keys(keys.down)` to show held notes
 and their velocities on the Mix tab. The Knobs tab shows all eight controls.
 
-Panels stack vertically. Use `row(...)` for side-by-side panels and
-`tab("name", ...)` for separate layouts, as in the [breakbeat demo](../demo/live/viz.c).
-Click a tab or press Tab or Shift+Tab to switch. Closing the window leaves
-playback running. Press Esc or Ctrl+C to stop.
+### Sliders and buttons
 
-In the breakbeat demo, press Shift+Tab from the overview to jump to
-[Silk](../demo/live/silk.h). Its custom `draw` function turns the last
-bar of the left channel into trails of light.
+```shell
+./demo/live/mixer.c
+```
 
 In the [mixer](../demo/live/mixer.c), each slider sets a number and each
 button sends a press to the same `Keys` as the keyboard. Press D or B to
@@ -123,9 +160,13 @@ mute the drums or bass while both keep time. Space pauses and resumes both
 parts. R restarts the phrase, keeping the levels and mutes. If paused,
 the phrase starts over when you resume.
 
+Here's a smaller version with one slider and a mute button. `slope_`
+smooths the gain changes to avoid clicks.
+
 ```c
     Keys keys = {0};
     double level = .8;
+    func music = loop_(.5, decay_(.12, sine(A3)));
     func gain = slope_(200, mute(&keys, 'm', field(&level)));
     static Trace mix;
     RunLoop view = viz_keys(&keys, scope(&mix, "mix"),
@@ -136,14 +177,18 @@ the phrase starts over when you resume.
 Initialize the slider value between 0 and 1 before playback and keep it
 alive until playback ends. The slider writes in steps of .01 on the audio
 thread. Read it with `field`. A slider alone works with `viz`. Buttons
-need `viz_keys`.
+need `viz_keys`, which reads presses from both the terminal and the window.
 
-For a terminal readout, include [report.h](../src/run/report.h). Each
-`report_run` reads one trace and prints changes up to ten times per second.
+### Terminal readout
+
+For a readout without SDL2, add [report.h](../src/run/report.h) to the
+[basic program](development.md#compiling-a-song). `report_run` reads
+one trace and prints changes up to ten times per second.
 The [filter demo](../demo/func/filter/biquad.c) reports two controls. Give a
 terminal report and a visualization separate traces if you need both.
 
 ```c
-    static Trace level;
-    play(observe(&level, song), report_run(stderr, &level, "level"));
+    static Trace pitch;
+    func hz = observe(&pitch, kr_range_(220, 440, sine_(.25)));
+    return play(mul_(.3, sine(hz)), report_run(stderr, &pitch, "Hz"));
 ```
