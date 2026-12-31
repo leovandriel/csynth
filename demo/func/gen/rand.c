@@ -1,4 +1,4 @@
-//usr/bin/gcc "$0" -o bin/rand -Wall -Wextra -O3 -lm -lportaudio && ./bin/uniform "$@"; exit $?
+//usr/bin/gcc "$0" -o bin/rand -Wall -Wextra -O3 -lm -lportaudio && ./bin/rand "$@"; exit $?
 #include "../../../src/func/all.h"
 #include "../../../src/run/play.h"
 
