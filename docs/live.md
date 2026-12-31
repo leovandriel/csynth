@@ -24,8 +24,8 @@ Space plays a kick.
 
 `computer` reads presses from the terminal. `typing` starts on the
 written pitch at Z and goes up a semitone per key. Each press starts
-a sound, so give it an envelope if you want it to die away. For key
-releases and velocity, see [MIDI](midi.md).
+a sound, so give it an envelope if you want it to die away. The [window](#playing-held-notes)
+can also track releases. For velocity, see [MIDI](midi.md).
 
 ## Switching sounds
 
@@ -182,6 +182,17 @@ from -1 to 1 and returns to zero on release.
 
 Sliders, dials and bend wheels work with `viz`. Buttons need `viz_keys`,
 which reads presses from both the terminal and the window.
+
+### Playing held notes
+
+Pass `keybed(KEYBOARD_KEYS)` to `viz_keys` to play the same notes as
+`typing`. Drag across the keys or hold several letters for a chord.
+You can supply your own key map with one character per semitone starting
+on C. Keep the map alive until playback ends.
+
+The window counts each press once and keeps `keys.down['z']` at 1 while
+Z is held. Use `field(&keys.down['z'])` to read it. Terminal input only
+sends presses.
 
 ### Terminal readout
 

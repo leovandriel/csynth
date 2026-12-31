@@ -3,6 +3,7 @@
 
 #include <SDL2/SDL.h>
 
+#include "../event/keyboard_state.h"
 #include "./panel.h"
 
 #define VIZ_WIDTH PANEL_COLUMNS
@@ -28,6 +29,7 @@ struct VizRender
     VizPage *pages;
     int count, bands;
     PanelView *items, *pressed;
+    unsigned char down[KEYBOARD_KEY_COUNT];
     PanelSignal *signals;
     SDL_Texture *traces;
     double now;
@@ -252,6 +254,10 @@ static SDL_Rect viz_render_control_rect(VizRender *view, PanelView *row)
     {
         h = SDL_min(h, 46 * scale);
     }
+    if (kind == PanelPiano)
+    {
+        h = box.h - 16 * scale;
+    }
     if (box.w < 36 * scale || h < 16 * scale)
     {
         return (SDL_Rect){0};
@@ -300,6 +306,76 @@ static inline void viz_render_click(VizRender *view, int x, int y)
             {
                 view->pressed = row;
                 return;
+            }
+        }
+    }
+}
+
+// Even positions are white keys. Odd positions sit over their seams.
+static int viz_render_piano_position(int note)
+{
+    static const int octave[] = {0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12};
+    return 14 * (note / 12) + octave[note % 12];
+}
+
+static SDL_Rect viz_render_piano_rect(SDL_Rect box, int span, int pos)
+{
+    if (pos % 2)
+    {
+        int w = box.w * 6 / (5 * span);
+        return (SDL_Rect){box.x + (pos + 1) * box.w / span - w / 2, box.y, w, box.h * 3 / 5};
+    }
+    int left = pos * box.w / span;
+    return (SDL_Rect){box.x + left, box.y, (pos + 2) * box.w / span - left, box.h};
+}
+
+static inline int viz_render_piano_hit(SDL_Rect box, const char *map, int x, int y)
+{
+    SDL_Point point = {x, y};
+    int span = viz_render_piano_position((int)strlen(map) - 1) + 2;
+    for (int black = 1; black >= 0; black--)
+    {
+        for (int i = 0; map[i]; i++)
+        {
+            int pos = viz_render_piano_position(i);
+            SDL_Rect key = viz_render_piano_rect(box, span, pos);
+            if (pos % 2 == black && SDL_PointInRect(&point, &key))
+            {
+                return map[i];
+            }
+        }
+    }
+    return 0;
+}
+
+static void viz_render_piano(VizRender *view, SDL_Rect box, const char *map)
+{
+    int span = viz_render_piano_position((int)strlen(map) - 1) + 2;
+    int scale = view->scale;
+    for (int black = 0; black <= 1; black++)
+    {
+        for (int i = 0; map[i]; i++)
+        {
+            int pos = viz_render_piano_position(i);
+            if (pos % 2 != black)
+            {
+                continue;
+            }
+            bool held = view->down[(int)map[i]];
+            SDL_Rect key = viz_render_piano_rect(box, span, pos);
+            key.w = SDL_max(1, key.w - scale);
+            uint32_t edge = black ? 0xff070a18 : 0xff828fae;
+            uint32_t face = black ? 0xff19213b : 0xffe4e9ff;
+            viz_render_ink(view->renderer, held ? 0xff279989 : edge, 255);
+            SDL_RenderFillRect(view->renderer, &key);
+            key.h -= (held ? 2 : 5) * scale;
+            viz_render_ink(view->renderer, held ? 0xff5fefdb : face, 255);
+            SDL_RenderFillRect(view->renderer, &key);
+            if (key.w >= 14 * scale && box.h >= 70 * scale)
+            {
+                char label[] = {map[i], 0};
+                viz_render_ink(view->renderer, black && !held ? 0xffc2c9ee : 0xff29324e, 255);
+                viz_render_label(view, key.x + key.w / 2 - 4 * scale, key.y + key.h - 20 * scale, key.x + key.w, label);
             }
         }
     }
@@ -360,6 +436,11 @@ static void viz_render_control(VizRender *view, PanelView *row)
     int scale = view->scale;
     if (!box.w)
     {
+        return;
+    }
+    if (row->panel.kind == PanelPiano)
+    {
+        viz_render_piano(view, box, row->panel.keymap);
         return;
     }
     if (row->panel.kind == PanelDial || row->panel.kind == PanelBend)
@@ -716,6 +797,7 @@ static void viz_render_traces(VizRender *view)
         int next = (int)((row->column + 1) % VIZ_WIDTH);
         switch (p.kind)
         {
+        case PanelPiano:
         case PanelDial:
         case PanelBend:
         case PanelButton:

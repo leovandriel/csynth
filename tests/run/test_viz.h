@@ -165,6 +165,74 @@ static void test_viz_dials(void)
     run_loop_free(1, &loop, 1);
 }
 
+static void test_viz_piano(void)
+{
+    Keys keys = {0};
+    const char *map = "zsxdcvgbhnjmq2w3er5t6y7ui";
+    RunLoop loop = viz_keys(&keys, keybed(map));
+    Viz *run = loop.context;
+    VizRender *view = &run->display;
+    assert_long_equal(loop.init(run), csErrorNone);
+    assert_long_equal(loop.tick(run).run, csContinue);
+    control_queue_start();
+
+    SDL_Rect box = viz_render_control_rect(view, view->items);
+    // Both octaves share the C-sharp seam pattern. The last white key is C6.
+    assert_long_equal(viz_render_piano_hit(box, map, box.x + box.w / 2, box.y + box.h - 5), 'q');
+    assert_long_equal(viz_render_piano_hit(box, map, box.x + 8 * box.w / 15, box.y + 5), '2');
+    assert_long_equal(viz_render_piano_hit(box, map, box.x + box.w - 1, box.y + 5), 'i');
+    assert_long_equal(viz_render_piano_hit(box, map, box.x + box.w, box.y + 5), 0);
+    SDL_Event press = {.key = {.type = SDL_KEYDOWN, .keysym.sym = 'z'}};
+    SDL_Event release = {.key = {.type = SDL_KEYUP, .keysym.sym = 'z'}};
+    SDL_Event click = {.button = {.type = SDL_MOUSEBUTTONDOWN, .button = SDL_BUTTON_LEFT, .x = box.x + box.w / 30, .y = box.y + box.h - 5}};
+    SDL_Event move = {.motion = {.type = SDL_MOUSEMOTION, .x = box.x + box.w / 15, .y = box.y + 5}};
+    SDL_Event up = {.button = {.type = SDL_MOUSEBUTTONUP, .button = SDL_BUTTON_LEFT}};
+
+    // A tap within one audio block still counts.
+    SDL_PushEvent(&press);
+    SDL_PushEvent(&release);
+    assert_long_equal(loop.tick(run).run, csContinue);
+    assert_double_equal(keys.presses['z'], 0);
+    control_queue_drain();
+    assert_double_equal(keys.presses['z'], 1);
+    assert_double_equal(keys.down['z'], 0);
+
+    // Hold C with both inputs, slide the mouse to C sharp, then release it.
+    SDL_PushEvent(&press);
+    press.key.repeat = 1;
+    SDL_PushEvent(&press);
+    SDL_PushEvent(&click);
+    SDL_PushEvent(&move);
+    assert_long_equal(loop.tick(run).run, csContinue);
+    control_queue_drain();
+    assert_double_equal(keys.presses['z'], 2);
+    assert_double_equal(keys.down['z'], 1);
+    assert_double_equal(keys.down['s'], 1);
+    SDL_PushEvent(&up);
+    assert_long_equal(loop.tick(run).run, csContinue);
+    control_queue_drain();
+    assert_double_equal(keys.down['s'], 0);
+    assert_double_equal(keys.down['z'], 1);
+
+    // Z, Q and I can sound together when all three presses reach SDL.
+    press.key.repeat = 0;
+    press.key.keysym.sym = 'q';
+    SDL_PushEvent(&press);
+    press.key.keysym.sym = 'i';
+    SDL_PushEvent(&press);
+    assert_long_equal(loop.tick(run).run, csContinue);
+    control_queue_drain();
+    assert(keys.down['z'] && keys.down['q'] && keys.down['i']);
+
+    SDL_Event lost = {.window = {.type = SDL_WINDOWEVENT, .event = SDL_WINDOWEVENT_FOCUS_LOST}};
+    SDL_PushEvent(&lost);
+    assert_long_equal(loop.tick(run).run, csContinue);
+    control_queue_drain();
+    assert(!keys.down['z'] && !keys.down['q'] && !keys.down['i']);
+    control_queue_stop();
+    run_loop_free(1, &loop, 1);
+}
+
 static void test_viz_attack(void)
 {
     Trace kick = {0};
@@ -264,6 +332,9 @@ static void test_viz_tabs(void)
                          viz(tab("", plot(&tone, "tone"))),
                          viz(tab_time("bad", -1, plot(&tone, "tone"))),
                          viz(button("no keys", 'm')),
+                         viz(keybed("z")),
+                         viz_keys(&(Keys){0}, keybed("")),
+                         viz_keys(&(Keys){0}, keybed("\xff")),
                          viz(slider("missing", NULL)),
                          viz(slider("range", &(double){2})),
                          viz(dial("missing", NULL)),
@@ -409,6 +480,7 @@ void test_viz(void)
     test_viz_terminal(master, false);
     test_viz_controls();
     test_viz_dials();
+    test_viz_piano();
     test_viz_attack();
     test_viz_tabs();
     test_viz_timing();

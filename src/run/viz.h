@@ -45,6 +45,9 @@ static inline VizPanel bend_wheel(double *value)
     return (VizPanel){.kind = PanelBend, .name = "bend", .control = {value, value && *value == 0 ? .5 : NAN}};
 }
 
+/** One ASCII key per semitone starting on C. Keep the map alive with the Keys passed to viz_keys. */
+static inline VizPanel keybed(const char *map) { return (VizPanel){.kind = PanelPiano, .keymap = map}; }
+
 /** Send a press to the Keys passed to viz_keys. */
 static inline VizPanel button(const char *name, int key)
 {
@@ -78,6 +81,7 @@ typedef struct
     VizRender display;
     Keys *keys;
     Terminal terminal;
+    int mouse_key;
     SDL_Point origin;
     double initial;
     double seconds;
@@ -91,14 +95,14 @@ static void viz_destroy(VizRender *view)
     viz_render_free(view);
 }
 
-static void viz_release_pointer(Viz *run);
+static void viz_release(Viz *run);
 
 static void viz_close(Viz *run)
 {
     VizRender *view = &run->display;
     if (view->window)
     {
-        viz_release_pointer(run);
+        viz_release(run);
         viz_destroy(view);
     }
 }
@@ -145,6 +149,20 @@ static csError viz_bind(Viz *run)
         if (p.kind == PanelButton && (!p.name || !run->keys || (unsigned)p.key >= KEYBOARD_KEY_COUNT))
         {
             return error_type(csErrorInvalidArgument);
+        }
+        if (p.kind == PanelPiano)
+        {
+            if (!run->keys || !p.keymap || !*p.keymap)
+            {
+                return error_type(csErrorInvalidArgument);
+            }
+            for (int j = 0; p.keymap[j]; j++)
+            {
+                if (j >= KEYBOARD_KEY_COUNT || (unsigned char)p.keymap[j] >= KEYBOARD_KEY_COUNT)
+                {
+                    return error_type(csErrorInvalidArgument);
+                }
+            }
         }
         if (panel_is_continuous(p.kind) && (!p.name || !p.control.target || !(p.control.position >= 0 && p.control.position <= 1)))
         {
@@ -206,6 +224,51 @@ static void viz_center(const ControlMessage *message)
     *(double *)message->target = 0;
 }
 
+// Only the first press and last release reach the audio thread if the
+// computer keyboard and mouse are holding the same note.
+enum
+{
+    VizTyping = 1,
+    VizPointer = 2
+};
+
+static void viz_key(Viz *run, int key, int source, bool down)
+{
+    VizRender *view = &run->display;
+    if (!run->keys || (unsigned)key >= KEYBOARD_KEY_COUNT)
+    {
+        return;
+    }
+    unsigned char old = view->down[key];
+    unsigned char next = down ? old | source : old & ~source;
+    if ((old != 0) == (next != 0) || keyboard_input_hold(run->keys, key, next != 0))
+    {
+        view->down[key] = next;
+    }
+    else if (!down)
+    {
+        // Reserve one emergency release for the whole keyboard on overflow.
+        keyboard_input_release(run->keys);
+        memset(view->down, 0, sizeof(view->down));
+    }
+}
+
+static void viz_pointer(Viz *run, int key)
+{
+    if (key != run->mouse_key)
+    {
+        if (run->mouse_key)
+        {
+            viz_key(run, run->mouse_key, VizPointer, false);
+        }
+        run->mouse_key = key;
+        if (key)
+        {
+            viz_key(run, key, VizPointer, true);
+        }
+    }
+}
+
 static void viz_release_pointer(Viz *run)
 {
     PanelView *row = run->display.pressed;
@@ -214,7 +277,18 @@ static void viz_release_pointer(Viz *run)
         control_queue_send((ControlMessage){.target = row->panel.control.target, .apply = viz_center}, true);
         row->panel.control.position = .5;
     }
+    viz_pointer(run, 0);
     run->display.pressed = NULL;
+}
+
+static void viz_release(Viz *run)
+{
+    viz_release_pointer(run);
+    if (run->keys)
+    {
+        keyboard_input_release(run->keys);
+        memset(run->display.down, 0, sizeof(run->display.down));
+    }
 }
 
 static void viz_drag(Viz *run, int x, int y)
@@ -226,6 +300,11 @@ static void viz_drag(Viz *run, int x, int y)
     }
     VizPanel *p = &view->pressed->panel;
     SDL_Rect box = viz_render_control_rect(view, view->pressed);
+    if (p->kind == PanelPiano)
+    {
+        viz_pointer(run, viz_render_piano_hit(box, p->keymap, x * view->scale, y * view->scale));
+        return;
+    }
     if (!panel_is_continuous(p->kind) || !box.w)
     {
         return;
@@ -304,7 +383,11 @@ static csRunOrError viz_tick(void *context)
         }
         if (view->window && event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST)
         {
-            viz_release_pointer(run);
+            viz_release(run);
+        }
+        if (view->window && event.type == SDL_KEYUP)
+        {
+            viz_key(run, event.key.keysym.sym, VizTyping, false);
         }
         if (event.type == SDL_KEYDOWN)
         {
@@ -322,9 +405,9 @@ static csRunOrError viz_tick(void *context)
                     view->active = (view->active + step) % view->page_count;
                 }
             }
-            else
+            else if (view->window && !event.key.repeat)
             {
-                keyboard_input_send(run->keys, key.sym);
+                viz_key(run, key.sym, VizTyping, true);
             }
         }
     }

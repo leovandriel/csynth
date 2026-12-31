@@ -21,6 +21,7 @@ typedef enum
     PanelButton,
     PanelDial,
     PanelBend,
+    PanelPiano,
     PanelAttack,
     PanelScope,
     PanelSpectrum,
@@ -41,6 +42,7 @@ typedef struct VizPanel
         // A plot can draw its own history on the UI thread.
         void (*draw)(VizRender *, const struct PanelView *);
         const atomic_uchar *notes;
+        const char *keymap;
         int key;
         struct
         {
@@ -166,7 +168,7 @@ static inline bool panel_is_continuous(PanelKind kind)
 
 static inline bool panel_is_control(PanelKind kind)
 {
-    return panel_is_continuous(kind) || kind == PanelButton;
+    return panel_is_continuous(kind) || kind == PanelButton || kind == PanelPiano;
 }
 
 static inline bool panel_has_signal(PanelKind kind)
