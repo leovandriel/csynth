@@ -16,7 +16,7 @@ typedef struct
     void *context;
 } WrapContext;
 
-static double wrap_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double wrap_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     WrapContext *context = (WrapContext *)context_;
     double input = gen_eval(args[0], eval);

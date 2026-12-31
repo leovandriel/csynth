@@ -12,7 +12,7 @@ typedef struct
     size_t gen_count, sample_count;
 } FpsContext;
 
-static double fps_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double fps_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     FpsContext *context = (FpsContext *)context_;
     if (!eval)

@@ -22,7 +22,7 @@ typedef struct
     ConvolveDirectTap *taps;
 } ConvolveDirectContext;
 
-static void convolve_direct_free(__U size_t count, void *context_)
+static void convolve_direct_free(CS_UNUSED size_t count, void *context_)
 {
     ConvolveDirectContext *context = context_;
     free_(context->history);
@@ -42,13 +42,13 @@ static csError convolve_direct_alloc(ConvolveDirectContext *context, size_t taps
     return csErrorNone;
 }
 
-static csError convolve_direct_init(__U size_t count, __U Gen **args, void *context_)
+static csError convolve_direct_init(CS_UNUSED size_t count, CS_UNUSED Gen **args, void *context_)
 {
     ConvolveDirectContext *context = context_;
     return convolve_direct_alloc(context, context->capacity);
 }
 
-static double convolve_direct_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double convolve_direct_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     ConvolveDirectContext *context = context_;
     size_t cursor = context->cursor;
@@ -87,7 +87,7 @@ Func *convolve_direct_create(size_t length, Func *response, Func *input)
     return func_create(convolve_direct_init, convolve_direct_eval, convolve_direct_free, NULL, sizeof(initial), &initial, FuncFlagNone, response, input);
 }
 
-static void convolve_direct_reset(void *context_, __U const void *initial)
+static void convolve_direct_reset(void *context_, CS_UNUSED const void *initial)
 {
     ConvolveDirectContext *context = context_;
     context->started = false;
@@ -95,7 +95,7 @@ static void convolve_direct_reset(void *context_, __U const void *initial)
     context->cursor = 0;
 }
 
-static double convolve_direct_tick_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double convolve_direct_tick_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     ConvolveDirectContext *context = context_;
     if (!context->started)

@@ -11,7 +11,7 @@ typedef struct
     double value;
 } ConstContext;
 
-static double const_eval(__U size_t count, __U Gen **args, __U Eval *eval, void *context_)
+static double const_eval(CS_UNUSED size_t count, CS_UNUSED Gen **args, CS_UNUSED Eval *eval, void *context_)
 {
     ConstContext *context = (ConstContext *)context_;
     return context->value;

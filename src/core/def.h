@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define __U __attribute__((unused))
+#define CS_UNUSED __attribute__((unused))
 
 typedef struct Func Func;
 typedef Func *func;

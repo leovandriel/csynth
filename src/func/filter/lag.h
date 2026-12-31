@@ -19,7 +19,7 @@ typedef struct
     bool ready;
 } LagContext;
 
-static double lag_eval(__U size_t count, Gen **args, Eval *eval, void *context)
+static double lag_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context)
 {
     LagContext *lag = context;
     double tick = fabs(gen_eval(args[0], eval));

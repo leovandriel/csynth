@@ -11,7 +11,7 @@ typedef struct
     double last;
 } SlopeContext;
 
-static double slope_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double slope_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     SlopeContext *context = (SlopeContext *)context_;
     double tick = gen_eval(args[0], eval);

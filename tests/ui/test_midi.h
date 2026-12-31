@@ -3,7 +3,7 @@
 
 // Supply one note without opening a MIDI device.
 static bool overflow;
-static int read_note(__U PortMidiStream *stream, PmEvent *events, int count)
+static int read_note(CS_UNUSED PortMidiStream *stream, PmEvent *events, int count)
 {
     assert(count > 0);
     if (overflow)

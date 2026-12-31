@@ -21,12 +21,12 @@ void test_gen_count(void)
 
 static int test_gen_released;
 
-static void test_gen_release(__U size_t count, __U void *context)
+static void test_gen_release(CS_UNUSED size_t count, CS_UNUSED void *context)
 {
     test_gen_released++;
 }
 
-static int test_gen_fail(__U size_t count, __U Gen **args, __U void *context)
+static int test_gen_fail(CS_UNUSED size_t count, CS_UNUSED Gen **args, CS_UNUSED void *context)
 {
     return csErrorInit;
 }
@@ -72,7 +72,7 @@ static double *feedback_scope(const Scope *scope, Func *name)
     return NULL;
 }
 
-static double feedback_eval(__U size_t count, Gen **args, Eval *eval, void *context)
+static double feedback_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context)
 {
     Feedback *state = context;
     if (!state->started)

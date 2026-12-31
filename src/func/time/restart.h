@@ -4,7 +4,7 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 
-static double restart_eval(__U size_t count, Gen **args, Eval *eval, void *context)
+static double restart_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context)
 {
     bool *started = context;
     if (gen_eval(args[0], eval) > 0)

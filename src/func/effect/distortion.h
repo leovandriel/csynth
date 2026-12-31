@@ -14,7 +14,7 @@ typedef struct
     double exp_shape;
 } DistortionContext;
 
-static double distortion_eval(__U size_t count, Gen **args, Eval *eval, __U void *context_)
+static double distortion_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, CS_UNUSED void *context_)
 {
     DistortionContext *context = (DistortionContext *)context_;
     double shape = gen_eval(args[0], eval);

@@ -62,7 +62,7 @@ static double *gen_lookup(const Scope *scope, Func *name)
     return NULL;
 }
 
-static double gen_read(__U size_t count, __U Gen **args, __U Eval *eval, void *context)
+static double gen_read(CS_UNUSED size_t count, CS_UNUSED Gen **args, CS_UNUSED Eval *eval, void *context)
 {
     return *(double *)context;
 }

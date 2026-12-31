@@ -68,7 +68,7 @@ csError run_loop_run(size_t count, RunLoop *loops)
         }
     }
     csRunOrError result = {.run = csContinue};
-    for (__U size_t j = 0; result.run == csContinue; j++)
+    for (CS_UNUSED size_t j = 0; result.run == csContinue; j++)
     {
         for (size_t i = 0; i < count && result.run == csContinue; i++)
         {

@@ -16,7 +16,7 @@ typedef struct
     complex double *output;
 } ConvolveHybridContext;
 
-static void convolve_hybrid_free(__U size_t count, void *context_)
+static void convolve_hybrid_free(CS_UNUSED size_t count, void *context_)
 {
     ConvolveHybridContext *context = context_;
     convolve_direct_free(0, &context->direct);
@@ -26,7 +26,7 @@ static void convolve_hybrid_free(__U size_t count, void *context_)
     *context = (ConvolveHybridContext){.block_size = context->block_size};
 }
 
-static csError convolve_hybrid_init(__U size_t count, __U Gen **args, void *context_)
+static csError convolve_hybrid_init(CS_UNUSED size_t count, CS_UNUSED Gen **args, void *context_)
 {
     ConvolveHybridContext *context = context_;
     // The first block and the block being captured are summed directly.
@@ -157,7 +157,7 @@ static void convolve_hybrid_reset(void *context_, const void *initial)
     context->head_taps = 0;
 }
 
-static double convolve_hybrid_tick_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double convolve_hybrid_tick_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     ConvolveHybridContext *context = context_;
     if (!context->direct.started)

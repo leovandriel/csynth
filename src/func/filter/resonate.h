@@ -3,7 +3,7 @@
 
 #include "./biquad.h"
 
-static double resonate_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double resonate_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     BiquadContext *context = context_;
     double pitch_tick = gen_eval(args[0], eval);

@@ -12,7 +12,7 @@ typedef struct
     Random random;
 } GaussContext;
 
-static double gauss_eval(__U size_t count, __U Gen **args, __U Eval *eval, __U void *context_)
+static double gauss_eval(CS_UNUSED size_t count, CS_UNUSED Gen **args, CS_UNUSED Eval *eval, CS_UNUSED void *context_)
 {
     GaussContext *context = (GaussContext *)context_;
     return random_gauss(&context->random);

@@ -45,14 +45,14 @@ typedef struct
     Partial parts[];
 } PartialsContext;
 
-static csError partials_init(size_t count, __U Gen **args, void *context)
+static csError partials_init(size_t count, CS_UNUSED Gen **args, void *context)
 {
     PartialsContext *bank = context;
     bank->values = calloc_(count - 2, sizeof(double));
     return bank->values ? csErrorNone : csErrorMemoryAlloc;
 }
 
-static void partials_free(__U size_t count, void *context)
+static void partials_free(CS_UNUSED size_t count, void *context)
 {
     PartialsContext *bank = context;
     free_(bank->values);

@@ -12,7 +12,7 @@ typedef struct
     bool recording;
 } LooperContext;
 
-static double looper_eval(__U size_t count, Gen **args, Eval *eval, void *context)
+static double looper_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context)
 {
     LooperContext *loop = context;
     bool record = gen_eval(args[0], eval) > 0;
@@ -44,14 +44,14 @@ static double looper_eval(__U size_t count, Gen **args, Eval *eval, void *contex
     return output;
 }
 
-static void looper_reset(void *context, __U const void *initial)
+static void looper_reset(void *context, CS_UNUSED const void *initial)
 {
     LooperContext *loop = context;
     buffer_reset(&loop->buffer, &loop->index);
     loop->recording = false;
 }
 
-static void looper_free(__U size_t count, void *context)
+static void looper_free(CS_UNUSED size_t count, void *context)
 {
     buffer_free(&((LooperContext *)context)->buffer);
 }

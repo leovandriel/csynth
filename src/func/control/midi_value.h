@@ -28,7 +28,7 @@ typedef struct
     double rate;
 } MidiValueExContext;
 
-static double midi_value_ex_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double midi_value_ex_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     MidiValueExContext *context = context_;
     double position = gen_eval(args[0], eval);

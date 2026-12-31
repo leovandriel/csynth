@@ -32,7 +32,7 @@ typedef struct
     gamma_mapping mapping;
 } GammaContext;
 
-static double gamma_eval(__U size_t count, Gen **args, Eval *eval, __U void *_context)
+static double gamma_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, CS_UNUSED void *_context)
 {
     GammaContext *context = (GammaContext *)_context;
     double input = gen_eval(args[0], eval);

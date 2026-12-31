@@ -305,7 +305,7 @@ static double string_sample(const StringTone *tone, double base_phase)
     return string;
 }
 
-static double lead_eval(__U size_t count, Gen **args, Eval *eval, void *context)
+static double lead_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context)
 {
     Lead *lead = context;
     bool starting = lead->time == 0;

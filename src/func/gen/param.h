@@ -11,7 +11,7 @@ typedef struct
     EvalParam param;
 } ParamContext;
 
-static double param_eval(__U size_t count, __U Gen **args, Eval *eval, void *context_)
+static double param_eval(CS_UNUSED size_t count, CS_UNUSED Gen **args, Eval *eval, void *context_)
 {
     ParamContext *context = (ParamContext *)context_;
     return eval != NULL ? eval->params[context->param] : 0.0;
@@ -47,7 +47,7 @@ Func *param_create(EvalParam param)
 /** @brief Shorthand for `param_create`. */
 Func *param(EvalParam param) { return param_create(param); }
 
-static double param_wall_tick_eval(__U size_t count, __U Gen **args, Eval *eval, __U void *context)
+static double param_wall_tick_eval(CS_UNUSED size_t count, CS_UNUSED Gen **args, Eval *eval, CS_UNUSED void *context)
 {
     return eval ? eval->wall_tick : 0;
 }

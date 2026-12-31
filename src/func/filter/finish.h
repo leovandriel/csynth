@@ -17,7 +17,7 @@ typedef struct
     double threshold;
 } FinishContext;
 
-static double finish_eval(__U size_t count, __U Gen **args, Eval *eval, void *context_)
+static double finish_eval(CS_UNUSED size_t count, CS_UNUSED Gen **args, Eval *eval, void *context_)
 {
     FinishContext *context = (FinishContext *)context_;
     if (context->level < context->threshold)

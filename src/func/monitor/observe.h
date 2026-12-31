@@ -11,7 +11,7 @@ typedef struct
     size_t skip;
 } ObserveContext;
 
-static double observe_eval(__U size_t count, Gen **args, Eval *eval, void *context)
+static double observe_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context)
 {
     ObserveContext *state = context;
     double value = gen_eval(args[0], eval);

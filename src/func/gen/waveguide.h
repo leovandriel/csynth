@@ -88,7 +88,7 @@ double waveguide_next(Waveguide *s, double frequency, double tick, double pickup
     return s->displacement * displacement + s->velocity * velocity;
 }
 
-static double waveguide_eval(__U size_t count, Gen **args, Eval *eval, void *context)
+static double waveguide_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context)
 {
     double frequency = gen_eval(args[0], eval);
     double tick = frequency * gen_eval(args[1], eval);

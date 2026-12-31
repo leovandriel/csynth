@@ -10,12 +10,12 @@ static volatile sig_atomic_t interrupt_run_requested;
 static struct sigaction interrupt_run_previous;
 static size_t interrupt_run_users;
 
-static void interrupt_run_handler(__U int signal)
+static void interrupt_run_handler(CS_UNUSED int signal)
 {
     interrupt_run_requested = 1;
 }
 
-static csError interrupt_run_init(__U void *context)
+static csError interrupt_run_init(CS_UNUSED void *context)
 {
     if (interrupt_run_users == 0)
     {
@@ -31,12 +31,12 @@ static csError interrupt_run_init(__U void *context)
     return csErrorNone;
 }
 
-static csRunOrError interrupt_run_tick(__U void *context)
+static csRunOrError interrupt_run_tick(CS_UNUSED void *context)
 {
     return (csRunOrError){.run = interrupt_run_requested ? csBreak : csContinue};
 }
 
-static void interrupt_run_free(__U void *context)
+static void interrupt_run_free(CS_UNUSED void *context)
 {
     if (--interrupt_run_users == 0)
     {

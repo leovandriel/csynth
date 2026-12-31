@@ -3,7 +3,7 @@
 
 static volatile sig_atomic_t test_interrupt_called;
 
-static void test_interrupt_handler(__U int signal)
+static void test_interrupt_handler(CS_UNUSED int signal)
 {
     test_interrupt_called = 1;
 }

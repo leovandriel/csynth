@@ -4,7 +4,7 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 
-static double changed_eval(__U size_t n, Gen **args, Eval *eval, void *ctx)
+static double changed_eval(CS_UNUSED size_t n, Gen **args, Eval *eval, void *ctx)
 {
     double *last = ctx;
     double x = gen_eval(args[0], eval);

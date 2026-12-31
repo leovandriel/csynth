@@ -16,7 +16,7 @@ typedef struct
     size_t index;
 } ChorusContext;
 
-static double chorus_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double chorus_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     ChorusContext *context = (ChorusContext *)context_;
     double tick = gen_eval(args[0], eval);
@@ -56,13 +56,13 @@ static double chorus_eval(__U size_t count, Gen **args, Eval *eval, void *contex
     return output;
 }
 
-static void chorus_reset(void *context_, __U const void *initial_)
+static void chorus_reset(void *context_, CS_UNUSED const void *initial_)
 {
     ChorusContext *context = (ChorusContext *)context_;
     buffer_reset(&context->buffer, &context->index);
 }
 
-static void chorus_free(__U size_t count, void *context_)
+static void chorus_free(CS_UNUSED size_t count, void *context_)
 {
     ChorusContext *context = (ChorusContext *)context_;
     buffer_free(&context->buffer);

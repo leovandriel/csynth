@@ -12,7 +12,7 @@ typedef struct
     Random random;
 } UniformContext;
 
-static double uniform_eval(__U size_t count, __U Gen **args, __U Eval *eval, __U void *context_)
+static double uniform_eval(CS_UNUSED size_t count, CS_UNUSED Gen **args, CS_UNUSED Eval *eval, CS_UNUSED void *context_)
 {
     UniformContext *context = (UniformContext *)context_;
     return random_uniform_range(&context->random, -1, 1);

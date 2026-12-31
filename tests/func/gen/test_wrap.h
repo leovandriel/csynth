@@ -2,7 +2,7 @@
 #include "../../../src/func/gen/wrap.h"
 #include "../../util/test.h"
 
-static double test_wrap_add(double input, __U void *context)
+static double test_wrap_add(double input, CS_UNUSED void *context)
 {
     assert_double_equal(input, 3);
     return input + 4;

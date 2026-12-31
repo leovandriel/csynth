@@ -5,7 +5,7 @@
 #include "../../core/gen.h"
 #include "../../util/random.h"
 
-static double rand_eval(__U size_t count, __U Gen **args, __U Eval *eval, void *context_)
+static double rand_eval(CS_UNUSED size_t count, CS_UNUSED Gen **args, CS_UNUSED Eval *eval, void *context_)
 {
     return random_uniform(context_ ? (Random *)context_ : &random_global);
 }
@@ -16,7 +16,7 @@ typedef struct
     size_t sides;
 } RandRollContext;
 
-static double rand_roll_eval(__U size_t count, __U Gen **args, __U Eval *eval, void *context_)
+static double rand_roll_eval(CS_UNUSED size_t count, CS_UNUSED Gen **args, CS_UNUSED Eval *eval, void *context_)
 {
     RandRollContext *context = context_;
     return (double)(random_unsigned_long(&context->random) % context->sides);

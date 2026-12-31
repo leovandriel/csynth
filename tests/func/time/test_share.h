@@ -11,18 +11,18 @@ static double count_reads(double value, void *context)
 }
 
 // A parent may keep a reader from init through cleanup.
-static int remember_reader(__U size_t count, Gen **args, void *context)
+static int remember_reader(CS_UNUSED size_t count, Gen **args, void *context)
 {
     *(Gen **)context = args[0];
     return csErrorNone;
 }
 
-static double read_sample(__U size_t count, Gen **args, Eval *eval, __U void *context)
+static double read_sample(CS_UNUSED size_t count, Gen **args, Eval *eval, CS_UNUSED void *context)
 {
     return gen_eval(args[0], eval);
 }
 
-static void check_last_sample(__U size_t count, void *context)
+static void check_last_sample(CS_UNUSED size_t count, void *context)
 {
     Gen *reader = *(Gen **)context;
     assert_double_equal(gen_eval(reader, NULL), .25);

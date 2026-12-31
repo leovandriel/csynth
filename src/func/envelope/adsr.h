@@ -4,7 +4,7 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 
-static double adsr_eval(__U size_t count, Gen **args, Eval *eval, __U void *context_)
+static double adsr_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, CS_UNUSED void *context_)
 {
     // TODO(leo): remove time and sustain, use tick instead
     double time = gen_eval(args[0], eval);

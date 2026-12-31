@@ -12,7 +12,7 @@ typedef struct
     double time;
 } MemContext;
 
-static double mem_eval(__U size_t count, Gen **args, Eval *eval, void *context)
+static double mem_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context)
 {
     MemContext *mem = context;
     if (eval)

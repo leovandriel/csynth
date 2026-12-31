@@ -2,12 +2,12 @@
 #include "../../src/run/time_run.h"
 #include "../util/test.h"
 
-static csRunOrError test_run_error(__U void *context)
+static csRunOrError test_run_error(CS_UNUSED void *context)
 {
     return (csRunOrError){.error = csErrorSome};
 }
 
-static csError test_run_fail_init(__U void *context)
+static csError test_run_fail_init(CS_UNUSED void *context)
 {
     return csErrorInit;
 }

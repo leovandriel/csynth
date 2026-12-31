@@ -14,7 +14,7 @@ typedef struct
 
 // TODO(leo): Revisit press timing with replay. Each generator presses separately,
 // and only readers evaluated afterward see the press on this sample.
-static double actuate_eval(__U size_t count, __U Gen **args, __U Eval *eval, void *context)
+static double actuate_eval(CS_UNUSED size_t count, CS_UNUSED Gen **args, CS_UNUSED Eval *eval, void *context)
 {
     ActuateContext *press = context;
     if (!press->completed)

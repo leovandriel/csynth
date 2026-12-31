@@ -1,22 +1,22 @@
 #include "../../src/core/func.h"
 #include "../util/test.h"
 
-csError test_init_callback(__U size_t count, __U Gen **args, __U void *context)
+csError test_init_callback(CS_UNUSED size_t count, CS_UNUSED Gen **args, CS_UNUSED void *context)
 {
     return csErrorNone;
 }
 
-double test_eval_callback(__U size_t count, __U Gen **args, __U Eval *eval, __U void *context)
+double test_eval_callback(CS_UNUSED size_t count, CS_UNUSED Gen **args, CS_UNUSED Eval *eval, CS_UNUSED void *context)
 {
     return 0.0;
 }
 
-void test_free_callback(__U size_t count, __U void *context)
+void test_free_callback(CS_UNUSED size_t count, CS_UNUSED void *context)
 {
     // noop
 }
 
-void test_cleanup_callback(__U void *initial)
+void test_cleanup_callback(CS_UNUSED void *initial)
 {
     // noop
 }

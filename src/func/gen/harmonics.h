@@ -19,7 +19,7 @@ typedef struct
     bool odd_only;
 } HarmonicsContext;
 
-static double harmonics_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double harmonics_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     HarmonicsContext *context = context_;
     double tick = gen_eval(args[0], eval);

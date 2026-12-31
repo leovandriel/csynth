@@ -6,7 +6,7 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 
-static double abs_eval(__U size_t count, Gen **args, Eval *eval, __U void *context)
+static double abs_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, CS_UNUSED void *context)
 {
     return fabs(gen_eval(args[0], eval));
 }

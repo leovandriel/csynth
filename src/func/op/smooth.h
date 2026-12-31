@@ -5,7 +5,7 @@
 #include "../../core/gen.h"
 #include "../../util/math.h"
 
-static double smooth_eval(__U size_t count, Gen **args, Eval *eval, __U void *context_)
+static double smooth_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, CS_UNUSED void *context_)
 {
     double edge0 = gen_eval(args[0], eval);
     double edge1 = gen_eval(args[1], eval);

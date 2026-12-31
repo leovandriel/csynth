@@ -13,7 +13,7 @@ static double inv_value(double input)
     return 1.0 / input;
 }
 
-static double inv_eval(__U size_t count, Gen **args, Eval *eval, __U void *context)
+static double inv_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, CS_UNUSED void *context)
 {
     return inv_value(gen_eval(args[0], eval));
 }

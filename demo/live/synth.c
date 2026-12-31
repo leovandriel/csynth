@@ -23,7 +23,7 @@ static const struct
     {"10x", 10, 0},
 };
 
-static void glass_shape(size_t count, Partial *parts, __U size_t controls, const double *gains)
+static void glass_shape(size_t count, Partial *parts, CS_UNUSED size_t controls, const double *gains)
 {
     for (size_t i = 0; i < count; i++)
     {

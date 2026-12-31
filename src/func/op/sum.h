@@ -11,7 +11,7 @@ typedef struct
     double sum;
 } SumContext;
 
-static double sum_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double sum_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     SumContext *context = (SumContext *)context_;
     double output = context->sum;

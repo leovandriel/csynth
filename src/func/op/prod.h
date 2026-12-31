@@ -11,7 +11,7 @@ typedef struct
     double prod;
 } ProdContext;
 
-static double prod_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double prod_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     ProdContext *context = (ProdContext *)context_;
     double output = context->prod;

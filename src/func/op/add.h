@@ -4,7 +4,7 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 
-static double add_eval(size_t count, Gen **args, Eval *eval, __U void *context)
+static double add_eval(size_t count, Gen **args, Eval *eval, CS_UNUSED void *context)
 {
     double sum = 0;
     for (size_t i = 0; i < count; i++)

@@ -4,7 +4,7 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 
-static double step_eval(__U size_t count, Gen **args, Eval *eval, __U void *context_)
+static double step_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, CS_UNUSED void *context_)
 {
     double edge = gen_eval(args[0], eval);
     double input = gen_eval(args[1], eval);

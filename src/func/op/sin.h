@@ -13,7 +13,7 @@ typedef struct
     double output;
 } SinContext;
 
-static double sin_eval(__U size_t count, Gen **args, Eval *eval, __U void *context_)
+static double sin_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, CS_UNUSED void *context_)
 {
     SinContext *context = (SinContext *)context_;
     double angle = gen_eval(args[0], eval);

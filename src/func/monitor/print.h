@@ -14,7 +14,7 @@ typedef struct
     const char *text;
 } PrintContext;
 
-static double print_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double print_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     PrintContext *context = (PrintContext *)context_;
     double input = gen_eval(args[0], eval);

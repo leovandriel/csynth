@@ -4,7 +4,7 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 
-static double mul_eval(size_t count, Gen **args, Eval *eval, __U void *context)
+static double mul_eval(size_t count, Gen **args, Eval *eval, CS_UNUSED void *context)
 {
     double output = 1.0;
     for (size_t i = 0; i < count; i++)

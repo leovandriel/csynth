@@ -15,7 +15,7 @@ typedef struct
     double output;
 } HighPassContext;
 
-static double hpf_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double hpf_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     HighPassContext *context = (HighPassContext *)context_;
     double tick = gen_eval(args[0], eval);

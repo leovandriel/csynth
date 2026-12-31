@@ -13,7 +13,7 @@ typedef struct
     double output;
 } PowContext;
 
-static double pow_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double pow_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     PowContext *context = (PowContext *)context_;
     double base = gen_eval(args[0], eval);

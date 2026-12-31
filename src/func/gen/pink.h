@@ -19,7 +19,7 @@ typedef struct
     double last;
 } PinkContext;
 
-static double pink_eval(__U size_t count, __U Gen **args, __U Eval *eval, __U void *context_)
+static double pink_eval(CS_UNUSED size_t count, CS_UNUSED Gen **args, CS_UNUSED Eval *eval, CS_UNUSED void *context_)
 {
     PinkContext *context = (PinkContext *)context_;
     double white = random_uniform_range(&context->random, -1, 1);

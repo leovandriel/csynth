@@ -13,7 +13,7 @@ typedef struct
     double direction;
 } TriangleContext;
 
-static double triangle_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double triangle_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     TriangleContext *context = (TriangleContext *)context_;
     double output = context->last;

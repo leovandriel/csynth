@@ -2,7 +2,7 @@
 #include "../../../src/func/all.h"
 #include "../../../src/run/play.h"
 
-static double vibrato(double time, __U void *context)
+static double vibrato(double time, CS_UNUSED void *context)
 {
     return sin(2 * M_PI * 440 * time + sin(2 * M_PI * 5 * time));
 }

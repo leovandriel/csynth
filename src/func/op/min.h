@@ -4,7 +4,7 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 
-static double min_eval(size_t count, Gen **args, Eval *eval, __U void *context)
+static double min_eval(size_t count, Gen **args, Eval *eval, CS_UNUSED void *context)
 {
     double min = count ? gen_eval(args[0], eval) : 0;
     for (size_t i = 1; i < count; i++)

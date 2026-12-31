@@ -19,7 +19,7 @@ typedef struct
     double last_tick;
 } SineContext;
 
-static double sine_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double sine_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     SineContext *context = (SineContext *)context_;
     double tick = gen_eval(args[0], eval);

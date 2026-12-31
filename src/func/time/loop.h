@@ -11,7 +11,7 @@ typedef struct
     double phase;
 } LoopContext;
 
-static double loop_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double loop_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     LoopContext *context = (LoopContext *)context_;
     if (context->phase >= 1.0)

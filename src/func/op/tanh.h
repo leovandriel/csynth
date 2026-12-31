@@ -13,7 +13,7 @@ typedef struct
     double output;
 } TanhContext;
 
-static double tanh_eval(__U size_t count, Gen **args, Eval *eval, __U void *context_)
+static double tanh_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, CS_UNUSED void *context_)
 {
     TanhContext *context = (TanhContext *)context_;
     double angle = gen_eval(args[0], eval);
@@ -33,7 +33,7 @@ Func *tanh_create(Func *angle)
     return func_create(NULL, tanh_eval, NULL, NULL, sizeof(TanhContext), NULL, FuncFlagNone, angle);
 }
 
-static double tanh_fast_eval(__U size_t count, Gen **args, Eval *eval, __U void *context)
+static double tanh_fast_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, CS_UNUSED void *context)
 {
     double x = gen_eval(args[0], eval);
     // This odd rational curve reaches ±1 with zero slope at ±3.

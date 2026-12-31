@@ -12,7 +12,7 @@ typedef struct
     size_t offset;
 } PlayData;
 
-static int play_callback(__U const void *input, void *output_, size_t count, __U const PaStreamCallbackTimeInfo *info, __U PaStreamCallbackFlags flags, void *data_)
+static int play_callback(CS_UNUSED const void *input, void *output_, size_t count, CS_UNUSED const PaStreamCallbackTimeInfo *info, CS_UNUSED PaStreamCallbackFlags flags, void *data_)
 {
     PlayData *data = (PlayData *)data_;
     int16_t *output = (int16_t *)output_;

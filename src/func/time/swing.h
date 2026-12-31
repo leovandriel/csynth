@@ -14,7 +14,7 @@ typedef struct
     double delay;
 } SwingContext;
 
-static double swing_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double swing_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     SwingContext *context = context_;
     if (!eval)

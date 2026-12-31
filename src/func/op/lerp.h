@@ -5,7 +5,7 @@
 #include "../../core/gen.h"
 #include "../../util/math.h"
 
-static double lerp_eval(__U size_t count, Gen **args, Eval *eval, __U void *context)
+static double lerp_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, CS_UNUSED void *context)
 {
     double left = gen_eval(args[0], eval);
     double right = gen_eval(args[1], eval);

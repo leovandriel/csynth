@@ -4,7 +4,7 @@
 #include "../../core/func.h"
 #include "../../core/gen.h"
 
-static double field_eval(__U size_t n, __U Gen **args, __U Eval *eval, void *ctx)
+static double field_eval(CS_UNUSED size_t n, CS_UNUSED Gen **args, CS_UNUSED Eval *eval, void *ctx)
 {
     const double *value = *(const double **)ctx;
     return *value;

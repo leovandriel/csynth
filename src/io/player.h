@@ -14,7 +14,7 @@ typedef struct
     PaStream *stream;
 } Player;
 
-static int player_callback(__U const void *input, void *output_, size_t count, __U const PaStreamCallbackTimeInfo *info, __U PaStreamCallbackFlags flags, void *data)
+static int player_callback(CS_UNUSED const void *input, void *output_, size_t count, CS_UNUSED const PaStreamCallbackTimeInfo *info, CS_UNUSED PaStreamCallbackFlags flags, void *data)
 {
     control_queue_drain();
     sampler_sample(data, count, output_);

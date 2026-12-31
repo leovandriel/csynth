@@ -91,7 +91,7 @@ the amplitude to the nearest tenth. Replace `main` in
 [tone.c](../demo/tutorial/tone.c) with the following functions.
 
 ```c
-double quantize(double input, __U void *context)
+double quantize(double input, CS_UNUSED void *context)
 {
     return round(input * 10) / 10;
 }
@@ -102,7 +102,7 @@ int main(void)
 }
 ```
 
-`__U` marks an unused parameter. Here `quantize` only needs the sample.
+`CS_UNUSED` marks an unused parameter. Here `quantize` only needs the sample.
 The [wrap demo](../demo/func/gen/wrap.c) uses `context` to pass in the
 number of steps. Each call receives the same pointer.
 
@@ -112,7 +112,7 @@ with the previous one. The average softens the high frequencies in
 white noise.
 
 ```c
-double average_pair(__U size_t count, Gen **args, Eval *eval, void *context)
+double average_pair(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context)
 {
     double *previous = context;
     double input = gen_eval(args[0], eval);

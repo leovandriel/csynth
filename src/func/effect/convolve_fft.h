@@ -16,7 +16,7 @@ typedef struct
     double *tail;
 } ConvolveFftContext;
 
-static void convolve_fft_free(__U size_t count, void *context_)
+static void convolve_fft_free(CS_UNUSED size_t count, void *context_)
 {
     ConvolveFftContext *context = context_;
     free_(context->response);
@@ -25,7 +25,7 @@ static void convolve_fft_free(__U size_t count, void *context_)
     *context = (ConvolveFftContext){0};
 }
 
-static csError convolve_fft_init(__U size_t count, __U Gen **args, void *context_)
+static csError convolve_fft_init(CS_UNUSED size_t count, CS_UNUSED Gen **args, void *context_)
 {
     ConvolveFftContext *context = context_;
     size_t bytes = 2 * context->block_size * sizeof(complex double);
@@ -87,7 +87,7 @@ static void convolve_fft_block(ConvolveFftContext *context, Gen **args, Eval *ev
     }
 }
 
-static double convolve_fft_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double convolve_fft_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     ConvolveFftContext *context = context_;
     if (context->cursor == 0)
@@ -117,7 +117,7 @@ Func *convolve_fft_create(size_t length, size_t block_size, Func *response, Func
     return func_create(convolve_fft_init, convolve_fft_eval, convolve_fft_free, NULL, sizeof(initial), &initial, FuncFlagIsolated, response, input);
 }
 
-static void convolve_fft_reset(void *context_, __U const void *initial)
+static void convolve_fft_reset(void *context_, CS_UNUSED const void *initial)
 {
     ConvolveFftContext *context = context_;
     context->started = false;
@@ -125,7 +125,7 @@ static void convolve_fft_reset(void *context_, __U const void *initial)
     context->cursor = 0;
 }
 
-static double convolve_fft_tick_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double convolve_fft_tick_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     ConvolveFftContext *context = context_;
     if (!context->started)

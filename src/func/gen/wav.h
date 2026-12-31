@@ -16,7 +16,7 @@ typedef struct
     double time;
 } WavContext;
 
-static double wav_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double wav_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     WavContext *context = (WavContext *)context_;
     sample_t sample = reader_sample(&context->buffer, context->time, context->channel);

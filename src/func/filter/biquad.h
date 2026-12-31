@@ -42,7 +42,7 @@ static double biquad_process(BiquadContext *context, double input)
     return output;
 }
 
-static double lowpass_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double lowpass_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     BiquadContext *context = (BiquadContext *)context_;
     double tick = gen_eval(args[0], eval);
@@ -77,7 +77,7 @@ Func *lowpass_create(Func *tick, Func *qfactor, Func *input)
     return func_create(NULL, lowpass_eval, NULL, NULL, sizeof(BiquadContext), NULL, FuncFlagNone, tick, qfactor, input);
 }
 
-static double highpass_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double highpass_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     BiquadContext *context = (BiquadContext *)context_;
     double tick = gen_eval(args[0], eval);
@@ -123,7 +123,7 @@ static void biquad_set_bandpass(BiquadContext *context, double omega, double alp
     biquad_scale(context, 1.0 / (1 + alpha));
 }
 
-static double bandpass_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double bandpass_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     BiquadContext *context = (BiquadContext *)context_;
     double tick = gen_eval(args[0], eval);
@@ -151,7 +151,7 @@ Func *bandpass_create(Func *tick, Func *qfactor, Func *input)
     return func_create(NULL, bandpass_eval, NULL, NULL, sizeof(BiquadContext), NULL, FuncFlagNone, tick, qfactor, input);
 }
 
-static double notch_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double notch_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     BiquadContext *context = (BiquadContext *)context_;
     double tick = gen_eval(args[0], eval);
@@ -186,7 +186,7 @@ Func *notch_create(Func *tick, Func *qfactor, Func *input)
     return func_create(NULL, notch_eval, NULL, NULL, sizeof(BiquadContext), NULL, FuncFlagNone, tick, qfactor, input);
 }
 
-static double peak_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double peak_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     BiquadContext *context = (BiquadContext *)context_;
     double tick = gen_eval(args[0], eval);
@@ -225,7 +225,7 @@ Func *peak_create(Func *tick, Func *qfactor, Func *gain, Func *input)
     return func_create(NULL, peak_eval, NULL, NULL, sizeof(BiquadContext), NULL, FuncFlagNone, tick, qfactor, gain, input);
 }
 
-static double allpass_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double allpass_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     BiquadContext *context = (BiquadContext *)context_;
     double tick = gen_eval(args[0], eval);
@@ -260,7 +260,7 @@ Func *allpass_create(Func *tick, Func *qfactor, Func *input)
     return func_create(NULL, allpass_eval, NULL, NULL, sizeof(BiquadContext), NULL, FuncFlagNone, tick, qfactor, input);
 }
 
-static double lowshelf_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double lowshelf_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     BiquadContext *context = (BiquadContext *)context_;
     double tick = gen_eval(args[0], eval);
@@ -297,7 +297,7 @@ Func *lowshelf_create(Func *tick, Func *gain, Func *input)
     return func_create(NULL, lowshelf_eval, NULL, NULL, sizeof(BiquadContext), NULL, FuncFlagNone, tick, gain, input);
 }
 
-static double highshelf_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double highshelf_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     BiquadContext *context = (BiquadContext *)context_;
     double tick = gen_eval(args[0], eval);

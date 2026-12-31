@@ -11,7 +11,7 @@ typedef struct
     bool completed;
 } ImpuseContext;
 
-static double impulse_eval(__U size_t count, __U Gen **args, __U Eval *eval, void *context_)
+static double impulse_eval(CS_UNUSED size_t count, CS_UNUSED Gen **args, CS_UNUSED Eval *eval, void *context_)
 {
     ImpuseContext *context = (ImpuseContext *)context_;
     if (!context->completed)

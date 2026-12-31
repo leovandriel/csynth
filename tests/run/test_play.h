@@ -9,7 +9,7 @@
 
 static int test_play_ticks;
 
-static csRunOrError test_play_stop(__U void *context)
+static csRunOrError test_play_stop(CS_UNUSED void *context)
 {
     if (++test_play_ticks > 1)
     {

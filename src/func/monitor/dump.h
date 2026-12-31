@@ -32,7 +32,7 @@ typedef struct
     size_t index;
 } DumpContext;
 
-static double dump_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double dump_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     DumpContext *context = (DumpContext *)context_;
     if (!context->index && context->interval > 0 && eval)

@@ -30,7 +30,7 @@ static csError record_header(RecordContext *context, size_t count)
     return error ? error : wav_header_write_file(&header, context->file);
 }
 
-static csError record_init(size_t count, __U Gen **args, void *context_)
+static csError record_init(size_t count, CS_UNUSED Gen **args, void *context_)
 {
     RecordContext *context = context_;
     return context->sample_rate ? record_header(context, count) : csErrorNone;

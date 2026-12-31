@@ -21,7 +21,7 @@ typedef struct
     double decay_factor;
 } KarplusStrongContext;
 
-static double karplus_strong_eval(__U size_t count, Gen **args, Eval *eval, void *context_)
+static double karplus_strong_eval(CS_UNUSED size_t count, Gen **args, Eval *eval, void *context_)
 {
     KarplusStrongContext *context = (KarplusStrongContext *)context_;
     double pitch_tick = gen_eval(args[0], eval);
@@ -48,7 +48,7 @@ static double karplus_strong_eval(__U size_t count, Gen **args, Eval *eval, void
     return output;
 }
 
-static csError karplus_strong_init(__U size_t count, __U Gen **args, void *context_)
+static csError karplus_strong_init(CS_UNUSED size_t count, CS_UNUSED Gen **args, void *context_)
 {
     KarplusStrongContext *context = (KarplusStrongContext *)context_;
     context->buffer.filler = fill_rand_1_1;
@@ -65,7 +65,7 @@ static void karplus_strong_reset(void *context_, const void *initial_)
     context->decay_factor = 0;
 }
 
-static void karplus_strong_free(__U size_t count, void *context_)
+static void karplus_strong_free(CS_UNUSED size_t count, void *context_)
 {
     KarplusStrongContext *context = (KarplusStrongContext *)context_;
     buffer_free(&context->buffer);
