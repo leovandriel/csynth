@@ -520,7 +520,7 @@ static void viz_render_plot(SDL_Renderer *renderer, const PanelView *row, int ne
             bars[count++] = (SDL_Rect){box.x + x, box.y + top, (i + 1) * box.w / n - x, bottom - top + 1};
         }
     }
-    viz_render_ink(renderer, row->signal->color, 255);
+    viz_render_ink(renderer, row->panel.color, 255);
     SDL_RenderFillRects(renderer, bars, count);
 }
 
@@ -554,7 +554,7 @@ static void viz_render_wave(VizRender *view, const PanelView *row, SDL_Rect box)
         double value = w->samples[(start + i) % PANEL_WINDOW];
         points[i] = (SDL_Point){box.x + i * (box.w - 1) / (n - 1), box.y + panel_y(row->panel, value, box.h)};
     }
-    viz_render_line(view, row->signal->color, points, n);
+    viz_render_line(view, row->panel.color, points, n);
 }
 
 // Linear frequency spacing makes harmonic intervals easy to compare.
@@ -584,7 +584,7 @@ static void viz_render_spectrum(VizRender *view, PanelView *row, SDL_Rect box)
     }
     points[n] = (SDL_Point){box.x + box.w - 1, points[n - 1].y};
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
-    viz_render_ink(r, row->signal->color, 48);
+    viz_render_ink(r, row->panel.color, 48);
     for (size_t i = 0; i < n; i++)
     {
         SDL_Point a = points[i], b = points[i + 1];
@@ -595,7 +595,7 @@ static void viz_render_spectrum(VizRender *view, PanelView *row, SDL_Rect box)
         }
     }
     SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_NONE);
-    viz_render_line(view, row->signal->color, points, (int)n + 1);
+    viz_render_line(view, row->panel.color, points, (int)n + 1);
 }
 
 static void viz_render_header(VizRender *view, PanelView *row, SDL_Rect box)
@@ -630,7 +630,7 @@ static void viz_render_header(VizRender *view, PanelView *row, SDL_Rect box)
         snprintf(text, sizeof(text), "%.4g to %.4g", p.min, p.max);
     }
     int info = right - 10 * scale * (int)strlen(text);
-    viz_render_ink(view->renderer, row->signal->color, 255);
+    viz_render_ink(view->renderer, row->panel.color, 255);
     viz_render_label(view, box.x + 9 * scale, y, right, name);
     if (info > box.x + scale * (22 + 10 * (int)strlen(name)))
     {
@@ -651,7 +651,7 @@ static void viz_render_highlight(VizRender *view, const PanelView *plot, SDL_Rec
         int right = (int)round(box.w * math_clamp((start + PANEL_ATTACK_SECONDS) / page->seconds, 0, 1));
         SDL_Rect mark = {box.x + left, box.y, right - left, box.h};
         SDL_SetRenderDrawBlendMode(view->renderer, SDL_BLENDMODE_BLEND);
-        viz_render_ink(view->renderer, hit->color, 55);
+        viz_render_ink(view->renderer, plot->panel.color, 55);
         SDL_RenderFillRect(view->renderer, &mark);
         SDL_SetRenderDrawBlendMode(view->renderer, SDL_BLENDMODE_NONE);
     }
@@ -674,7 +674,7 @@ static void viz_render_gauge(VizRender *view, const PanelView *row, SDL_Rect box
     int y = box.y + (box.h - 12 * scale) / 2;
     int right = box.x + box.w - 9 * scale;
     int x = right - 10 * scale * (int)strlen(text);
-    viz_render_ink(view->renderer, row->signal->color, 255);
+    viz_render_ink(view->renderer, row->panel.color, 255);
     viz_render_label(view, box.x + 9 * scale, y, x - 8 * scale, p.name);
     if (p.max > p.min && isfinite(value))
     {

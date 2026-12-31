@@ -272,8 +272,10 @@ static void test_viz_tabs(void)
     Trace tone = {0}, mix = {0};
     VizPanel custom = plot(&mix, "mix");
     custom.draw = test_viz_draw_mix;
+    VizPanel magnitude = spectrum(&tone, "tone");
+    magnitude.color = 0xffb39fff;
     RunLoop loop = viz_time(2, tab("overview", plot(&tone, "tone"), scope(&tone, "tone")),
-                            tab_time("detail", 1, row(spectrum(&tone, "tone"), plot(&tone, "tone"))),
+                            tab_time("detail", 1, row(magnitude, plot(&tone, "tone"))),
                             tab("mix", scope(&mix, "mix"), custom));
     Viz *run = loop.context;
     VizRender *view = &run->display;
@@ -282,6 +284,9 @@ static void test_viz_tabs(void)
     assert_long_equal(view->active, 0);
     assert_ptr_equal(view->items[1].signal->window, view->items[2].signal->window);
     assert_ptr_equal(view->items[0].signal, view->items[2].signal);
+    assert_long_equal(view->items[2].panel.color, magnitude.color);
+    assert_long_equal(view->items[1].panel.color, view->items[1].signal->color);
+    assert(view->items[1].panel.color != magnitude.color);
     assert_long_equal(view->pages[1].first, 2);
     assert_long_equal(view->pages[1].end, 4);
     assert_double_equal(view->items[2].box.right, .5);

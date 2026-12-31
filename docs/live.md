@@ -135,6 +135,10 @@ without a sampler or audio device.
     return play(mul_(.3, song), view);
 ```
 
+Panels sharing a trace use the same color by default. To give one panel
+a different color, set its `color` before passing it to `viz`, as in
+`magnitude.color = 0xffb39fff;` in the [synth](../demo/live/synth.c).
+
 Each view drains its traces once for all tabs. Plots show four seconds by
 default and follow the newest point. When all writers rest, the view holds
 still. Use `tab_time("drums", BAR, ...)` to change the duration for one tab.
@@ -193,6 +197,23 @@ on C. Keep the map alive until playback ends.
 The window counts each press once and keeps `keys.down['z']` at 1 while
 Z is held. Use `field(&keys.down['z'])` to read it. Terminal input only
 sends presses.
+
+Try the [synth](../demo/live/synth.c) with the window focused.
+
+```shell
+./demo/live/synth.c
+```
+
+Play the white keys with `Z X C V B N M` then `Q W E R T Y U I`. The black
+keys are `S D G H J` and `2 3 5 6 7`. Z, Q and I play C4, C5 and C6.
+The synth combines each held value with a short `tap` so a press and
+release between audio blocks still makes a sound.
+
+The upper row of dials mixes individual tones. Hold Z and turn up `sub`
+to add an octave below the note. Turn down `twin` to hear the slow
+beating disappear. On the lower row, bend changes pitch by up to two
+semitones each way. Raise `vibrato` or `tremolo` before trying the speed
+dials, `v rate` and `t rate`.
 
 ### Terminal readout
 

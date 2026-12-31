@@ -37,6 +37,7 @@ typedef struct VizPanel
     Trace *trace;
     double min, max;
     PanelKind kind;
+    uint32_t color; // 0xffRRGGBB, or zero for the trace color.
     union
     {
         // A plot can draw its own history on the UI thread.
@@ -134,7 +135,7 @@ typedef struct
     size_t age;
 } PanelWindow;
 
-// A view reads each trace once. All its panels share the clock, color,
+// A view reads each trace once. All its panels share the clock, default color,
 // latest value and any requested analysis, regardless of layout order.
 typedef struct PanelSignal
 {
@@ -220,6 +221,10 @@ static inline csError panel_prepare(PanelView *items, int count, PanelSignal **s
             *signals = signal;
         }
         row->signal = signal;
+        if (!p.color)
+        {
+            row->panel.color = signal->color;
+        }
         if (p.kind == PanelPlot || p.kind == PanelSpectrogram)
         {
             row->next = signal->plots;
